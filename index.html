@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Gesture Music Lab</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+<style>html,body{background:#111;height:100%;margin:0;overflow:hidden}#stage{width:100vw;height:100dvh;position:fixed;inset:0}#webcam{display:none}#overlay{width:100%;height:100%;position:absolute;top:0;left:0}#helpButton{color:#e8a13d;cursor:pointer;z-index:6;background:#141414d9;border:1px solid #e8a13d00;border-radius:50%;width:42px;height:42px;font-size:22px;position:absolute;bottom:16px;left:16px}#helpModal.hidden{display:none}#helpModal{z-index:20;background:#000000bf;justify-content:center;align-items:center;display:flex;position:absolute;inset:0}.help-content{color:#fff;background:#1a1a1a;border:1px solid #e8a13d;border-radius:10px;width:min(640px,90vw);max-height:80vh;padding:24px;font-family:monospace;overflow-y:auto}#closeHelp{float:right;color:#e8a13d;cursor:pointer;background:0 0;border:none;font-size:20px}.help-content h2,.help-content h3{color:#e8a13d}.help-content a{color:#e8a13d;text-decoration:none}.help-content a:hover{color:#ffbf5c}#keySelect{color:#e8a13d;z-index:5;background:#1a1a1a;border:1px solid #3a3428;border-radius:4px;padding:4px 8px;font-family:monospace;font-size:14px;position:absolute;top:12px;left:12px}#toneSelect{color:#e8a13d;z-index:5;background:#1a1a1a;border:1px solid #3a3428;border-radius:4px;padding:4px 8px;font-family:monospace;font-size:14px;position:absolute;top:48px;left:12px}#displayControl{color:#e8a13d;z-index:12;width:min(168px,100vw - 152px);font:14px/1.4 monospace;position:absolute;top:140px;right:12px}#displayControl label{text-shadow:0 1px 3px #000;margin-bottom:5px;display:block}.display-select-wrap{position:relative}.display-select-wrap:after{content:"";pointer-events:none;border-bottom:2px solid #e8a13d;border-right:2px solid #e8a13d;width:6px;height:6px;position:absolute;top:13px;right:12px;transform:rotate(45deg)}#displaySelect{appearance:none;box-sizing:border-box;color:#e8a13d;width:100%;font:inherit;cursor:pointer;background:#1a1a1a;border:1px solid #6b5534;border-radius:4px;padding:8px 30px 8px 10px}#displaySelect:focus-visible{outline-offset:3px;outline:2px solid #ffbf5c}#guideToggle{color:#e8a13d;cursor:pointer;z-index:5;background:#1a1a1a;border:1px solid #3a3428;border-radius:4px;padding:4px 8px;font-family:monospace;font-size:14px;position:absolute;top:90px;left:12px}#gestureGuide{z-index:5;background:linear-gradient(135deg,#141414d9,#1414148c);border-radius:8px;flex-direction:column;gap:6px;padding:10px 14px;font-family:monospace;display:flex;position:absolute;top:128px;left:12px}#gestureGuide.hidden{display:none}.gesture-guide-row{align-items:center;gap:10px;display:flex}.gesture-guide-note{color:#e8a13d;width:28px;font-size:14px}.gesture-guide-gesture{font-size:20px}#chordDisplay{color:#e8a13d;text-shadow:0 0 12px #e8a13d99;pointer-events:none;font-family:monospace;font-size:42px;font-weight:700;position:absolute;bottom:35px;left:50%;transform:translate(-50%)}#volumeMeter{pointer-events:none;flex-direction:column-reverse;gap:3px;display:flex;position:absolute;top:12px;right:12px}.vol-bar{background:#3a3428;border-radius:2px;width:70px;height:8px}.vol-bar.lit{background:#e8a13d}#distortionDisplay{color:#e8a13d;text-align:right;pointer-events:none;font-family:monospace;font-size:14px;position:absolute;top:105px;right:12px}#qualityDisplay{color:#e8a13d;pointer-events:none;font-family:monospace;font-size:12px;position:absolute;bottom:12px;left:50%;transform:translate(-50%)}#startOverlay{cursor:pointer;z-index:10;box-sizing:border-box;background:#0000008c;flex-direction:column;justify-content:flex-end;align-items:center;gap:16px;padding-bottom:10vh;display:flex;position:absolute;inset:0}.start-circle{color:#111;background:#fff;border-radius:50%;justify-content:center;align-items:center;width:72px;height:72px;font-size:26px;display:flex}.start-text{color:#fff;letter-spacing:.05em;text-align:center;font-family:monospace;font-size:16px}#startupStatus{box-sizing:border-box;color:#e8a13d;text-align:center;pointer-events:none;z-index:11;background:#141414e6;border-radius:8px;width:min(460px,100% - 48px);padding:12px 16px;font:14px/1.5 monospace;position:absolute;top:44%;left:50%;transform:translate(-50%,-50%)}#startupStatus.error{color:#ffd6bd}#overlay.dimmed{filter:grayscale()brightness(.6)}</style>
+  <script type="module" crossorigin src="./assets/index-Dqsv4iTw.js"></script>
+</head>
+<body>
+<div id="stage">
+  <video id="webcam" autoplay playsinline muted></video>
+  <canvas id="overlay" class="dimmed"></canvas>
+  <div id="chordDisplay">--</div>
+  <div id="volumeMeter">
+    <div class="vol-bar" data-index="7"></div>
+    <div class="vol-bar" data-index="6"></div>
+    <div class="vol-bar" data-index="5"></div>
+    <div class="vol-bar" data-index="4"></div>
+    <div class="vol-bar" data-index="3"></div>
+    <div class="vol-bar" data-index="2"></div>
+    <div class="vol-bar" data-index="1"></div>
+    <div class="vol-bar" data-index="0"></div>
+  </div>
+  <select id="keySelect">
+  <option value="220.00" data-note="A" selected>A</option>
+  <option value="233.08" data-note="Bb">A#/Bb</option>
+  <option value="246.94" data-note="B">B</option>
+  <option value="261.63" data-note="C">C</option>
+  <option value="277.18" data-note="Db">C#/Db</option>
+  <option value="293.66" data-note="D">D</option>
+  <option value="311.13" data-note="Eb">D#/Eb</option>
+  <option value="329.63" data-note="E">E</option>
+  <option value="349.23" data-note="F">F</option>
+  <option value="369.99" data-note="Gb">F#/Gb</option>
+  <option value="392.00" data-note="G">G</option>
+  <option value="415.30" data-note="Ab">G#/Ab</option>
+</select>
+
+<select id="toneSelect">
+  <option value="cello" selected>Deep Cello</option>
+  <option value="guitar">Nylon Guitar</option>
+  <option value="warmSynth">Warm Synth</option>
+  <option value="brightSynth">Bright Synth</option>
+  <option value="retroSynth">Retro Synth</option>
+</select>
+<div id="displayControl">
+  <label for="displaySelect">Display</label>
+  <div class="display-select-wrap">
+    <select id="displaySelect">
+      <option value="starfield" selected>Starfield</option>
+      <option value="camera">Live camera</option>
+    </select>
+  </div>
+</div>
+<button id="guideToggle">Open Guide</button>
+<div id="gestureGuide" class="hidden"></div>
+  <div id="qualityDisplay">--</div>
+  <div id="distortionDisplay">Filter: 0%</div>
+
+  <button id="helpButton">?</button>
+
+  <div id="helpModal" class="hidden">
+    <div class="help-content">
+      <button id="closeHelp">✕</button>
+
+      <h2>Gesture Music Lab</h2>
+      <p>
+      An interactive instrument for playing chords and melodies with two hands.
+      </p>
+      <p>Adapted from <a href="https://github.com/ericwei97-cloud/gesture-synth" target="_blank" rel="noopener noreferrer">Gesture Synth — Eric Wei</a>.</p>
+
+      <h3>Instrument</h3>
+      <p>Choose Deep Cello, Nylon Guitar or one of three synth timbres from the menu.</p>
+
+      <h3>Chord Sequence</h3>
+      <p>Hold 🤘 with your right hand to trigger I → V → vi → IV. The sequence plays to the end. Release, then repeat the gesture to play it again.</p>
+
+      <h3>Display Modes</h3>
+      <p>Use Display to switch between Live camera, a mirrored camera view with hand tracking, and Starfield, glowing hand outlines and particles on a dark background. Both modes need camera access to recognize your hands. Video is processed locally in your browser and is not uploaded. Starfield hides the camera picture; it does not turn off the camera.</p>
+      <p>Hand position, volume, tilt and chords shape the Starfield particles and halos.</p>
+
+      
+
+      <h3>Left Hand</h3>
+      <p><b>Tilt</b><br>
+      Inward → Major<br>
+      Outward → Minor</p>
+
+      <p><b>Fingers (Scale Degree)</b><br>
+      1 → I<br>
+      2 → II<br>
+      3 → III<br>
+      4 → IV<br>
+      5 → V<br>
+      Index + Pinky → VI<br>
+      Index + Pinky + Thumb → VII</p>
+
+      <h3>Right Hand</h3>
+      <p><b>Fingers (Chord Quality)</b><br>
+      1 → Root Position<br>
+      2 → 1st Inversion<br>
+      3 → Major/Minor 7th<br>
+      4 → Dominant/Diminished 7th</p>
+
+      <p><b>Octave</b><br>
+      Thumb In → higher octave<br>
+      Thumb Out → lower octave</p>
+
+      <p><b>Tilt</b><br>
+      Inward → More Filter<br>
+      Outward → Less Filter</p>
+
+      <p><b>Height</b><br>
+      Higher → Louder<br>
+      Lower → Softer</p>
+
+    </div>
+  </div>
+
+  <div id="startOverlay">
+    <div class="start-circle">▶</div>
+    <div class="start-text">
+    click to enable audio
+  </div>
+  </div>
+  <div id="startupStatus" role="status" aria-live="polite">Starting camera. Allow camera access to play.</div>
+</div>
+</body>
+</html>
