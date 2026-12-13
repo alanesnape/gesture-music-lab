@@ -37,32 +37,21 @@ function drawEnergy(ctx, volume, voicing, tilt, roman) {
   ctx.restore();
 }
 
-function computeCoverRect(srcW, srcH, dstW, dstH) {
-  const srcRatio = srcW / srcH;
-  const dstRatio = dstW / dstH;
-
-  if (srcRatio > dstRatio) {
-    const sHeight = srcH;
-    const sWidth = srcH * dstRatio;
-    return { sx: (srcW - sWidth) / 2, sy: 0, sWidth, sHeight };
-  } else {
-    const sWidth = srcW;
-    const sHeight = srcW / dstRatio;
-    return { sx: 0, sy: (srcH - sHeight) / 2, sWidth, sHeight };
-  }
+// The full camera frame and its normalized landmarks share this centered rectangle.
+function fitCameraFrame(sourceWidth, sourceHeight, canvasWidth, canvasHeight) {
+  if (!sourceWidth || !sourceHeight) return null;
+  const scale = Math.min(canvasWidth / sourceWidth, canvasHeight / sourceHeight);
+  const width = sourceWidth * scale;
+  const height = sourceHeight * scale;
+  return { x: (canvasWidth - width) / 2, y: (canvasHeight - height) / 2, width, height };
 }
 
-function landmarkToCanvasPoint(point) {
-  if (!point || !videoEl.videoWidth || !videoEl.videoHeight) return null;
-  const crop = computeCoverRect(
-    videoEl.videoWidth,
-    videoEl.videoHeight,
-    canvasEl.width,
-    canvasEl.height
-  );
-  const unmirroredX = ((point.x * videoEl.videoWidth - crop.sx) / crop.sWidth) * canvasEl.width;
-  const y = ((point.y * videoEl.videoHeight - crop.sy) / crop.sHeight) * canvasEl.height;
-  return { x: canvasEl.width - unmirroredX, y };
+function projectHand(landmarks, frame) {
+  if (!landmarks?.length || !frame) return null;
+  return landmarks.map(point => ({
+    x: frame.x + (1 - point.x) * frame.width,
+    y: frame.y + point.y * frame.height
+  }));
 }
 
 const CHORD_LIGHT_HUES = {
@@ -117,10 +106,6 @@ class OpticalParticleField {
       alpha: 0.2 + Math.random() * 0.7,
       phase: Math.random() * Math.PI * 2
     };
-  }
-
-  landmarkPoint(landmarks, index) {
-    return landmarkToCanvasPoint(landmarks?.[index]);
   }
 
   chordHue(chord) {
@@ -180,8 +165,8 @@ class OpticalParticleField {
     const hue = this.chordHue(state.chord);
     const volume = Math.max(0, Math.min(1, state.volume || 0));
     const tilt = Math.max(-1, Math.min(1, state.tilt || 0));
-    const leftPoint = this.landmarkPoint(state.left, 8);
-    const rightPoint = this.landmarkPoint(state.right, 8);
+    const leftPoint = state.left?.[8];
+    const rightPoint = state.right?.[8];
     const attractors = [
       leftPoint && { ...leftPoint, role: "source" },
       rightPoint && { ...rightPoint, role: "shaper" }
@@ -300,10 +285,8 @@ const HAND_CONNECTIONS = [
 
 const PALM_OUTLINE = [0, 1, 2, 5, 9, 13, 17];
 
-function drawHandContour(ctx, landmarks, hue, energy, hueShift = 0) {
-  if (!landmarks?.length) return;
-  const points = landmarks.map(landmarkToCanvasPoint);
-  if (points.some((point) => !point)) return;
+function drawHandContour(ctx, points, hue, energy, hueShift = 0) {
+  if (!points) return;
 
   const activeHue = hue + hueShift;
   const glowStrength = 0.38 + energy * 0.55;
@@ -369,17 +352,16 @@ function drawHandContour(ctx, landmarks, hue, energy, hueShift = 0) {
   ctx.restore();
 }
 
-function drawFrame(displayMode, canvasWidth, canvasHeight) {
+function drawFrame(displayMode, canvasWidth, canvasHeight, frame) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   if (displayMode === "camera") {
     ctx.fillStyle = "#111";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    if (videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
-      const crop = computeCoverRect(videoEl.videoWidth, videoEl.videoHeight, canvasWidth, canvasHeight);
+    if (videoEl.readyState >= 2 && frame) {
       ctx.save();
-      ctx.translate(canvasWidth, 0);
+      ctx.translate(frame.x + frame.width, frame.y);
       ctx.scale(-1, 1);
-      ctx.drawImage(videoEl, crop.sx, crop.sy, crop.sWidth, crop.sHeight, 0, 0, canvasWidth, canvasHeight);
+      ctx.drawImage(videoEl, 0, 0, frame.width, frame.height);
       ctx.restore();
     }
     return;
@@ -412,12 +394,15 @@ export function resizeView() {
 }
 
 export function renderView(displayMode, left, right, volume, tilt, chord, qualityIndex, timestamp) {
-  drawFrame(displayMode, canvasEl.width, canvasEl.height);
+  const frame = fitCameraFrame(videoEl.videoWidth, videoEl.videoHeight, canvasEl.width, canvasEl.height);
+  const leftPoints = projectHand(left, frame);
+  const rightPoints = projectHand(right, frame);
+  drawFrame(displayMode, canvasEl.width, canvasEl.height, frame);
   if (displayMode === "starfield") {
-    opticalParticleField.render(ctx, { left, right, volume, tilt, chord, qualityIndex }, timestamp);
+    opticalParticleField.render(ctx, { left: leftPoints, right: rightPoints, volume, tilt, chord, qualityIndex }, timestamp);
   }
   const hue = opticalParticleField.chordHue(chord);
-  drawHandContour(ctx, left, hue, volume, 0);
-  drawHandContour(ctx, right, hue, volume, 38);
+  drawHandContour(ctx, leftPoints, hue, volume, 0);
+  drawHandContour(ctx, rightPoints, hue, volume, 38);
   if (displayMode === "starfield") drawEnergy(ctx, volume, qualityIndex, tilt, chord);
 }

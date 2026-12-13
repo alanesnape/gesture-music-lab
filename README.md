@@ -13,6 +13,10 @@ Choose a root with one hand and voice its chord with the other. The camera track
 3. Raise your right index finger to sound the chord. Move your right wrist higher for more volume or tilt it to sweep the filter.
 4. Try **Nylon Guitar**. To hear C → G → Am → F, briefly hold the right index and little fingers up together, with the middle and ring fingers folded. Let the phrase finish, then relax the gesture before playing it again.
 
+## Fullscreen performance mode
+
+Select **Fullscreen** in the top-right corner of the instrument. The camera view shows the entire mirrored frame at its original proportions. Starfield uses the full visual area. You can change timbre, key or visual mode, read the current chord, and operate the camera and audio while playing. Press **Esc** or select **Exit Fullscreen** to return. Browsers that restrict native fullscreen expand the instrument inside the browser window.
+
 ## Gesture mapping
 
 | Control | Action |
