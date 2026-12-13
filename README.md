@@ -8,7 +8,7 @@ Choose a root with one hand and voice its chord with the other. The camera track
 
 ## First chord
 
-To hear the instrument before connecting a camera, choose a timbre and key, then select **Preview chord**. The preview lasts 1.5 seconds.
+Select **Preview chord** beneath the stage for a 1.5-second audition in the current key and timbre. Open the [first chord guide](https://alanesnape.github.io/gesture-music-lab/#lesson) to try the preview, connect your camera, and play with your index fingers. You can skip a step or close the guide while playing.
 
 1. Select **Enable camera**, allow access, then choose **Enable audio**. Keep the device volume low to start. Both visual modes use the camera.
 2. Choose **C** and **Warm Synth**. Hold up your left index finger to select C. Keep your palm upright and your thumb folded.

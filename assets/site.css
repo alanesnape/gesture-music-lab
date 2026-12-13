@@ -97,10 +97,10 @@ h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
 .readouts strong { display: block; margin-top: .28rem; font: 570 1.12rem/1.32 var(--mono); overflow-wrap: anywhere; }
 .transport { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; padding: .95rem 1.25rem; }
 .session-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.action, .preview-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .5rem .9rem; border-radius: .72rem; font-size: .89rem; font-weight: 620; }
+.action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .5rem .9rem; border-radius: .72rem; font-size: .89rem; font-weight: 620; }
 .action { border: 1px solid var(--line); background: var(--field); color: var(--text); }
 .action:hover { border-color: var(--accent); }
-.action.primary { background: var(--action); color: var(--action-text); border-color: transparent; }
+.action.primary, .station:has(#stage[data-camera="live"],#stage[data-camera="requesting"]) #audioToggle:not([aria-disabled="true"]) { background: var(--action); color: var(--action-text); border-color: transparent; }
 .action.primary:hover { filter: brightness(1.08); }
 #camera-privacy { display: flex; gap: .38rem; align-items: center; color: var(--soft); font-size: .75rem; }
 #camera-privacy .icon { width: .9rem; height: .9rem; }
@@ -113,8 +113,6 @@ h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
 .setting label, .expression { font-size: .83rem; color: var(--muted); }
 .setting select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: .4rem .48rem; border: 1px solid var(--line); border-radius: .62rem; background-color: var(--field); color: var(--text); font-size: .88rem; font-weight: 550; }
 .setting select:hover { border-color: var(--soft); }
-.preview-action { margin-top: .1rem; width: 100%; background: var(--tint); color: var(--accent); border: 1px solid transparent; }
-.preview-action:not(:disabled):hover { border-color: var(--accent); }
 .preview-action .icon { width: .85rem; }
 .expression { margin-top: 1.05rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .volume-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -146,10 +144,6 @@ summary:hover { color: var(--accent); }
 .guide-card { padding: 1.25rem 1.35rem; border-radius: .95rem; background: var(--card); border: 1px solid var(--line); }
 .guide-card h3 { margin: 0 0 .55rem; font-size: 1.04rem; font-weight: 640; }
 .guide-card p { font-size: .91rem; }
-#guide > .guide-grid { counter-reset: guide-step; }
-#guide > .guide-grid .guide-card { counter-increment: guide-step; }
-#guide > .guide-grid h3 { display: flex; align-items: center; gap: .65rem; }
-#guide > .guide-grid h3::before { content: counter(guide-step); display: grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; background: var(--tint); color: var(--accent); border-radius: 50%; font: 630 .82rem/1 var(--sans); }
 .gesture-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .5rem; margin: 1rem 0; }
 .gesture-pose { margin: 0; }
 .gesture-grid .gesture-pose { padding: .8rem .55rem; border-radius: .75rem; background: #1e2533; color: #d8ddeb; text-align: center; }
@@ -214,7 +208,7 @@ html.performance-overlay { overflow: hidden; }
   .console h2 { margin: 0 0 .15rem; }
   .setting { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; margin: 0; }
   .setting select { font-size: 1rem; }
-  .preview-action { align-self: end; margin: 0; }
+  .console .setting:has(#displaySelect) { grid-column: 1 / -1; }
   .expression { display: flex; align-items: center; gap: .8rem; justify-content: space-between; margin: .15rem 0 0; padding-top: .65rem; }
   .volume-line { flex-wrap: wrap; gap: .4rem; }
   #distortionDisplay { white-space: nowrap; }
@@ -270,3 +264,40 @@ html.performance-overlay { overflow: hidden; }
 }
 .preview-stop, #previewChord[data-playing="true"] .preview-play { display: none; }
 #previewChord[data-playing="true"] .preview-stop { display: inline; }
+
+/* First-chord walkthrough and transport */
+.station:has(#stage:is([data-camera="live"], [data-camera="requesting"])) #previewChord,
+.station:has(#stage:is([data-camera="off"], [data-camera="error"])[data-audio="off"]) #audioToggle { display: none; }
+.transport { gap: .35rem .85rem; }
+.transport .session-actions { flex: 1 1 auto; }
+#camera-privacy { flex-basis: 100%; }
+.lesson-link, .lesson button { min-height: 44px; background: transparent; color: var(--accent); border: 0; font: 590 .85rem/1.3 var(--sans); cursor: pointer; }
+.lesson-link { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .3rem .4rem; border-radius: .6rem; }
+.lesson-link:hover, .lesson-link[aria-expanded="true"] { background: var(--tint); }
+.lesson { margin: .9rem 1.15rem 0; padding: .65rem 1.1rem .85rem; border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: .82rem; background: var(--tint); }
+.lesson-heading { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+#lessonProgress { font: 650 .75rem/1.4 var(--sans); color: var(--accent); }
+.lesson button { padding: .3rem .15rem; text-decoration: underline; text-underline-offset: .2em; }
+.lesson h3 { font-size: 1.22rem; line-height: 1.25; letter-spacing: -.025em; }
+#lessonStatus { margin-top: .3rem; color: var(--muted); font-size: .93rem; max-width: 64ch; }
+#lessonSkip { margin-bottom: -.3rem; }
+.lesson[data-step="3"] { border-inline-start-color: var(--good); }
+.lesson[data-step="3"] #lessonProgress { color: var(--good); }
+#chordDisplay { color: var(--accent); font-size: 1.3rem; }
+.lesson-card { position: relative; display: flex; flex-direction: column; gap: .4rem; padding: 1rem 1.2rem 1.15rem; border: 1px solid var(--line); border-radius: .95rem; background: var(--card); color: var(--text); text-decoration: none; }
+.lesson-card:is(:hover,:focus-visible,:active) { background: var(--tint); border-color: var(--accent); }
+.step-id { color: var(--accent); font: 620 .77rem/1.4 var(--sans); }
+.step-title { font: 660 1.08rem/1.3 var(--sans); letter-spacing: -.025em; padding-right: 2.5rem; }
+.step-copy { color: var(--muted); font-size: .9rem; }
+.step-art { position: absolute; top: .85rem; right: .95rem; width: 2.4rem; height: 2.1rem; color: var(--accent); opacity: .85; }
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-card { transition: background-color .14s, border-color .14s; }
+  .step-art { transition: transform .14s; }
+  .lesson-card:is(:hover,:focus-visible) .step-art { transform: translateY(-2px); }
+}
+@media (max-width: 32rem) {
+  .lesson { margin-inline: .75rem; padding-inline: .8rem; }
+  .transport .session-actions { flex: 1 0 100%; }
+  .transport .lesson-link { margin-left: -.25rem; }
+  .transport #camera-privacy { flex: 1 1 9rem; }
+}

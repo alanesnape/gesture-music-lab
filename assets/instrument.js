@@ -26,6 +26,12 @@ let audioMessage = "";
 let changingAudio = false;
 let previewRequested = false;
 let previewTimer = 0;
+let lastSession = "";
+let lastManualChord = "";
+let pendingHint = null;
+let hintSince = 0;
+const HINT_DELAY = 320;
+const MIN_PLAY_LEVEL = 0.06;
 
 function write(el, value) {
   if (el && el.textContent !== value) el.textContent = value;
@@ -44,6 +50,16 @@ function setPrompt(message = "") {
   write(ui.stagePrompt, message);
   if (ui.stagePrompt.hidden !== !message) ui.stagePrompt.hidden = !message;
 }
+function publishSession() {
+  // The caller may still be updating the tracking label or displaying an error.
+  queueMicrotask(() => {
+    const { camera, audio } = ui.stage.dataset;
+    const session = camera + "/" + audio;
+    if (session === lastSession) return;
+    lastSession = session;
+    document.dispatchEvent(new CustomEvent("gesturelab:session", { detail: { camera, audio } }));
+  });
+}
 function cameraState(state, status, action) {
   ui.stage.dataset.camera = state;
   write(ui.cameraStatus, status);
@@ -52,6 +68,7 @@ function cameraState(state, status, action) {
   ui.previewChord.title = ui.previewChord.disabled
     ? "Stop the camera to preview a chord."
     : "Hear the selected key and timbre without a camera.";
+  publishSession();
 }
 function audioState() {
   const state = synth.ctx?.state || "off";
@@ -59,6 +76,8 @@ function audioState() {
   write(ui.audioStatus, state === "running" ? "On" : state === "off" ? "Off" : "Muted");
   writeButton(ui.audioToggle, state === "running" ? "Mute audio" : state === "off" ? "Enable audio" : "Resume audio");
   if (previewTimer && state !== "running") stopPreview();
+  if (state !== "running") lastManualChord = "";
+  publishSession();
 }
 async function changeAudio(enable) {
   if (changingAudio) return false;
@@ -86,6 +105,7 @@ async function changeAudio(enable) {
     audioMessage = (window.AudioContext || window.webkitAudioContext)
       ? "Audio could not change state. Select Retry audio and check your browser’s sound settings."
       : "Web Audio is unavailable in this browser. Open the instrument in a browser with Web Audio support.";
+    publishSession();
     return false;
   } finally {
     changingAudio = false;
@@ -113,7 +133,7 @@ ui.previewChord.addEventListener("click", async () => {
     return;
   }
   previewRequested = true;
-  if (!await changeAudio(true) || !previewRequested || document.hidden) return;
+  if (!await changeAudio(true) || synth.ctx.state !== "running" || !previewRequested || document.hidden) return;
   const tonic = ui.keySelect.selectedOptions[0].dataset.note;
   const pose = { degree: 1, major: true, voicing: 1 };
   synth.updateFilterSweep(0);
@@ -125,6 +145,9 @@ ui.previewChord.addEventListener("click", async () => {
   ui.previewChord.dataset.playing = "true";
   writeButton(ui.previewChord, "Stop preview");
   previewTimer = setTimeout(stopPreview, 1500);
+  document.dispatchEvent(new CustomEvent("gesturelab:preview", {
+    detail: { chord: ui.chordDisplay.textContent, degree: pose.degree, voicing: pose.voicing }
+  }));
 });
 
 const DEGREE_SHAPES = ["1 finger", "2 fingers", "3 fingers", "4 fingers", "5 fingers", "Index + pinky", "Index + pinky + thumb"];
@@ -186,6 +209,8 @@ function setHandLevel(volume) {
   bars.forEach(bar => bar.classList.toggle("lit", Number(bar.dataset.index) >= bars.length - lit));
 }
 function resetMusic() {
+  lastManualChord = "";
+  pendingHint = null;
   stabilizer = new PoseStabilizer();
   progression = new Progression();
   left = right = null;
@@ -293,6 +318,29 @@ const VOICINGS = {
   major: ["", "Root position", "First inversion", "Major seventh", "Dominant seventh"],
   minor: ["", "Root position", "First inversion", "Minor seventh", "Diminished seventh"]
 };
+function nextPlayHint(pose, sequence, trigger, gain) {
+  if (synth.ctx?.state !== "running") {
+    return "Select “" + ui.audioToggle.textContent.trim() + "” to hear the instrument.";
+  }
+  if (sequence) return "";
+  if (!left && !right) return "Bring both hands into view with your palms facing the camera.";
+  if (!left) return "Bring your left hand into view to choose the root note.";
+  if (!right) return "Bring your right hand into view and raise its index finger.";
+  if (!pose) return "Raise your left index finger to choose the root note.";
+  if (!pose.voicing || trigger) return "Raise just your right index finger to play the chord.";
+  if (gain < MIN_PLAY_LEVEL) return "Lift your right wrist to turn up the volume.";
+  return "";
+}
+function updatePlayHint(hint, now) {
+  // Accept the first hint and clear on success immediately. Wait for a hand change to settle.
+  if (pendingHint === null || !hint) setPrompt(hint);
+  if (pendingHint !== hint) {
+    pendingHint = hint;
+    hintSince = now;
+  } else if (now - hintSince >= HINT_DELAY) {
+    setPrompt(hint);
+  }
+}
 function updateInstrument(now) {
   const pose = stabilizer.update(readPose(left, right), now);
   const volume = wristVolume(right);
@@ -308,7 +356,6 @@ function updateInstrument(now) {
   const sounding = playing && synth.ctx?.state === "running";
   write(ui.noteDisplay, root || "—");
   write(ui.trackingStatus, left && right ? "2 hands" : left ? "Left hand" : right ? "Right hand" : "Looking");
-  setPrompt(left || right ? "" : "Bring your hands into view, palms facing the camera.");
   let chord = "—";
   let voicing = "—";
   if (playing) {
@@ -330,6 +377,17 @@ function updateInstrument(now) {
     synth.setVolume(gain);
   } else if (synth.currentKey) {
     synth.stop();
+  }
+  updatePlayHint(nextPlayHint(pose, sequence, trigger, gain), now);
+  const manualChord = sounding && !sequence && left && right ? synth.currentKey : "";
+  // A small dead band prevents wrist jitter from repeatedly announcing the same chord.
+  if (!manualChord || gain < MIN_PLAY_LEVEL / 2) {
+    lastManualChord = "";
+  } else if (manualChord !== lastManualChord && gain >= MIN_PLAY_LEVEL) {
+    lastManualChord = manualChord;
+    document.dispatchEvent(new CustomEvent("gesturelab:manual-chord", {
+      detail: { chord, degree: playing.degree, voicing: playing.voicing }
+    }));
   }
   renderView(ui.displaySelect.value, left, right, gain, tilt, roman, selected?.voicing || 0, now);
 }
