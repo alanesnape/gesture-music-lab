@@ -3,6 +3,7 @@
 const videoEl = document.querySelector("#webcam");
 const canvasEl = document.querySelector("#overlay");
 const ctx = canvasEl.getContext("2d");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 function drawEnergy(ctx, volume, voicing, tilt, roman) {
   if (!voicing) return;
   const width = ctx.canvas.width;
@@ -71,12 +72,11 @@ class OpticalParticleField {
     this.pulses = [];
     this.lastChord = null;
     this.lastTime = performance.now();
-    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   }
 
   resize() {
     const area = this.canvas.width * this.canvas.height;
-    const maximum = this.reducedMotion ? 72 : 190;
+    const maximum = motionPreference.matches ? 72 : 190;
     const desired = Math.max(64, Math.min(maximum, Math.round(area / 7500)));
 
     while (this.particles.length < desired) {
@@ -167,6 +167,17 @@ class OpticalParticleField {
     const tilt = Math.max(-1, Math.min(1, state.tilt || 0));
     const leftPoint = state.left?.[8];
     const rightPoint = state.right?.[8];
+    // Keep chord color and the live hand contours while removing independent motion.
+    if (motionPreference.matches) {
+      this.pulses.length = 0;
+      this.lastChord = state.chord;
+      this.drawRibbons(ctx, 0, hue, volume, tilt);
+      for (const particle of this.particles) {
+        ctx.fillStyle = `hsla(${hue}, 75%, 76%, ${particle.alpha * 0.55})`;
+        ctx.fillRect(particle.x, particle.y, particle.size, particle.size);
+      }
+      return;
+    }
     const attractors = [
       leftPoint && { ...leftPoint, role: "source" },
       rightPoint && { ...rightPoint, role: "shaper" }
@@ -404,5 +415,7 @@ export function renderView(displayMode, left, right, volume, tilt, chord, qualit
   const hue = opticalParticleField.chordHue(chord);
   drawHandContour(ctx, leftPoints, hue, volume, 0);
   drawHandContour(ctx, rightPoints, hue, volume, 38);
-  if (displayMode === "starfield") drawEnergy(ctx, volume, qualityIndex, tilt, chord);
+  if (displayMode === "starfield" && !motionPreference.matches) {
+    drawEnergy(ctx, volume, qualityIndex, tilt, chord);
+  }
 }

@@ -5,7 +5,8 @@ import { renderView, resizeView } from "./visuals.js";
 const ui = Object.fromEntries([
   "stage", "webcam", "overlay", "cameraToggle", "audioToggle", "cameraStatus", "audioStatus",
   "trackingStatus", "startupStatus", "keySelect", "toneSelect", "displaySelect", "gestureGuide",
-  "noteDisplay", "chordDisplay", "qualityDisplay", "distortionDisplay", "stagePrompt"
+  "noteDisplay", "chordDisplay", "qualityDisplay", "distortionDisplay", "stagePrompt",
+  "volumeMeter", "previewChord"
 ].map(id => [id, document.getElementById(id)]));
 const bars = [...document.querySelectorAll(".vol-bar")];
 const synth = new SynthEngine();
@@ -22,9 +23,15 @@ let lastVideoTime = -1;
 let lastVideoFrameAt = 0;
 let cameraMessage = "";
 let audioMessage = "";
+let changingAudio = false;
+let previewRequested = false;
+let previewTimer = 0;
 
 function write(el, value) {
   if (el && el.textContent !== value) el.textContent = value;
+}
+function writeButton(button, value) {
+  write(button.querySelector("span") || button, value);
 }
 function publishStatus() {
   const message = [cameraMessage, audioMessage].filter(Boolean).join(" ");
@@ -40,42 +47,84 @@ function setPrompt(message = "") {
 function cameraState(state, status, action) {
   ui.stage.dataset.camera = state;
   write(ui.cameraStatus, status);
-  write(ui.cameraToggle, action);
-  ui.cameraToggle.setAttribute("aria-pressed", String(state === "live"));
+  writeButton(ui.cameraToggle, action);
+  ui.previewChord.disabled = state === "live" || state === "requesting";
+  ui.previewChord.title = ui.previewChord.disabled
+    ? "Stop the camera to preview a chord."
+    : "Hear the selected key and timbre without a camera.";
 }
 function audioState() {
   const state = synth.ctx?.state || "off";
   ui.stage.dataset.audio = state;
   write(ui.audioStatus, state === "running" ? "On" : state === "off" ? "Off" : "Muted");
-  write(ui.audioToggle, state === "running" ? "Mute audio" : state === "off" ? "Enable audio" : "Resume audio");
-  ui.audioToggle.setAttribute("aria-pressed", String(state === "running"));
+  writeButton(ui.audioToggle, state === "running" ? "Mute audio" : state === "off" ? "Enable audio" : "Resume audio");
+  if (previewTimer && state !== "running") stopPreview();
 }
-ui.audioToggle.addEventListener("click", async () => {
-  ui.audioToggle.disabled = true;
+async function changeAudio(enable) {
+  if (changingAudio) return false;
+  changingAudio = true;
+  ui.audioToggle.setAttribute("aria-disabled", "true");
+  ui.previewChord.setAttribute("aria-disabled", "true");
   audioMessage = "";
   try {
-    const wasRunning = synth.ctx?.state === "running";
     synth.ensureContext();
     synth.ctx.onstatechange = audioState;
-    if (wasRunning) {
+    if (enable) {
+      await synth.ctx.resume();
+    } else {
+      stopPreview();
       synth.stop();
       await synth.ctx.suspend();
-    } else {
-      await synth.ctx.resume();
     }
     audioState();
+    return true;
   } catch (error) {
     console.error("Web Audio could not change state:", error);
     ui.stage.dataset.audio = "error";
     write(ui.audioStatus, "Error");
-    write(ui.audioToggle, "Retry audio");
+    writeButton(ui.audioToggle, "Retry audio");
     audioMessage = (window.AudioContext || window.webkitAudioContext)
       ? "Audio could not change state. Select Retry audio and check your browser’s sound settings."
       : "Web Audio is unavailable in this browser. Open the instrument in a browser with Web Audio support.";
+    return false;
   } finally {
-    ui.audioToggle.disabled = false;
+    changingAudio = false;
+    ui.audioToggle.removeAttribute("aria-disabled");
+    ui.previewChord.removeAttribute("aria-disabled");
     publishStatus();
   }
+}
+ui.audioToggle.addEventListener("click", () => {
+  void changeAudio(synth.ctx?.state !== "running");
+});
+function stopPreview() {
+  previewRequested = false;
+  if (!previewTimer) return;
+  clearTimeout(previewTimer);
+  previewTimer = 0;
+  resetMusic();
+  delete ui.previewChord.dataset.playing;
+  writeButton(ui.previewChord, "Preview chord");
+}
+ui.previewChord.addEventListener("click", async () => {
+  if (changingAudio || ui.previewChord.disabled) return;
+  if (previewTimer) {
+    stopPreview();
+    return;
+  }
+  previewRequested = true;
+  if (!await changeAudio(true) || !previewRequested || document.hidden) return;
+  const tonic = ui.keySelect.selectedOptions[0].dataset.note;
+  const pose = { degree: 1, major: true, voicing: 1 };
+  synth.updateFilterSweep(0);
+  synth.playNotes(chordNotes(pose, Number(ui.keySelect.value)));
+  synth.setVolume(0.22);
+  write(ui.noteDisplay, tonic);
+  write(ui.chordDisplay, tonic + " (I)");
+  write(ui.qualityDisplay, "Root position");
+  ui.previewChord.dataset.playing = "true";
+  writeButton(ui.previewChord, "Stop preview");
+  previewTimer = setTimeout(stopPreview, 1500);
 });
 
 const DEGREE_SHAPES = ["1 finger", "2 fingers", "3 fingers", "4 fingers", "5 fingers", "Index + pinky", "Index + pinky + thumb"];
@@ -95,8 +144,14 @@ function updateGuide() {
     return row;
   }));
 }
-ui.keySelect.addEventListener("change", updateGuide);
-ui.toneSelect.addEventListener("change", () => synth.setTone(ui.toneSelect.value));
+ui.keySelect.addEventListener("change", () => {
+  stopPreview();
+  updateGuide();
+});
+ui.toneSelect.addEventListener("change", () => {
+  stopPreview();
+  synth.setTone(ui.toneSelect.value);
+});
 synth.setTone(ui.toneSelect.value);
 try {
   if (localStorage.getItem("gestureMusicLab.displayMode") === "camera") ui.displaySelect.value = "camera";
@@ -122,6 +177,14 @@ async function loadDetector() {
 function drawIdle() {
   renderView(ui.displaySelect.value, null, null, 0, 0, null, 0, performance.now());
 }
+function setHandLevel(volume) {
+  const percent = String(Math.round(volume * 100));
+  if (ui.volumeMeter.getAttribute("aria-valuenow") !== percent) {
+    ui.volumeMeter.setAttribute("aria-valuenow", percent);
+  }
+  const lit = Math.round(volume * bars.length);
+  bars.forEach(bar => bar.classList.toggle("lit", Number(bar.dataset.index) >= bars.length - lit));
+}
 function resetMusic() {
   stabilizer = new PoseStabilizer();
   progression = new Progression();
@@ -131,9 +194,10 @@ function resetMusic() {
   write(ui.chordDisplay, "—");
   write(ui.qualityDisplay, "—");
   write(ui.distortionDisplay, "Filter: 0%");
-  bars.forEach(bar => bar.classList.remove("lit"));
+  setHandLevel(0);
 }
 function stopCamera() {
+  stopPreview();
   generation++;
   if (animation) cancelAnimationFrame(animation);
   animation = 0;
@@ -158,6 +222,7 @@ function cameraError(message, status, trackingStatus = "Off") {
   publishStatus();
 }
 async function startCamera() {
+  stopPreview();
   const session = ++generation;
   cameraMessage = "";
   publishStatus();
@@ -258,8 +323,7 @@ function updateInstrument(now) {
   write(ui.qualityDisplay, voicing);
   const percent = Math.round(100 * tilt);
   write(ui.distortionDisplay, "Filter: " + (percent > 0 ? "+" : "") + percent + "%");
-  const lit = Math.round(volume * bars.length);
-  bars.forEach(bar => bar.classList.toggle("lit", Number(bar.dataset.index) >= bars.length - lit));
+  setHandLevel(volume);
   if (sounding) {
     if (right) synth.updateFilterSweep(tilt);
     synth.playNotes(chordNotes(playing, Number(ui.keySelect.value)));
@@ -288,6 +352,7 @@ function frame(now) {
   }
 }
 document.addEventListener("visibilitychange", () => {
+  stopPreview();
   if (animation) cancelAnimationFrame(animation);
   animation = 0;
   resetMusic();

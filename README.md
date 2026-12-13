@@ -8,6 +8,8 @@ Choose a root with one hand and voice its chord with the other. The camera track
 
 ## First chord
 
+To hear the instrument before connecting a camera, choose a timbre and key, then select **Preview chord**. The preview lasts 1.5 seconds.
+
 1. Select **Enable camera**, allow access, then choose **Enable audio**. Keep the device volume low to start. Both visual modes use the camera.
 2. Choose **C** and **Warm Synth**. Hold up your left index finger to select C. Keep your palm upright and your thumb folded.
 3. Raise your right index finger to sound the chord. Move your right wrist higher for more volume or tilt it to sweep the filter.
