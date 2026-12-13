@@ -1,0 +1,307 @@
+// Gesture Music Lab, adapted from Gesture Synth by Eric Wei. See ../LICENSE.
+import { MAJOR_SCALE, PoseStabilizer, Progression, SynthEngine, chordNotes, horns, numeral, readPose, wristTilt, wristVolume } from "./music.js";
+import { renderView, resizeView } from "./visuals.js";
+
+const ui = Object.fromEntries([
+  "stage", "webcam", "overlay", "cameraToggle", "audioToggle", "cameraStatus", "audioStatus",
+  "trackingStatus", "startupStatus", "keySelect", "toneSelect", "displaySelect", "gestureGuide",
+  "noteDisplay", "chordDisplay", "qualityDisplay", "distortionDisplay", "stagePrompt"
+].map(id => [id, document.getElementById(id)]));
+const bars = [...document.querySelectorAll(".vol-bar")];
+const synth = new SynthEngine();
+const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+let stabilizer = new PoseStabilizer();
+let progression = new Progression();
+let generation = 0;
+let detector = null;
+let animation = 0;
+let left = null;
+let right = null;
+let lastVideoTime = -1;
+let lastVideoFrameAt = 0;
+let cameraMessage = "";
+let audioMessage = "";
+
+function write(el, value) {
+  if (el && el.textContent !== value) el.textContent = value;
+}
+function publishStatus() {
+  const message = [cameraMessage, audioMessage].filter(Boolean).join(" ");
+  write(ui.startupStatus, message);
+  ui.startupStatus.hidden = !message;
+  ui.startupStatus.classList.toggle("error", Boolean(message));
+}
+function setPrompt(message = "") {
+  if (!ui.stagePrompt) return;
+  write(ui.stagePrompt, message);
+  if (ui.stagePrompt.hidden !== !message) ui.stagePrompt.hidden = !message;
+}
+function cameraState(state, status, action) {
+  ui.stage.dataset.camera = state;
+  write(ui.cameraStatus, status);
+  write(ui.cameraToggle, action);
+  ui.cameraToggle.setAttribute("aria-pressed", String(state === "live"));
+}
+function audioState() {
+  const state = synth.ctx?.state || "off";
+  ui.stage.dataset.audio = state;
+  write(ui.audioStatus, state === "running" ? "On" : state === "off" ? "Off" : "Muted");
+  write(ui.audioToggle, state === "running" ? "Mute audio" : state === "off" ? "Enable audio" : "Resume audio");
+  ui.audioToggle.setAttribute("aria-pressed", String(state === "running"));
+}
+ui.audioToggle.addEventListener("click", async () => {
+  ui.audioToggle.disabled = true;
+  audioMessage = "";
+  try {
+    const wasRunning = synth.ctx?.state === "running";
+    synth.ensureContext();
+    synth.ctx.onstatechange = audioState;
+    if (wasRunning) {
+      synth.stop();
+      await synth.ctx.suspend();
+    } else {
+      await synth.ctx.resume();
+    }
+    audioState();
+  } catch (error) {
+    console.error("Web Audio could not change state:", error);
+    ui.stage.dataset.audio = "error";
+    write(ui.audioStatus, "Error");
+    write(ui.audioToggle, "Retry audio");
+    audioMessage = (window.AudioContext || window.webkitAudioContext)
+      ? "Audio could not change state. Select Retry audio and check your browser’s sound settings."
+      : "Web Audio is unavailable in this browser. Open the instrument in a browser with Web Audio support.";
+  } finally {
+    ui.audioToggle.disabled = false;
+    publishStatus();
+  }
+});
+
+const DEGREE_SHAPES = ["1 finger", "2 fingers", "3 fingers", "4 fingers", "5 fingers", "Index + pinky", "Index + pinky + thumb"];
+function updateGuide() {
+  if (!ui.gestureGuide) return;
+  const notes = MAJOR_SCALE[ui.keySelect.selectedOptions[0].dataset.note];
+  ui.gestureGuide.replaceChildren(...notes.map((note, index) => {
+    const row = document.createElement("div");
+    row.className = "gesture-guide-row";
+    const pitch = document.createElement("span");
+    pitch.className = "gesture-guide-note";
+    pitch.textContent = note;
+    const gesture = document.createElement("span");
+    gesture.className = "gesture-guide-gesture";
+    gesture.textContent = DEGREE_SHAPES[index];
+    row.append(pitch, gesture);
+    return row;
+  }));
+}
+ui.keySelect.addEventListener("change", updateGuide);
+ui.toneSelect.addEventListener("change", () => synth.setTone(ui.toneSelect.value));
+synth.setTone(ui.toneSelect.value);
+try {
+  if (localStorage.getItem("gestureMusicLab.displayMode") === "camera") ui.displaySelect.value = "camera";
+} catch { /* Optional persistence. */ }
+ui.displaySelect.addEventListener("change", () => {
+  try { localStorage.setItem("gestureMusicLab.displayMode", ui.displaySelect.value); } catch {}
+  if (!animation) drawIdle();
+});
+
+async function loadDetector() {
+  const { FilesetResolver, HandLandmarker } = await import(VISION + "/vision_bundle.mjs");
+  const fileset = await FilesetResolver.forVisionTasks(VISION + "/wasm");
+  const options = { baseOptions: { modelAssetPath: MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2 };
+  try {
+    return await HandLandmarker.createFromOptions(fileset, options);
+  } catch (error) {
+    console.info("GPU tracking unavailable, trying CPU.", error);
+    return HandLandmarker.createFromOptions(fileset, {
+      ...options, baseOptions: { modelAssetPath: MODEL, delegate: "CPU" }
+    });
+  }
+}
+function drawIdle() {
+  renderView(ui.displaySelect.value, null, null, 0, 0, null, 0, performance.now());
+}
+function resetMusic() {
+  stabilizer = new PoseStabilizer();
+  progression = new Progression();
+  left = right = null;
+  synth.stop();
+  write(ui.noteDisplay, "—");
+  write(ui.chordDisplay, "—");
+  write(ui.qualityDisplay, "—");
+  write(ui.distortionDisplay, "Filter: 0%");
+  bars.forEach(bar => bar.classList.remove("lit"));
+}
+function stopCamera() {
+  generation++;
+  if (animation) cancelAnimationFrame(animation);
+  animation = 0;
+  ui.webcam.srcObject?.getTracks().forEach(track => track.stop());
+  ui.webcam.srcObject = null;
+  detector?.close();
+  detector = null;
+  lastVideoTime = -1;
+  resetMusic();
+  cameraMessage = "";
+  publishStatus();
+  setPrompt();
+  cameraState("off", "Off", "Enable camera");
+  write(ui.trackingStatus, "Off");
+  drawIdle();
+}
+function cameraError(message, status, trackingStatus = "Off") {
+  stopCamera();
+  cameraState("error", status, "Retry camera");
+  write(ui.trackingStatus, trackingStatus);
+  cameraMessage = message;
+  publishStatus();
+}
+async function startCamera() {
+  const session = ++generation;
+  cameraMessage = "";
+  publishStatus();
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cameraError("Camera access requires HTTPS or localhost and a browser with camera support.", "Unavailable");
+    return;
+  }
+  cameraState("requesting", "Starting", "Cancel request");
+  setPrompt("Allow camera access in your browser to begin.");
+  write(ui.trackingStatus, "Waiting");
+  let loadingModel = false;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    if (generation !== session) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    const track = stream.getVideoTracks()[0];
+    track.addEventListener("ended", () => {
+      if (generation === session) cameraError("The camera disconnected. Reconnect it and retry.", "Stopped");
+    }, { once: true });
+    ui.webcam.srcObject = stream;
+    await ui.webcam.play();
+    if (generation !== session) return;
+    cameraState("live", "On", "Stop camera");
+    write(ui.trackingStatus, "Loading");
+    setPrompt("Loading the hand tracker…");
+    loadingModel = true;
+    const loaded = await loadDetector();
+    if (generation !== session) {
+      loaded.close();
+      return;
+    }
+    detector = loaded;
+    write(ui.trackingStatus, "Looking");
+    animation = requestAnimationFrame(frame);
+  } catch (error) {
+    if (generation !== session) return;
+    console.error("Instrument setup:", error);
+    if (loadingModel) {
+      cameraError("Hand tracking could not load. Check your connection and retry the camera.", "Off", "Error");
+    } else if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+      cameraError("Camera permission was blocked. Allow camera access in this site's settings, then retry.", "Blocked");
+    } else if (error.name === "NotFoundError") {
+      cameraError("No camera was found. Connect a camera and retry.", "No device");
+    } else {
+      cameraError("The camera could not start. Check the connection and close other apps using it, then retry.", "Error");
+    }
+  }
+}
+ui.cameraToggle.addEventListener("click", () => {
+  if (["live", "requesting"].includes(ui.stage.dataset.camera)) stopCamera();
+  else startCamera();
+});
+
+function readHands(results) {
+  left = right = null;
+  results.landmarks.forEach((landmarks, index) => {
+    const side = results.handedness[index]?.[0]?.categoryName;
+    if (side === "Left") left = landmarks;
+    if (side === "Right") right = landmarks;
+  });
+}
+const VOICINGS = {
+  major: ["", "Root position", "First inversion", "Major seventh", "Dominant seventh"],
+  minor: ["", "Root position", "First inversion", "Minor seventh", "Diminished seventh"]
+};
+function updateInstrument(now) {
+  const pose = stabilizer.update(readPose(left, right), now);
+  const volume = wristVolume(right);
+  const tilt = right ? wristTilt(right, "Right") : 0;
+  const trigger = horns(right);
+  const sequence = progression.update(trigger, now, volume);
+  const selected = sequence || pose;
+  const playing = sequence || (right && !trigger && pose?.voicing > 0 ? pose : null);
+  const gain = sequence ? progression.volume : volume;
+  const keyName = ui.keySelect.selectedOptions[0].dataset.note;
+  const root = selected ? MAJOR_SCALE[keyName][selected.degree - 1] : "";
+  const roman = selected ? numeral(selected) : null;
+  const sounding = playing && synth.ctx?.state === "running";
+  write(ui.noteDisplay, root || "—");
+  write(ui.trackingStatus, left && right ? "2 hands" : left ? "Left hand" : right ? "Right hand" : "Looking");
+  setPrompt(left || right ? "" : "Bring your hands into view, palms facing the camera.");
+  let chord = "—";
+  let voicing = "—";
+  if (playing) {
+    const mode = playing.major ? "major" : "minor";
+    const suffix = playing.voicing === 4 ? (playing.major ? "7" : "dim7")
+      : playing.voicing === 3 ? (playing.major ? "maj7" : "m7") : playing.major ? "" : "m";
+    if (sounding) chord = root + suffix + " (" + roman + ")";
+    voicing = sequence ? "Sequence " + (sequence.step + 1) + "/4"
+      : VOICINGS[mode][playing.voicing] + (playing.lowOctave ? " · octave down" : "");
+  }
+  write(ui.chordDisplay, chord);
+  write(ui.qualityDisplay, voicing);
+  const percent = Math.round(100 * tilt);
+  write(ui.distortionDisplay, "Filter: " + (percent > 0 ? "+" : "") + percent + "%");
+  const lit = Math.round(volume * bars.length);
+  bars.forEach(bar => bar.classList.toggle("lit", Number(bar.dataset.index) >= bars.length - lit));
+  if (sounding) {
+    if (right) synth.updateFilterSweep(tilt);
+    synth.playNotes(chordNotes(playing, Number(ui.keySelect.value)));
+    synth.setVolume(gain);
+  } else if (synth.currentKey) {
+    synth.stop();
+  }
+  renderView(ui.displaySelect.value, left, right, gain, tilt, roman, selected?.voicing || 0, now);
+}
+function frame(now) {
+  if (!detector || document.hidden) return;
+  try {
+    const video = ui.webcam;
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      readHands(detector.detectForVideo(video, now));
+      lastVideoTime = video.currentTime;
+      lastVideoFrameAt = now;
+    } else if (now - lastVideoFrameAt > 500) {
+      left = right = null;
+    }
+    updateInstrument(now);
+    animation = requestAnimationFrame(frame);
+  } catch (error) {
+    console.error("Tracking stopped:", error);
+    cameraError("Tracking stopped. Retry the camera to start a new session.", "Off", "Error");
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (animation) cancelAnimationFrame(animation);
+  animation = 0;
+  resetMusic();
+  if (!document.hidden && detector) animation = requestAnimationFrame(frame);
+});
+window.addEventListener("pagehide", stopCamera);
+function resize() {
+  resizeView();
+  if (!animation) drawIdle();
+}
+new ResizeObserver(resize).observe(ui.overlay);
+resize();
+updateGuide();
+cameraState("off", "Off", "Enable camera");
+write(ui.trackingStatus, "Off");
+resetMusic();
+audioState();
