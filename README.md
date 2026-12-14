@@ -18,9 +18,13 @@ Select **Start Playing** for the five-step guide, or choose **Free play** to go 
 
 The guide supports Previous, Skip, Restart and Close. Revisited steps wait for an explicit Next step so a held gesture can be studied without advancing. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
 
+## Gallery index
+
+Open **Index** from the header or the fullscreen stage. The current chapter is marked with an original ink contour. Tab and Shift+Tab move through the five chapters and source link. Escape and Close return focus to the opener. Selecting **How to play** returns to the guide. The directory shares the existing camera and audio session.
+
 ## Generative score
 
-The homepage pairs two local serif title lines with an original four-voice drawing. In the camera-free study it draws illustrative frequency ratios and labels them as a generative preview. A chord played by the synth replaces the study with the oscillator voices’ pitch ratios and note names. Each timbre has an illustrative line spread. This drawing observes discrete musical state without adding any nodes to the audio graph. It stops animating during live tracking, outside the viewport, in fullscreen, on a hidden page and when reduced motion is requested.
+The homepage pairs a two-line Manrope title with an original four-voice drawing. The variable Latin font is hosted with the site under the [SIL Open Font License](assets/fonts/Manrope-OFL.txt). In the camera-free study it draws illustrative frequency ratios and labels them as a generative preview. A chord played by the synth replaces the study with the oscillator voices’ pitch ratios and note names. Each timbre has an illustrative line spread. This drawing observes discrete musical state without adding any nodes to the audio graph. It stops animating during live tracking, outside the viewport, in fullscreen, on a hidden page and when reduced motion is requested.
 
 ## Read the musical output
 

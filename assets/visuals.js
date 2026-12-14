@@ -366,7 +366,7 @@ function drawHandContour(ctx, points, hue, energy, hueShift = 0) {
 function drawFrame(displayMode, canvasWidth, canvasHeight, frame) {
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
   if (displayMode === "camera") {
-    ctx.fillStyle = "#111";
+    ctx.fillStyle = "#242522";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
     if (videoEl.readyState >= 2 && frame) {
       ctx.save();
@@ -385,10 +385,10 @@ function drawFrame(displayMode, canvasWidth, canvasHeight, frame) {
     canvasHeight * 0.43,
     Math.max(canvasWidth, canvasHeight) * 0.78
   );
-  background.addColorStop(0, "#0a121b");
-  background.addColorStop(0.42, "#050a10");
-  background.addColorStop(0.78, "#020407");
-  background.addColorStop(1, "#000102");
+  background.addColorStop(0, "#22231f");
+  background.addColorStop(0.42, "#171816");
+  background.addColorStop(0.78, "#10110f");
+  background.addColorStop(1, "#080907");
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 }

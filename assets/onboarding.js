@@ -194,7 +194,7 @@ function render() {
     handStatus(rightState, lastHands?.right, lastHands?.rightCorrect);
   }
   art.hidden = step !== 4;
-  if (!art.hidden) art.setAttribute("src", "./assets/guide/sequence.svg");
+  if (!art.hidden) art.setAttribute("src", "./assets/guide/sequence.svg?v=gallery-1");
   success.hidden = step !== 3 || !firstChord;
   if (!success.hidden) setText(success.querySelector("strong"), `First chord played · ${firstChord}`);
 }
@@ -288,7 +288,7 @@ skip.addEventListener("click", () => {
   title.focus({ preventScroll: true });
 });
 
-document.querySelectorAll('#heroPlay, [data-lesson-entry], a[href="#guide"], a[href="#lesson"]').forEach(link => {
+document.querySelectorAll('#heroPlay, [data-lesson-entry], a[href="#guide"], a[href="#lesson"]:not(#galleryIndex a)').forEach(link => {
   link.addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
@@ -365,7 +365,7 @@ key.addEventListener("change", () => {
 timbre.addEventListener("change", render);
 document.addEventListener("visibilitychange", resetExercises);
 function checkLinkedLesson() {
-  if (location.hash === "#lesson" || location.hash === "#guide") openGuide(0);
+  if (location.hash === "#lesson" || location.hash === "#guide") openGuide();
 }
 window.addEventListener("hashchange", checkLinkedLesson);
 setMode(false);

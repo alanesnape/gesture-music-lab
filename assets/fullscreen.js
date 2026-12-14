@@ -53,7 +53,7 @@ function setOverlay(active) {
   syncMode();
 }
 
-async function exitPerformance() {
+export async function exitPerformance() {
   if (overlay) {
     setOverlay(false);
   } else if (nativeElement() === station) {

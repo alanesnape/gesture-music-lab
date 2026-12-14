@@ -6,38 +6,37 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f2e9" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191c19" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f0e8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1c19" />
     <meta
       name="description"
       content="Play a two-handed browser instrument. Explore gesture-controlled chords, five synthesized timbres and a responsive particle field in Fanqi Zhu's adaptation of Gesture Synth."
     />
     <title>Gesture Music Lab · Fanqi Zhu</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=score-1" />
-    <link rel="stylesheet" href="./assets/site.css?v=score-3" />
-    <link rel="stylesheet" href="./assets/lesson-hands.css?v=score-1" />
-    <link rel="stylesheet" href="./assets/score.css?v=score-1" />
-    <script type="module" src="./assets/score.js?v=score-1"></script>
-    <script type="module" src="./assets/instrument.js?v=score-1"></script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=gallery-1" />
+    <link rel="stylesheet" href="./assets/site.css?v=gallery-1" />
+    <link rel="stylesheet" href="./assets/lesson-hands.css?v=gallery-1" />
+    <link rel="stylesheet" href="./assets/score.css?v=gallery-1" />
+    <link rel="stylesheet" href="./assets/gallery-index.css?v=gallery-1" />
+    <script type="module" src="./assets/gallery-index.js?v=gallery-1"></script>
+    <script type="module" src="./assets/score.js?v=gallery-1"></script>
+    <script type="module" src="./assets/instrument.js?v=gallery-1"></script>
     <script type="module" src="./assets/studio.js?v=score-1"></script>
-    <script type="module" src="./assets/fullscreen.js?v=studio-2"></script>
-    <script type="module" src="./assets/onboarding.js?v=score-1"></script>
+    <script type="module" src="./assets/fullscreen.js?v=gallery-1"></script>
+    <script type="module" src="./assets/onboarding.js?v=gallery-1"></script>
   </head>
-  <body>
+  <body id="top">
     <a class="skip-link" href="#instrument">Skip to instrument</a>
-    <header class="masthead" id="top">
+    <header class="masthead">
       <div class="wrap nav-inner">
-        <a class="wordmark" href="#top"><img src="./favicon.svg?v=score-1" alt="" width="32" height="32">Gesture Lab</a>
-        <nav aria-label="Main navigation">
-          <a href="#instrument">Instrument</a><a href="#technology">How it works</a><a href="#contributions">Credits</a>
-        </nav>
-        <a class="source-link" aria-label="Source code on GitHub" href="https://github.com/alanesnape/gesture-music-lab"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></svg><span>Source code</span></a>
+        <a class="wordmark" href="#top"><img src="./favicon.svg?v=gallery-1" alt="" width="32" height="32">Gesture Lab</a>
+        <button type="button" id="indexToggle" class="index-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="galleryIndex">Index <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 4C7 4 10 1.5 16 3.5L23 4"/><path d="M1 9h22"/><path d="M1 14C8 14 11 16.5 17 14.5l6-.5"/></svg></button>
       </div>
     </header>
     <main class="wrap">
       <section class="intro" aria-labelledby="title">
         <div class="intro-copy">
-          <h1 id="title"><span>Gesture</span> <em>Music Lab</em></h1>
+          <h1 id="title" tabindex="-1"><span>Gesture</span> <span>Music Lab.</span></h1>
           <p class="lead">Play harmony with your hands.</p>
           <p class="statement">An experimental browser instrument exploring gesture, sound and visual expression.</p>
           <div class="intro-actions">
@@ -67,10 +66,11 @@
               <video id="webcam" autoplay playsinline muted aria-hidden="true"></video>
               <canvas id="overlay" aria-label="Real-time hand tracking and visual feedback"></canvas>
               <div class="idle-map">
-                <img src="./assets/idle-hand-map.svg?v=score-1" width="780" height="328" alt="With both palms upright, raise only each index finger and fold both thumbs in to play the first chord of your key.">
+                <img src="./assets/idle-hand-map.svg?v=gallery-1" width="780" height="328" alt="With both palms upright, raise only each index finger and fold both thumbs in to play the first chord of your key.">
               </div>
               <div class="stage-bar">
                 <span class="stage-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-5 3 11 4-15 3 13 2-4h3"/></svg><span class="when-idle">Gesture preview</span><span class="when-live">Performance</span></span>
+                <button type="button" id="stageIndexToggle" class="index-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="galleryIndex">Index <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 4C7 4 10 1.5 16 3.5L23 4"/><path d="M1 9h22"/><path d="M1 14C8 14 11 16.5 17 14.5l6-.5"/></svg></button>
                 <button type="button" id="fullscreenToggle" aria-controls="instrument" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path class="collapse-icon" d="M4 9h5V4m6 0v5h5M9 20v-5H4m11 5v-5h5"/></svg><span>Fullscreen</span></button>
               </div>
               <p id="stagePrompt" role="status" hidden></p>
@@ -109,13 +109,13 @@
               <div class="reference-body">
                 <h3>Left hand · root</h3>
                 <ul class="reference-degrees" aria-label="Scale degrees and hand shapes">
-                  <li><img src="./assets/guide/1.svg" width="54" height="54" alt=""><b>I · <span data-degree="1">C</span></b><small>1 finger</small></li>
-                  <li><img src="./assets/guide/2.svg" width="54" height="54" alt=""><b>II · <span data-degree="2">D</span></b><small>2 fingers</small></li>
-                  <li><img src="./assets/guide/3.svg" width="54" height="54" alt=""><b>III · <span data-degree="3">E</span></b><small>3 fingers</small></li>
-                  <li><img src="./assets/guide/4.svg" width="54" height="54" alt=""><b>IV · <span data-degree="4">F</span></b><small>4 fingers</small></li>
-                  <li><img src="./assets/guide/5.svg" width="54" height="54" alt=""><b>V · <span data-degree="5">G</span></b><small>Open palm</small></li>
-                  <li><img src="./assets/guide/6.svg" width="54" height="54" alt=""><b>VI · <span data-degree="6">A</span></b><small>Index + little</small></li>
-                  <li><img src="./assets/guide/7.svg" width="54" height="54" alt=""><b>VII · <span data-degree="7">B</span></b><small>Index + little + thumb</small></li>
+                  <li><img src="./assets/guide/1.svg?v=gallery-1" width="54" height="54" alt=""><b>I · <span data-degree="1">C</span></b><small>1 finger</small></li>
+                  <li><img src="./assets/guide/2.svg?v=gallery-1" width="54" height="54" alt=""><b>II · <span data-degree="2">D</span></b><small>2 fingers</small></li>
+                  <li><img src="./assets/guide/3.svg?v=gallery-1" width="54" height="54" alt=""><b>III · <span data-degree="3">E</span></b><small>3 fingers</small></li>
+                  <li><img src="./assets/guide/4.svg?v=gallery-1" width="54" height="54" alt=""><b>IV · <span data-degree="4">F</span></b><small>4 fingers</small></li>
+                  <li><img src="./assets/guide/5.svg?v=gallery-1" width="54" height="54" alt=""><b>V · <span data-degree="5">G</span></b><small>Open palm</small></li>
+                  <li><img src="./assets/guide/6.svg?v=gallery-1" width="54" height="54" alt=""><b>VI · <span data-degree="6">A</span></b><small>Index + little</small></li>
+                  <li><img src="./assets/guide/7.svg?v=gallery-1" width="54" height="54" alt=""><b>VII · <span data-degree="7">B</span></b><small>Index + little + thumb</small></li>
                 </ul>
                 <p>The left thumb counts when extended sideways. Index and little finger together select VI, or VII with the thumb out. VII sounds one semitone below the tonic.</p>
                 <p>Keep the left wrist beneath the middle and ring knuckles for major. In the mirrored camera view, shift the wrist to the right of both knuckles for minor.</p>
@@ -154,7 +154,7 @@
                 <p>Count index through little finger. Extend the right thumb sideways to drop a manual chord one octave. Raise the wrist for volume or tilt it sideways to sweep the filter. Curl all four fingers to silence manual play.</p>
                 <h3>Right hand · progression</h3>
                 <div class="reference-trigger">
-                  <img src="./assets/guide/sequence.svg" width="56" height="56" alt="">
+                  <img src="./assets/guide/sequence.svg?v=gallery-1" width="56" height="56" alt="">
                   <p>Raise index and little finger, curl middle and ring, and hold briefly. This sign takes priority over a two-finger voicing. Either thumb position works, and your left hand can rest. Hear <b data-sequence-names>C → G → Am → F</b>. Relax the sign after the last chord to rearm it.</p>
                 </div>
                 <details class="guide-details">
@@ -199,7 +199,7 @@
                 <button type="button" id="lessonClose" aria-label="Close guide and enter free play">Close</button>
               </div>
               <div class="lesson-body">
-                <img id="lessonIllustration" src="./assets/guide/1.svg" width="64" height="64" alt="" hidden>
+                <img id="lessonIllustration" src="./assets/guide/1.svg?v=gallery-1" width="64" height="64" alt="" hidden>
                 <div aria-live="polite" aria-atomic="true">
                   <h3 id="lessonTitle" tabindex="-1">Hear a chord</h3>
                   <p id="lessonStatus"></p>
@@ -340,6 +340,39 @@
             </aside>
           </div>
         </div>
+        <dialog id="galleryIndex" aria-labelledby="indexTitle">
+          <div class="index-panel">
+            <div class="index-head"><h2 id="indexTitle">Index</h2>
+              <button type="button" id="indexClose" autofocus>Close <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5"><path d="m3 3 12 12M15 3 3 15"/></svg></button>
+            </div>
+            <nav aria-label="Site index"><ul>
+              <li><a href="#top"><span class="index-entry">
+                <svg class="index-ink" aria-hidden="true" viewBox="0 0 400 82" preserveAspectRatio="none"><path d="M2 47C4 29 12 18 34 14C88 5 150 12 211 6C265 1 308 8 351 12C386 15 405 27 397 49C388 68 360 74 315 73C224 70 164 82 80 75C28 71 1 69 2 47Z"/></svg>
+                <span class="index-name">Home</span><svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </span></a></li>
+              <li><a href="#instrument"><span class="index-entry">
+                <svg class="index-ink" aria-hidden="true" viewBox="0 0 400 82" preserveAspectRatio="none"><path d="M2 45C10 20 27 18 54 15C121 10 164 2 227 7C284 12 320 5 366 12C392 16 403 28 397 46C389 71 348 74 306 72C243 71 176 79 118 74C51 68 0 80 2 45Z"/></svg>
+                <span class="index-name">Instrument</span><svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </span></a></li>
+              <li><a href="#lesson"><span class="index-entry">
+                <svg class="index-ink" aria-hidden="true" viewBox="0 0 400 82" preserveAspectRatio="none"><path d="M3 41C11 17 44 17 89 11C143 3 201 8 246 10C309 12 334 3 374 15C397 22 405 35 395 52C382 73 344 76 295 71C222 64 175 78 112 77C53 75-3 74 3 41Z"/></svg>
+                <span class="index-name">How to play</span><svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </span></a></li>
+              <li><a href="#technology"><span class="index-entry">
+                <svg class="index-ink" aria-hidden="true" viewBox="0 0 400 82" preserveAspectRatio="none"><path d="M3 48C4 25 32 14 72 13C119 11 145 6 199 6C266 6 299 16 352 13C382 12 400 23 398 42C395 69 370 75 318 75C253 75 202 67 142 74C75 81-1 81 3 48Z"/></svg>
+                <span class="index-name">Technology</span><svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </span></a></li>
+              <li><a href="#contributions"><span class="index-entry">
+                <svg class="index-ink" aria-hidden="true" viewBox="0 0 400 82" preserveAspectRatio="none"><path d="M3 42C10 21 38 20 74 16C120 10 175 4 220 7C271 11 318 7 361 12C393 16 406 30 396 50C385 73 344 74 300 72C235 68 185 79 117 77C58 75-4 77 3 42Z"/></svg>
+                <span class="index-name">My contributions</span><svg class="index-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </span></a></li>
+            </ul></nav>
+            <footer class="index-foot">
+              <a class="index-source" href="https://github.com/alanesnape/gesture-music-lab" target="_blank" rel="noopener">Source code <span aria-hidden="true">↗</span></a>
+              <div class="index-signature"><strong>GESTURE LAB.</strong><span>Fanqi Zhu</span></div>
+            </footer>
+          </div>
+        </dialog>
       </section>
       <section id="demo" class="portfolio-section demo-section" aria-labelledby="demo-title" data-video-src="" hidden>
         <div class="section-heading"><h2 id="demo-title">Performance demo</h2></div>
@@ -350,7 +383,7 @@
         class="portfolio-section"
         aria-labelledby="technology-title"
       >
-        <h2 id="technology-title">How it works</h2>
+        <h2 id="technology-title" tabindex="-1">How it works</h2>
         <figure class="routing" aria-label="Parallel audio and visual processing">
           <div><span>Camera input</span><i aria-hidden="true">→</i><span>MediaPipe landmarks</span><i aria-hidden="true">→</i><strong>Musical mapping</strong></div>
           <div><span>Musical mapping</span><i aria-hidden="true">→</i><span>Web Audio synthesis</span><i aria-hidden="true">→</i><strong>Sound</strong></div>
@@ -369,7 +402,7 @@
         class="portfolio-section"
         aria-labelledby="contributions-title"
       >
-        <h2 id="contributions-title">Credits &amp; contributions</h2>
+        <h2 id="contributions-title" tabindex="-1">Credits &amp; contributions</h2>
         <div class="contribution-lines">
           <article><h3>Fanqi Zhu · Musical extensions</h3>
             <p>I added the layered Deep Cello and Nylon Guitar presets, a right-hand gesture that triggers I–V–vi–IV, and a selectable particle visualization that responds to the performance.</p>
