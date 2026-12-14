@@ -6,28 +6,30 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13151c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f2e9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191c19" />
     <meta
       name="description"
       content="Play a two-handed browser instrument. Explore gesture-controlled chords, five synthesized timbres and a responsive particle field in Fanqi Zhu's adaptation of Gesture Synth."
     />
     <title>Gesture Music Lab · Fanqi Zhu</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./assets/site.css?v=studio-2" />
-    <link rel="stylesheet" href="./assets/lesson-hands.css?v=studio-2" />
-    <script type="module" src="./assets/instrument.js?v=studio-2"></script>
-    <script type="module" src="./assets/studio.js?v=studio-2"></script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=score-1" />
+    <link rel="stylesheet" href="./assets/site.css?v=score-1" />
+    <link rel="stylesheet" href="./assets/lesson-hands.css?v=score-1" />
+    <link rel="stylesheet" href="./assets/score.css?v=score-1" />
+    <script type="module" src="./assets/score.js?v=score-1"></script>
+    <script type="module" src="./assets/instrument.js?v=score-1"></script>
+    <script type="module" src="./assets/studio.js?v=score-1"></script>
     <script type="module" src="./assets/fullscreen.js?v=studio-2"></script>
-    <script type="module" src="./assets/onboarding.js?v=studio-2"></script>
+    <script type="module" src="./assets/onboarding.js?v=score-1"></script>
   </head>
   <body>
     <a class="skip-link" href="#instrument">Skip to instrument</a>
     <header class="masthead" id="top">
       <div class="wrap nav-inner">
-        <a class="wordmark" href="#top"><img src="./favicon.svg" alt="" width="32" height="32">Gesture Lab</a>
+        <a class="wordmark" href="#top"><img src="./favicon.svg?v=score-1" alt="" width="32" height="32">Gesture Lab</a>
         <nav aria-label="Main navigation">
-          <a href="#lesson" data-lesson-entry="0">Guided lesson</a><a href="#technology">Technology</a><a href="#contributions">Contributions</a>
+          <a href="#instrument">Instrument</a><a href="#technology">How it works</a><a href="#contributions">Credits</a>
         </nav>
         <a class="source-link" aria-label="Source code on GitHub" href="https://github.com/alanesnape/gesture-music-lab"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></svg><span>Source code</span></a>
       </div>
@@ -35,17 +37,23 @@
     <main class="wrap">
       <section class="intro" aria-labelledby="title">
         <div class="intro-copy">
-          <h1 id="title">Gesture Music Lab</h1>
-          <p class="lead">Choose a root with your left hand. Shape its chord with your right.</p>
-          <p class="byline">Adapted by <a href="#contributions">Fanqi Zhu</a> from <a href="https://github.com/ericwei97-cloud/gesture-synth">Eric Wei’s Gesture Synth</a>.</p>
+          <h1 id="title"><span>Gesture</span> <em>Music Lab</em></h1>
+          <p class="lead">Play harmony with your hands.</p>
+          <p class="statement">An experimental browser instrument exploring gesture, sound and visual expression.</p>
+          <div class="intro-actions">
+            <a id="heroPlay" class="action primary" href="#lesson">Start Playing <span aria-hidden="true">↘</span></a>
+            <button type="button" id="heroPreview" class="intro-secondary" aria-describedby="heroPreviewHelp"><span class="audition-mark" aria-hidden="true">▷</span><span class="audition-label">Hear a Chord</span><small>No camera</small></button>
+            <a id="watchDemo" class="intro-secondary" href="#demo" hidden>Watch Demo <small>No camera</small></a>
+            <small id="heroPreviewHelp" class="preview-help" hidden>Stop the camera to use chord preview.</small>
+          </div>
+          <p class="byline"><a href="#contributions">Fanqi Zhu</a> · Adapted from <a href="https://github.com/ericwei97-cloud/gesture-synth">Eric Wei’s Gesture Synth</a>.</p>
         </div>
-        <div class="intro-actions">
-          <a id="heroPlay" class="action primary" href="#lesson">Start Playing</a>
-          <button type="button" id="heroPreview" class="intro-secondary" aria-describedby="heroPreviewHelp">Hear a Chord — No Camera Required</button>
-          <small id="heroPreviewHelp" class="preview-help" hidden>Stop the camera to use chord preview.</small>
-          <a id="watchDemo" class="intro-secondary" href="#demo" hidden>Watch Demo — No Camera Required</a>
-        </div>
+        <figure class="score-plate" aria-labelledby="scoreCaption">
+          <div class="score-sheet"><canvas id="scoreArt" data-state="ambient" aria-hidden="true"></canvas></div>
+          <figcaption id="scoreCaption"><span id="scoreState">Generative preview</span><span id="scoreNotes">Four-voice study</span></figcaption>
+        </figure>
       </section>
+      <div class="instrument-heading"><h2>Instrument</h2><p>Left hand selects the root. Right hand voices the chord.</p></div>
       <section id="instrument" class="station" aria-label="Interactive instrument" tabindex="-1" data-mode="free">
         <div class="station-top">
           <div class="mode-switch" role="group" aria-label="Play mode">
@@ -59,7 +67,7 @@
               <video id="webcam" autoplay playsinline muted aria-hidden="true"></video>
               <canvas id="overlay" aria-label="Real-time hand tracking and visual feedback"></canvas>
               <div class="idle-map">
-                <img src="./assets/idle-hand-map.svg?v=first-chord" width="780" height="328" alt="With both palms upright, raise only each index finger and fold both thumbs in to play the first chord of your key.">
+                <img src="./assets/idle-hand-map.svg?v=score-1" width="780" height="328" alt="With both palms upright, raise only each index finger and fold both thumbs in to play the first chord of your key.">
               </div>
               <div class="stage-bar">
                 <span class="stage-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-5 3 11 4-15 3 13 2-4h3"/></svg><span class="when-idle">Gesture preview</span><span class="when-live">Performance</span></span>
@@ -225,6 +233,7 @@
                 <p id="lessonSuccess" class="lesson-success" role="status" hidden><span aria-hidden="true">✓</span> <strong></strong></p>
               </div>
               <div class="lesson-actions">
+                <button type="button" id="lessonPrevious" hidden>Previous</button>
                 <button type="button" id="lessonSkip">Skip this step</button>
                 <button type="button" id="lessonRestart">Restart guide</button>
               </div>
@@ -341,14 +350,14 @@
         class="portfolio-section"
         aria-labelledby="technology-title"
       >
-        <h2 id="technology-title">Technical implementation</h2>
+        <h2 id="technology-title">How it works</h2>
         <figure class="routing" aria-label="Parallel audio and visual processing">
           <div><span>Camera input</span><i aria-hidden="true">→</i><span>MediaPipe landmarks</span><i aria-hidden="true">→</i><strong>Musical mapping</strong></div>
           <div><span>Musical mapping</span><i aria-hidden="true">→</i><span>Web Audio synthesis</span><i aria-hidden="true">→</i><strong>Sound</strong></div>
           <div><span>Hand landmarks + musical state</span><i aria-hidden="true">→</i><span>Canvas renderer</span><i aria-hidden="true">→</i><strong>Visual feedback</strong></div>
         </figure>
         <div class="technical-notes">
-          <article><h3>From hands to harmony</h3><p>MediaPipe estimates 21 landmarks per hand. Finger positions select a scale degree and voicing. Holding a pose for 100 ms stabilizes the chord; the progression trigger has its own 140 ms hold.</p>
+          <article><h3>From hands to harmony</h3><p>MediaPipe estimates 21 landmarks per hand. Finger positions select a scale degree and voicing. Holding a pose for 100 ms stabilizes the chord. The progression trigger has its own 140 ms hold.</p>
             <a href="https://github.com/alanesnape/gesture-music-lab/blob/main/assets/instrument.js">Read the instrument runtime ↗</a> ·
             <a href="https://github.com/alanesnape/gesture-music-lab/blob/main/assets/music.js">Read the musical mapping ↗</a></article>
           <article><h3>From harmony to feedback</h3><p>The synth translates intervals into oscillator frequencies, then applies each preset’s envelope, filter and gain. In parallel, the canvas uses the same hand positions and musical state to draw the mirrored camera overlay or the Starfield.</p>
@@ -360,7 +369,7 @@
         class="portfolio-section"
         aria-labelledby="contributions-title"
       >
-        <h2 id="contributions-title">My contributions</h2>
+        <h2 id="contributions-title">Credits &amp; contributions</h2>
         <div class="contribution-lines">
           <article><h3>Fanqi Zhu · Musical extensions</h3>
             <p>I added the layered Deep Cello and Nylon Guitar presets, a right-hand gesture that triggers I–V–vi–IV, and a selectable particle visualization that responds to the performance.</p>
@@ -369,7 +378,7 @@
             <p>Gesture Synth established two-hand tracking, scale-degree selection, manual chord voicings, wrist expression and the browser synthesizer with three synth timbres.</p>
             <a href="https://github.com/ericwei97-cloud/gesture-synth">View Gesture Synth ↗</a></article>
           <article><h3>Portfolio edition · AI-assisted development</h3>
-            <p>The responsive interface, guided lessons, technical diagrams, playback readouts and testing tools for this edition were developed with AI assistance.</p></article>
+            <p>The portfolio interface, generative score, visual identity, guided lessons, playback readouts and test tools were developed with AI assistance for this edition.</p></article>
         </div>
       </section>
       <section

@@ -238,6 +238,8 @@ function showPitches(root = "") {
   const { notes, classes } = frequencies.length ? describePitches(frequencies, root) : { notes: [], classes: [] };
   write(ui.pitchDisplay, notes.join(" · ") || "—");
   write(ui.chordClasses, classes.join(" · ") || "—");
+  // The cover drawing observes pitch changes after the synth chooses its voices.
+  document.dispatchEvent(new CustomEvent("gesturelab:pitches", { detail: { frequencies, notes } }));
 }
 function highlightStep(step) {
   if (activeStep === step) return;

@@ -16,7 +16,11 @@ Select **Start Playing** for the five-step guide, or choose **Free play** to go 
 4. Keep the chord steady and move your right wrist higher for more volume, or tilt it sideways to sweep the filter.
 5. Extend only the right index and little finger among the four fingers to play I–V–vi–IV. Let the phrase finish and relax the hand before triggering it again.
 
-The guide supports skipping, closing and restarting. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
+The guide supports Previous, Skip, Restart and Close. Revisited steps wait for an explicit Next step so a held gesture can be studied without advancing. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
+
+## Generative score
+
+The homepage pairs two local serif title lines with an original four-voice drawing. In the camera-free study it draws illustrative frequency ratios and labels them as a generative preview. A chord played by the synth replaces the study with the oscillator voices’ pitch ratios and note names. Each timbre has an illustrative line spread. This drawing observes discrete musical state without adding any nodes to the audio graph. It stops animating during live tracking, outside the viewport, in fullscreen, on a hidden page and when reduced motion is requested.
 
 ## Read the musical output
 
@@ -48,7 +52,7 @@ The root readout can be set with the left hand alone. In manual play, the right 
 
 ## Credits and contributions
 
-Eric Wei’s **Gesture Synth** established the MediaPipe integration, degree gestures, manual chord voicings, expression controls and Web Audio instrument. The original included Warm, Bright and Retro Synth settings. Fanqi Zhu’s adaptation added the gesture-triggered progression, layered Deep Cello and Nylon Guitar presets and a selectable reactive particle view. The portfolio interface, guided mode, technical illustrations, playback readouts and test tooling were developed with AI assistance. [Original source](https://github.com/ericwei97-cloud/gesture-synth) · [Adaptation before the portfolio update](https://github.com/alanesnape/gesture-music-lab/tree/40ef3de)
+Eric Wei’s **Gesture Synth** established the MediaPipe integration, degree gestures, manual chord voicings, expression controls and Web Audio instrument. The original included Warm, Bright and Retro Synth settings. Fanqi Zhu’s adaptation added the gesture-triggered progression, layered Deep Cello and Nylon Guitar presets and a selectable reactive particle view. The portfolio interface, creative direction, generative score, guided mode, technical illustrations, playback readouts and test tooling were developed with AI assistance. [Original source](https://github.com/ericwei97-cloud/gesture-synth) · [Adaptation before the portfolio update](https://github.com/alanesnape/gesture-music-lab/tree/40ef3de)
 
 The original license permits personal, educational and non-commercial use, copying, modification and sharing with attribution. Commercial use requires permission from Eric Wei. [License](LICENSE)
 

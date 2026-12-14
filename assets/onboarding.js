@@ -11,6 +11,7 @@ const title = byId("lessonTitle");
 const status = byId("lessonStatus");
 const progress = byId("lessonProgress");
 const art = byId("lessonIllustration");
+const previous = byId("lessonPrevious");
 const skip = byId("lessonSkip");
 const hands = byId("lessonHands");
 const success = byId("lessonSuccess");
@@ -28,6 +29,7 @@ const timbre = byId("toneSelect");
 const steps = ["Hear a chord", "Enable camera and audio", "Play your first chord", "Explore expression", "Play a progression"];
 const completed = new Set();
 let step = 0;
+let furthestStep = 0;
 let lastHands = null;
 let pendingHint = "";
 let settledHint = "";
@@ -80,6 +82,7 @@ function ready() {
 
 function connectionMessage() {
   const { camera, audio, trackingReady } = stage.dataset;
+  if (ready()) return "The camera, audio and hand tracker are ready. Choose Next step to continue.";
   if (camera === "requesting") return "Allow camera access in your browser. Keep both hands in view as tracking starts.";
   if (camera === "error") return "Check the camera status and retry when ready. You can switch to Free play and use Preview chord with the camera off.";
   if (camera === "live" && trackingReady !== "true") return "Your camera is on. The hand tracker is loading.";
@@ -95,7 +98,7 @@ function describeStep() {
       : `You completed ${completed.size} of ${steps.length} steps. Continue in Free play or restart to try the others.`;
   }
   if (step === 0) {
-    if (["requesting", "live"].includes(stage.dataset.camera)) return "Your camera session is active. Skip this step to keep playing, or stop the camera to use Preview chord.";
+    if (["requesting", "live"].includes(stage.dataset.camera)) return "Your camera session is active. Continue to the next step, or stop the camera to use Preview chord.";
     return `Choose Preview chord to hear ${tonic()} major with ${timbre.selectedOptions[0].text}. The camera can stay off.`;
   }
   if (step === 1) return connectionMessage();
@@ -127,6 +130,7 @@ function handStatus(label, seen, correct) {
 
 function firstChordHint(sample) {
   if (sample.progression || sample.trigger) return "Relax the progression sign and raise only your right index finger.";
+  if (sample.firstChordCorrect) return "Both index poses match. Your tonic chord is sounding.";
   if (!sample.left && !sample.right) return "Bring both hands into view with your palms upright.";
   if (!sample.left) return `Bring your left hand into view to select ${tonic()}.`;
   if (!sample.right) return "Bring your right hand into view to play the chord.";
@@ -167,15 +171,18 @@ function updateHandHints(sample) {
 function render() {
   if (lesson.hidden) return;
   const finished = step === steps.length;
-  setText(progress, finished ? "Guide finished" : `Step ${step + 1} of ${steps.length}`);
+  const reviewing = step < furthestStep;
+  const reviewLabel = reviewing ? (completed.has(step) ? " · Review · Completed" : " · Review") : "";
+  setText(progress, finished ? "Guide finished" : `Step ${step + 1} of ${steps.length}${reviewLabel}`);
   const heading = finished ? (completed.size === steps.length ? "Guided mode complete" : "Ready for free play") : steps[step];
   setText(title, heading);
   setText(status, describeStep());
-  setText(skip, finished ? "Continue to free play" : "Skip this step");
+  previous.hidden = step === 0;
+  setText(skip, finished ? "Continue to free play" : reviewing ? "Next step" : "Skip this step");
   lesson.dataset.step = String(step);
   const launcher = step === 0 ? byId("previewChord")
     : stage.dataset.camera === "live" && stage.dataset.audio !== "running" ? byId("audioToggle") : byId("sessionToggle");
-  controlJump.hidden = finished || (step > 1 && ready()) || launcher.disabled;
+  controlJump.hidden = finished || (step >= 1 && ready()) || launcher.disabled;
   if (!controlJump.hidden) {
     controlJump.href = "#" + launcher.id;
     setText(controlJump, "Go to " + launcher.textContent.trim());
@@ -192,17 +199,25 @@ function render() {
   if (!success.hidden) setText(success.querySelector("strong"), `First chord played · ${firstChord}`);
 }
 
-function advance(didComplete) {
+function advance() {
   if (step >= steps.length) return;
-  if (didComplete) completed.add(step);
+  const reviewing = step < furthestStep;
   step++;
   resetExercises();
-  // A running session can already satisfy the setup exercise when a user joins mid-session.
-  if (step === 1 && ready()) {
+  // Returning through previous steps always moves exactly one step at a time.
+  if (!reviewing && step === 1 && ready()) {
     completed.add(step);
     step++;
   }
+  furthestStep = Math.max(furthestStep, step);
   render();
+}
+
+function completeStep() {
+  const changed = !completed.has(step);
+  completed.add(step);
+  if (step >= furthestStep) advance();
+  else if (changed) render();
 }
 
 function setMode(isGuided) {
@@ -218,7 +233,8 @@ function showLessonInView() {
   const panel = lesson.getBoundingClientRect();
   const screen = stage.getBoundingClientRect();
   const sideBySide = panel.left >= screen.right - 1 || panel.right <= screen.left + 1;
-  const targets = sideBySide ? [screen, panel] : [panel, byId("sessionToggle").getBoundingClientRect(), byId("previewChord").getBoundingClientRect()];
+  const controls = [byId("sessionToggle"), byId("previewChord")].map(button => button.getBoundingClientRect());
+  const targets = sideBySide ? [screen, panel, ...controls] : [panel, ...controls];
   const top = Math.min(...targets.map(rect => rect.top));
   const bottom = Math.max(...targets.map(rect => rect.bottom));
   const margin = 10;
@@ -238,11 +254,12 @@ function showLessonInView() {
 function openGuide(atStep) {
   if (atStep !== undefined) {
     step = Math.max(0, Math.min(steps.length - 1, atStep));
+    furthestStep = step;
     completed.clear();
     firstChord = "";
   }
   setMode(true);
-  if (step === 1 && ready()) advance(true);
+  if (step === 1 && ready() && step === furthestStep) completeStep();
   else render();
   title.focus({ preventScroll: true });
   showLessonInView();
@@ -257,9 +274,17 @@ guided.addEventListener("click", () => openGuide(step === steps.length ? 0 : und
 free.addEventListener("click", freePlay);
 byId("lessonClose").addEventListener("click", freePlay);
 byId("lessonRestart").addEventListener("click", () => openGuide(0));
+previous.addEventListener("click", () => {
+  if (step === 0) return;
+  step--;
+  resetExercises();
+  render();
+  title.focus({ preventScroll: true });
+});
 skip.addEventListener("click", () => {
   if (step === steps.length) return freePlay();
-  advance(false);
+  if (step === 1 && ready()) completed.add(step);
+  advance();
   title.focus({ preventScroll: true });
 });
 
@@ -275,18 +300,21 @@ document.querySelectorAll('#heroPlay, [data-lesson-entry], a[href="#guide"], a[h
 document.addEventListener("gesturelab:session", () => {
   if (lesson.hidden) return;
   if (!ready()) resetExercises();
-  if (step === 0 && stage.dataset.camera === "requesting") advance(false);
-  else if (step === 1 && ready()) advance(true);
+  if (step === 0 && step === furthestStep && stage.dataset.camera === "requesting") advance();
+  else if (step === 1 && ready()) {
+    if (step < furthestStep) render();
+    else completeStep();
+  }
   else render();
 });
 
 document.addEventListener("gesturelab:preview", () => {
-  if (!lesson.hidden && step === 0) advance(true);
+  if (!lesson.hidden && step === 0) completeStep();
 });
 
 function confirmFirstChord() {
   firstChord = tonic() + " major";
-  advance(true);
+  completeStep();
 }
 
 document.addEventListener("gesturelab:manual-chord", ({ detail }) => {
@@ -296,7 +324,10 @@ document.addEventListener("gesturelab:manual-chord", ({ detail }) => {
 document.addEventListener("gesturelab:performance", ({ detail }) => {
   if (lesson.hidden) return;
   if (step === 2) {
-    if (ready() && detail.firstChordCorrect) confirmFirstChord();
+    if (ready() && detail.firstChordCorrect) {
+      if (step < furthestStep) updateHandHints(detail);
+      confirmFirstChord();
+    }
     else updateHandHints(detail);
     return;
   }
@@ -317,11 +348,11 @@ document.addEventListener("gesturelab:performance", ({ detail }) => {
   const moved = Math.abs(detail.volume - expressionStart.volume) >= .15
     || Math.abs(detail.tilt - expressionStart.tilt) >= .25;
   expressionSamples = moved ? expressionSamples + 1 : 0;
-  if (expressionSamples >= 2) advance(true);
+  if (expressionSamples >= 2) completeStep();
 });
 
 document.addEventListener("gesturelab:progression-complete", () => {
-  if (!lesson.hidden && step === 4 && ready()) advance(true);
+  if (!lesson.hidden && step === 4 && ready()) completeStep();
 });
 
 key.addEventListener("change", () => {
