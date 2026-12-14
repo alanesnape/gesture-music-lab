@@ -460,7 +460,8 @@ html.performance-overlay { overflow: hidden; }
 .is-performing .tone-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
 .is-performing .tone-choice { justify-content: center; gap: .4rem; }
 .is-performing #advancedControls { grid-area: more; position: relative; align-self: center; justify-self: end; margin: .25rem .85rem; border: 0; z-index: 4; }
-.is-performing #advancedControls .advanced-body { position: absolute; bottom: 100%; right: 0; width: min(16rem,85vw); background: var(--card); padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; box-shadow: var(--shadow); max-height: 52dvh; overflow: auto; }
+.is-performing #advancedControls[open] { justify-self: stretch; min-width: 0; align-self: start; }
+.is-performing #advancedControls .advanced-body { width: 100%; padding: .35rem 0; border-top: 1px solid var(--line); max-height: 24dvh; overflow: auto; }
 .is-performing .advanced-body .setting { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; margin: 0 0 .45rem; }
 @media (max-width: 62rem), (max-height: 32rem) {
   .station.is-performing .station-grid {
