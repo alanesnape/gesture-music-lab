@@ -20,7 +20,7 @@ export function wristTilt(hand, side) {
   return side === "Right" ? -tilt : tilt;
 }
 
-function raisedCount(hand) {
+export function raisedCount(hand) {
   return Object.keys(FINGER_TIPS).filter(finger => fingerUp(hand, finger)).length;
 }
 
@@ -174,6 +174,44 @@ export function chordNotes(pose, tonicHz) {
   return intervals.map(interval => root * 2 ** (interval / 12));
 }
 
+// Spell the frequencies the oscillator voices actually receive. This preserves both
+// octave doubling and the written octave for enharmonic notes such as C-flat.
+export function describePitches(frequencies, root) {
+  const letters = "CDEFGAB";
+  const naturals = [0, 2, 4, 5, 7, 9, 11];
+  const rootLetter = letters.indexOf(root[0]);
+  const rootClass = naturals[rootLetter] + (root.endsWith("b") ? -1 : root.endsWith("#") ? 1 : 0);
+  const chordTones = new Map();
+  const notes = frequencies.map(frequency => {
+    const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+    const semitones = (midi - rootClass + 12) % 12;
+    const degree = semitones === 0 ? 0 : semitones <= 4 ? 2 : semitones <= 7 ? 4 : 6;
+    const letter = (rootLetter + degree) % 7;
+    const accidental = (midi - naturals[letter] + 6) % 12 - 6;
+    const spelling = letters[letter] + (accidental < 0 ? "♭" : "♯").repeat(Math.abs(accidental));
+    chordTones.set(degree, spelling);
+    return spelling + (Math.floor((midi - accidental) / 12) - 1);
+  });
+  return { notes, classes: [...chordTones.keys()].sort((a,b) => a-b).map(degree => chordTones.get(degree)) };
+}
+
+export const PROGRESSION = [
+  { degree: 1, major: true }, { degree: 5, major: true },
+  { degree: 6, major: false }, { degree: 4, major: true }
+];
+
+// Leave ordinary playing levels linear. Bend the highest peaks smoothly to 0.94
+// before output, including the brief overlap of chord and timbre release tails.
+const LIMITER_RANGE = 4;
+function peakCurve() {
+  return Float32Array.from({ length: 8193 }, (_, index) => {
+    const input = (index / 4096 - 1) * LIMITER_RANGE;
+    const level = Math.abs(input);
+    if (level <= 0.65) return input;
+    return Math.sign(input) * (0.65 + 0.29 * Math.tanh((level - 0.65) / 0.29));
+  });
+}
+
 export class Progression {
   armed = true;
   gestureSince = null;
@@ -198,7 +236,7 @@ export class Progression {
       return null;
     }
     const step = Math.min(3, Math.floor(elapsed / 900));
-    return { degree: [1, 5, 6, 4][step], major: step !== 2, voicing: 1, lowOctave: false, step };
+    return { ...PROGRESSION[step], voicing: 1, lowOctave: false, step };
   }
 }
 
@@ -218,8 +256,8 @@ export class SynthEngine {
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
 
     this.waveShaper = this.ctx.createWaveShaper();
-    this.waveShaper.curve = null;
-    this.waveShaper.oversample = "4x"; // Reduces aliasing harshness
+    this.waveShaper.curve = peakCurve();
+    this.waveShaper.oversample = "4x";
 
     this.filter = this.ctx.createBiquadFilter();
     this.filter.type = "lowpass";
@@ -229,10 +267,10 @@ export class SynthEngine {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = 0;
 
-    // Signal chain: oscillators -> waveshaper -> filter -> masterGain -> output
-    this.waveShaper.connect(this.filter);
+    // Voice envelopes -> filter -> wrist gain -> soft peak limiter -> speakers.
     this.filter.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    this.masterGain.connect(this.waveShaper);
+    this.waveShaper.connect(this.ctx.destination);
     this.applyPresetFilter();
   }
 
@@ -250,7 +288,7 @@ export class SynthEngine {
   setVolume(volume01) {
     if (!this.ctx) return;
     const clamped = Math.max(0, Math.min(1, volume01));
-    this.masterGain.gain.linearRampToValueAtTime(clamped, this.ctx.currentTime + 0.05);
+    this.masterGain.gain.linearRampToValueAtTime(clamped / LIMITER_RANGE, this.ctx.currentTime + 0.05);
   }
 
   updateFilterSweep(tiltFactor) {
@@ -301,7 +339,7 @@ export class SynthEngine {
         voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + preset.decay);
       }
 
-      voiceGain.connect(this.waveShaper);
+      voiceGain.connect(this.filter);
 
       const oscillators = preset.layers.map((layer) => {
         const osc = this.ctx.createOscillator();
@@ -327,8 +365,15 @@ export class SynthEngine {
 
     this.voices.forEach((voice) => {
       try {
-        voice.gain.gain.cancelScheduledValues(now);
-        voice.gain.gain.setTargetAtTime(0.0001, now, voice.release || 0.06);
+        const envelope = voice.gain.gain;
+        if (typeof envelope.cancelAndHoldAtTime === "function") {
+          envelope.cancelAndHoldAtTime(now);
+        } else {
+          const level = envelope.value;
+          envelope.cancelScheduledValues(now);
+          envelope.setValueAtTime(level, now);
+        }
+        envelope.setTargetAtTime(0.0001, now, voice.release || 0.06);
         let active = voice.oscillators.length;
         voice.oscillators.forEach(({ osc, layerGain }) => {
           osc.stop(now + 0.6);

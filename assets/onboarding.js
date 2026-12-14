@@ -1,110 +1,251 @@
-// This guide observes real instrument actions. Opening or skipping it never activates devices.
-const lesson = document.getElementById("lesson");
-const stage = document.getElementById("stage");
-const start = document.getElementById("tourStart");
-const close = document.getElementById("lessonClose");
-const skip = document.getElementById("lessonSkip");
-const title = document.getElementById("lessonTitle");
-const status = document.getElementById("lessonStatus");
-const progress = document.getElementById("lessonProgress");
-const key = document.getElementById("keySelect");
-const timbre = document.getElementById("toneSelect");
+// The guide observes the instrument. Changing modes leaves the camera, audio and settings alone.
+import { MAJOR_SCALE } from "./music.js?v=studio-1";
+
+const byId = id => document.getElementById(id);
+const lesson = byId("lesson");
+const station = byId("instrument");
+const stage = byId("stage");
+const guided = byId("tourStart");
+const free = byId("freePlay");
+const title = byId("lessonTitle");
+const status = byId("lessonStatus");
+const progress = byId("lessonProgress");
+const art = byId("lessonIllustration");
+const skip = byId("lessonSkip");
+const key = byId("keySelect");
+const timbre = byId("toneSelect");
+const steps = ["Hear a chord", "Enable camera and audio", "Play your first chord", "Explore expression", "Play a progression"];
+const completed = new Set();
 let step = 0;
-let opener = start;
-let playedChord = "";
-let otherChord = "";
+let observedPose = null;
+let firstChord = "";
+let expressionStart = null;
+let expressionSamples = 0;
+let sequenceRunning = false;
 
-function describeStep() {
-  const { camera, audio } = stage.dataset;
-  const tonic = key.selectedOptions[0].dataset.note;
-  if (step === 0) {
-    return ["Hear your first chord", `Choose Preview chord below to hear ${tonic} in ${timbre.selectedOptions[0].text}. You can listen with the camera off.`];
-  }
-  if (step === 1) {
-    if (camera === "error") return ["Connect your camera", "You can keep using Preview chord. To play with your hands, check the camera message below and choose Retry camera."];
-    if (camera === "requesting") return ["Allow camera access", "Use your browser’s permission prompt. You can cancel the request below."];
-    if (camera === "live") return ["Switch on sound", "Use the audio button below to hear your hand gestures."];
-    return ["Connect your camera", "Choose Enable camera and allow access. Hold both hands in view with your palms facing the lens."];
-  }
-  if (step === 2) {
-    if (camera !== "live" || audio !== "running") return ["Play with both hands", `Raise just your left index to select ${tonic}, then your right index to play. For live feedback, enable camera and audio below.`];
-    if (otherChord) return ["Try the first scale degree", `You played ${otherChord}. Hold up only your index fingers, palms upright, to play from ${tonic}.`];
-    return ["Play with both hands", `Hold up only your left index to select ${tonic}. Raise your right index to play it. Keep your thumbs folded and your wrists near the middle of the frame.`];
-  }
-  return [`You played ${playedChord}!`, "Keep the same shape and lift your right wrist to play louder. Close the guide whenever you’re ready."];
+function tonic() {
+  return key.selectedOptions[0].dataset.note;
 }
 
-function refresh() {
-  if (lesson.hidden) return;
-  const camera = stage.dataset.camera;
-  if (step === 0 && (camera === "requesting" || camera === "live")) step = 1;
-  if (step === 1 && camera === "live" && stage.dataset.audio === "running") step = 2;
-  const [heading, message] = describeStep();
-  progress.textContent = step === 3 ? "First chord complete" : `Step ${step + 1} of 3`;
-  if (title.textContent !== heading) title.textContent = heading;
-  if (status.textContent !== message) status.textContent = message;
-  lesson.dataset.step = String(step);
-  if (document.activeElement === skip && step >= 2) title.focus({ preventScroll: true });
-  skip.hidden = step >= 2;
+function progressionNames() {
+  const notes = MAJOR_SCALE[tonic()];
+  return [notes[0], notes[4], notes[5] + "m", notes[3]].join(" → ");
 }
 
-function openLesson(nextStep, from) {
-  opener = from;
-  otherChord = "";
-  playedChord = "";
-  step = nextStep;
-  lesson.hidden = false;
-  start.setAttribute("aria-expanded", "true");
-  refresh();
-  title.focus({ preventScroll: true });
-  lesson.scrollIntoView({ block: from === start ? "nearest" : "center" });
-}
-
-function closeLesson() {
-  lesson.hidden = true;
-  start.setAttribute("aria-expanded", "false");
-  const station = stage.closest(".station");
-  const focusTarget = opener.getClientRects().length && (!station.classList.contains("is-performing") || station.contains(opener)) ? opener : start;
-  focusTarget.focus();
-}
-
-start.addEventListener("click", () => lesson.hidden ? openLesson(0, start) : closeLesson());
-close.addEventListener("click", closeLesson);
-skip.addEventListener("click", () => {
-  step++;
-  refresh();
-  title.focus({ preventScroll: true });
-});
-
-for (const link of document.querySelectorAll("[data-lesson-entry]")) {
-  link.addEventListener("click", event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    openLesson(Number(link.dataset.lessonEntry) || 0, link);
+function updateReference() {
+  const notes = MAJOR_SCALE[tonic()];
+  document.querySelectorAll("#gestureReference [data-degree]").forEach(label => {
+    label.textContent = notes[Number(label.dataset.degree) - 1];
+  });
+  document.querySelectorAll("[data-sequence-names]").forEach(label => {
+    label.textContent = progressionNames();
   });
 }
 
-document.addEventListener("gesturelab:session", refresh);
-document.addEventListener("gesturelab:preview", () => {
-  if (lesson.hidden || step !== 0) return;
-  step = 1;
-  refresh();
-});
-document.addEventListener("gesturelab:manual-chord", ({ detail }) => {
-  if (lesson.hidden || step !== 2) return;
-  const name = detail.chord.split(" (")[0];
-  if (detail.degree === 1 && detail.voicing === 1) {
-    playedChord = name;
-    step = 3;
-  } else {
-    otherChord = name;
-  }
-  refresh();
-});
-key.addEventListener("change", () => { otherChord = ""; refresh(); });
-timbre.addEventListener("change", refresh);
-function openLinkedLesson() {
-  if (location.hash === "#lesson") openLesson(0, start);
+function setText(element, message) {
+  if (element.textContent !== message) element.textContent = message;
 }
-window.addEventListener("hashchange", openLinkedLesson);
-openLinkedLesson();
+
+function resetExpression() {
+  expressionStart = null;
+  expressionSamples = 0;
+}
+
+function resetExercises() {
+  observedPose = null;
+  sequenceRunning = false;
+  resetExpression();
+}
+
+function ready() {
+  return stage.dataset.camera === "live" && stage.dataset.audio === "running"
+    && stage.dataset.trackingReady === "true";
+}
+
+function connectionMessage() {
+  const { camera, audio, trackingReady } = stage.dataset;
+  if (camera === "requesting") return "Allow camera access in your browser. Keep both hands in view as tracking starts.";
+  if (camera === "error") return "Check the camera status and retry when ready. You can switch to Free play and use Preview chord with the camera off.";
+  if (camera === "live" && trackingReady !== "true") return "Your camera is on. The hand tracker is loading.";
+  if (camera === "live" && audio !== "running") return `Your camera is ready. Choose ${byId("audioToggle").textContent.trim()} to hear your hands.`;
+  const action = byId("sessionToggle").textContent.trim();
+  return `Choose “${action}” in the instrument controls, then allow camera access. The hand tracker loads once your camera starts.`;
+}
+
+function describeStep() {
+  if (step === steps.length) {
+    return completed.size === steps.length
+      ? "You previewed a chord, played the tonic, shaped the sound and finished all four chords. Continue in Free play."
+      : `You completed ${completed.size} of ${steps.length} steps. Continue in Free play or restart to try the others.`;
+  }
+  if (step === 0) {
+    if (["requesting", "live"].includes(stage.dataset.camera)) return "Your camera session is active. Skip this step to keep playing, or stop the camera to use Preview chord.";
+    return `Choose Preview chord to hear ${tonic()} major with ${timbre.selectedOptions[0].text}. The camera can stay off.`;
+  }
+  if (step === 1) return connectionMessage();
+  if (!ready()) return connectionMessage();
+  if (step === 2) {
+    if (observedPose) {
+      const { major, lowOctave, degree, voicing } = observedPose;
+      if (degree === 1 && voicing === 1 && major === false) return `Center your left wrist under the middle and ring knuckles to switch to ${tonic()} major.`;
+      if (degree === 1 && voicing === 1 && lowOctave) return "Tuck your right thumb in to bring the chord back to its normal octave.";
+      return `You played ${observedPose.chord.split(" (")[0]}. Raise only each index finger to play ${tonic()} major, with both thumbs folded.`;
+    }
+    return `Raise only your left index for ${tonic()} and your right index for root position. Fold both thumbs, keep your wrists upright and hold briefly.`;
+  }
+  if (step === 3) {
+    const lead = firstChord ? `You played ${firstChord}! ` : "";
+    return lead + "Hold a chord and lift or lower your right wrist to change its volume. You can also tilt that wrist sideways to sweep the filter.";
+  }
+  return sequenceRunning
+    ? `The progression is playing. Follow ${progressionNames()} through the last chord.`
+    : `Relax your right hand, then raise its index and little finger. Curl middle and ring, and hold briefly to play ${progressionNames()}. Your left hand can rest.`;
+}
+
+function render() {
+  if (lesson.hidden) return;
+  const finished = step === steps.length;
+  setText(progress, finished ? "Guide finished" : `Step ${step + 1} of ${steps.length}`);
+  const heading = finished ? (completed.size === steps.length ? "Guided mode complete" : "Ready for free play") : steps[step];
+  setText(title, heading);
+  setText(status, describeStep());
+  setText(skip, finished ? "Continue to free play" : "Skip this step");
+  lesson.dataset.step = String(step);
+  art.hidden = step !== 2 && step !== 4;
+  if (!art.hidden) {
+    const source = "./assets/guide/" + (step === 2 ? "1.svg" : "sequence.svg");
+    if (art.getAttribute("src") !== source) art.setAttribute("src", source);
+  }
+}
+
+function advance(didComplete) {
+  if (step >= steps.length) return;
+  if (didComplete) completed.add(step);
+  step++;
+  resetExercises();
+  // A running session can already satisfy the setup exercise when a user joins mid-session.
+  if (step === 1 && ready()) {
+    completed.add(step);
+    step++;
+  }
+  render();
+}
+
+function setMode(isGuided) {
+  station.dataset.mode = isGuided ? "guided" : "free";
+  guided.setAttribute("aria-pressed", String(isGuided));
+  guided.setAttribute("aria-expanded", String(isGuided));
+  free.setAttribute("aria-pressed", String(!isGuided));
+  lesson.hidden = !isGuided;
+  resetExercises();
+}
+
+function openGuide(atStep) {
+  if (atStep !== undefined) {
+    step = Math.max(0, Math.min(steps.length - 1, atStep));
+    completed.clear();
+    firstChord = "";
+  }
+  setMode(true);
+  if (step === 1 && ready()) advance(true);
+  else render();
+  title.focus({ preventScroll: true });
+  // Center the instructions so the session and preview buttons just below stay in reach.
+  lesson.scrollIntoView({ block: "center" });
+}
+
+function freePlay() {
+  setMode(false);
+  free.focus({ preventScroll: true });
+}
+
+guided.addEventListener("click", () => openGuide(step === steps.length ? 0 : undefined));
+free.addEventListener("click", freePlay);
+byId("lessonClose").addEventListener("click", freePlay);
+byId("lessonRestart").addEventListener("click", () => openGuide(0));
+skip.addEventListener("click", () => {
+  if (step === steps.length) return freePlay();
+  advance(false);
+  title.focus({ preventScroll: true });
+});
+
+document.querySelectorAll("#heroPlay, [data-lesson-entry]").forEach(link => {
+  link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    const entry = Number(link.dataset.lessonEntry) || 0;
+    openGuide(entry);
+  });
+});
+
+document.addEventListener("gesturelab:session", () => {
+  if (lesson.hidden) return;
+  if (!ready()) resetExercises();
+  if (step === 0 && stage.dataset.camera === "requesting") advance(false);
+  else if (step === 1 && ready()) advance(true);
+  else render();
+});
+
+document.addEventListener("gesturelab:preview", () => {
+  if (!lesson.hidden && step === 0) advance(true);
+});
+
+function checkFirstChord(detail) {
+  if (detail.degree === 1 && detail.voicing === 1 && detail.major && !detail.lowOctave) {
+    firstChord = tonic() + " major";
+    advance(true);
+  } else {
+    if (observedPose?.chord === detail.chord && observedPose?.lowOctave === detail.lowOctave
+      && observedPose?.voicing === detail.voicing) return;
+    observedPose = detail;
+    render();
+  }
+}
+
+document.addEventListener("gesturelab:manual-chord", ({ detail }) => {
+  if (!lesson.hidden && step === 2 && ready()) checkFirstChord(detail);
+});
+
+document.addEventListener("gesturelab:performance", ({ detail }) => {
+  if (lesson.hidden || !ready()) return;
+  if (step === 2 && detail.playing) {
+    checkFirstChord(detail);
+    return;
+  }
+  if (step === 4) {
+    if (sequenceRunning !== detail.progression) {
+      sequenceRunning = detail.progression;
+      render();
+    }
+    return;
+  }
+  if (step !== 3) return;
+  if (!detail.playing || !detail.left || !detail.right) {
+    resetExpression();
+    return;
+  }
+  expressionStart ??= { volume: detail.volume, tilt: detail.tilt };
+  const moved = Math.abs(detail.volume - expressionStart.volume) >= .15
+    || Math.abs(detail.tilt - expressionStart.tilt) >= .25;
+  expressionSamples = moved ? expressionSamples + 1 : 0;
+  if (expressionSamples >= 2) advance(true);
+});
+
+document.addEventListener("gesturelab:progression-complete", () => {
+  if (!lesson.hidden && step === 4 && ready()) advance(true);
+});
+
+key.addEventListener("change", () => {
+  observedPose = null;
+  updateReference();
+  render();
+});
+timbre.addEventListener("change", render);
+document.addEventListener("visibilitychange", resetExercises);
+function checkLinkedLesson() {
+  if (location.hash === "#lesson") openGuide(0);
+}
+window.addEventListener("hashchange", checkLinkedLesson);
+setMode(false);
+updateReference();
+checkLinkedLesson();

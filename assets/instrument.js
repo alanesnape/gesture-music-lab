@@ -1,14 +1,15 @@
 // Gesture Music Lab, adapted from Gesture Synth by Eric Wei. See ../LICENSE.
-import { MAJOR_SCALE, PoseStabilizer, Progression, SynthEngine, chordNotes, horns, numeral, readPose, wristTilt, wristVolume } from "./music.js";
+import { MAJOR_SCALE, PROGRESSION, PoseStabilizer, Progression, SynthEngine, chordNotes, describePitches, horns, numeral, raisedCount, readPose, wristTilt, wristVolume } from "./music.js?v=studio-1";
 import { renderView, resizeView } from "./visuals.js";
 
 const ui = Object.fromEntries([
   "stage", "webcam", "overlay", "cameraToggle", "audioToggle", "cameraStatus", "audioStatus",
-  "trackingStatus", "startupStatus", "keySelect", "toneSelect", "displaySelect", "gestureGuide",
+  "trackingStatus", "startupStatus", "keySelect", "toneSelect", "displaySelect",
   "noteDisplay", "chordDisplay", "qualityDisplay", "distortionDisplay", "stagePrompt",
-  "volumeMeter", "previewChord"
+  "volumeMeter", "previewChord", "sessionToggle", "leftHandStatus", "rightHandStatus", "pitchDisplay", "chordClasses"
 ].map(id => [id, document.getElementById(id)]));
 const bars = [...document.querySelectorAll(".vol-bar")];
+const sequenceSteps = [...document.querySelectorAll("#progressionSteps [data-step]")];
 const synth = new SynthEngine();
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -24,12 +25,19 @@ let lastVideoFrameAt = 0;
 let cameraMessage = "";
 let audioMessage = "";
 let changingAudio = false;
+let audioRequest = 0;
+let fadingOut = false;
+let startingSession = null;
 let previewRequested = false;
 let previewTimer = 0;
 let lastSession = "";
 let lastManualChord = "";
 let pendingHint = null;
 let hintSince = 0;
+let displayedPitchKey = "";
+let activeStep = -1;
+let phrase = null;
+let nextSampleAt = 0;
 const HINT_DELAY = 320;
 const MIN_PLAY_LEVEL = 0.06;
 
@@ -54,14 +62,20 @@ function publishSession() {
   // The caller may still be updating the tracking label or displaying an error.
   queueMicrotask(() => {
     const { camera, audio } = ui.stage.dataset;
-    const session = camera + "/" + audio;
+    const trackingReady = Boolean(detector);
+    ui.stage.dataset.trackingReady = String(trackingReady);
+    const pending = startingSession || camera === "requesting" || (camera === "live" && !trackingReady);
+    const label = pending ? "Cancel start" : camera === "live" && audio === "running" ? "Stop playing" : "Start camera & audio";
+    if (ui.sessionToggle) writeButton(ui.sessionToggle, label);
+    const session = camera + "/" + audio + "/" + trackingReady;
     if (session === lastSession) return;
     lastSession = session;
-    document.dispatchEvent(new CustomEvent("gesturelab:session", { detail: { camera, audio } }));
+    document.dispatchEvent(new CustomEvent("gesturelab:session", { detail: { camera, audio, trackingReady } }));
   });
 }
 function cameraState(state, status, action) {
   ui.stage.dataset.camera = state;
+  setHandStandby(state);
   write(ui.cameraStatus, status);
   writeButton(ui.cameraToggle, action);
   ui.previewChord.disabled = state === "live" || state === "requesting";
@@ -77,27 +91,42 @@ function audioState() {
   writeButton(ui.audioToggle, state === "running" ? "Mute audio" : state === "off" ? "Enable audio" : "Resume audio");
   if (previewTimer && state !== "running") stopPreview();
   if (state !== "running") lastManualChord = "";
+  if (state !== "running" && phrase) phrase.valid = false;
   publishSession();
 }
 async function changeAudio(enable) {
-  if (changingAudio) return false;
+  const request = ++audioRequest;
   changingAudio = true;
   ui.audioToggle.setAttribute("aria-disabled", "true");
   ui.previewChord.setAttribute("aria-disabled", "true");
   audioMessage = "";
   try {
+    if (enable) {
+      // This is a musical instrument explicitly started by the player.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+    } else if (!synth.ctx) {
+      return true;
+    }
     synth.ensureContext();
     synth.ctx.onstatechange = audioState;
     if (enable) {
+      fadingOut = false;
       await synth.ctx.resume();
     } else {
+      fadingOut = true;
+      if (phrase) phrase.valid = false;
       stopPreview();
       synth.stop();
+      // Give the master gain's 50 ms ramp time to finish before suspending output.
+      if (synth.ctx.state === "running") await new Promise(resolve => setTimeout(resolve, 60));
+      if (request !== audioRequest) return false;
       await synth.ctx.suspend();
     }
+    if (request !== audioRequest) return false;
     audioState();
     return true;
   } catch (error) {
+    if (request !== audioRequest) return false;
     console.error("Web Audio could not change state:", error);
     ui.stage.dataset.audio = "error";
     write(ui.audioStatus, "Error");
@@ -108,13 +137,19 @@ async function changeAudio(enable) {
     publishSession();
     return false;
   } finally {
-    changingAudio = false;
-    ui.audioToggle.removeAttribute("aria-disabled");
-    ui.previewChord.removeAttribute("aria-disabled");
-    publishStatus();
+    if (request === audioRequest) {
+      changingAudio = false;
+      fadingOut = false;
+      ui.audioToggle.removeAttribute("aria-disabled");
+      ui.previewChord.removeAttribute("aria-disabled");
+      publishStatus();
+      publishSession();
+    }
   }
 }
 ui.audioToggle.addEventListener("click", () => {
+  if (changingAudio) return;
+  startingSession = null;
   void changeAudio(synth.ctx?.state !== "running");
 });
 function stopPreview() {
@@ -138,6 +173,7 @@ ui.previewChord.addEventListener("click", async () => {
   const pose = { degree: 1, major: true, voicing: 1 };
   synth.updateFilterSweep(0);
   synth.playNotes(chordNotes(pose, Number(ui.keySelect.value)));
+  showPitches(tonic);
   synth.setVolume(0.22);
   write(ui.noteDisplay, tonic);
   write(ui.chordDisplay, tonic + " (I)");
@@ -150,26 +186,16 @@ ui.previewChord.addEventListener("click", async () => {
   }));
 });
 
-const DEGREE_SHAPES = ["1 finger", "2 fingers", "3 fingers", "4 fingers", "5 fingers", "Index + pinky", "Index + pinky + thumb"];
-function updateGuide() {
-  if (!ui.gestureGuide) return;
+function updateProgressionLabels() {
   const notes = MAJOR_SCALE[ui.keySelect.selectedOptions[0].dataset.note];
-  ui.gestureGuide.replaceChildren(...notes.map((note, index) => {
-    const row = document.createElement("div");
-    row.className = "gesture-guide-row";
-    const pitch = document.createElement("span");
-    pitch.className = "gesture-guide-note";
-    pitch.textContent = note;
-    const gesture = document.createElement("span");
-    gesture.className = "gesture-guide-gesture";
-    gesture.textContent = DEGREE_SHAPES[index];
-    row.append(pitch, gesture);
-    return row;
-  }));
+  for (const el of sequenceSteps) {
+    const step = PROGRESSION[Number(el.dataset.step)];
+    write(el.querySelector(".step-chord"), notes[step.degree - 1] + (step.major ? "" : "m"));
+  }
 }
 ui.keySelect.addEventListener("change", () => {
   stopPreview();
-  updateGuide();
+  updateProgressionLabels();
 });
 ui.toneSelect.addEventListener("change", () => {
   stopPreview();
@@ -200,6 +226,29 @@ async function loadDetector() {
 function drawIdle() {
   renderView(ui.displaySelect.value, null, null, 0, 0, null, 0, performance.now());
 }
+function showPitches(root = "") {
+  const key = root ? synth.currentKey + "/" + root : "silent";
+  if (displayedPitchKey === key) return;
+  displayedPitchKey = key;
+  const frequencies = root ? synth.voices.map(voice => voice.oscillators[0].osc.frequency.value) : [];
+  const { notes, classes } = frequencies.length ? describePitches(frequencies, root) : { notes: [], classes: [] };
+  write(ui.pitchDisplay, notes.join(" · ") || "—");
+  write(ui.chordClasses, classes.join(" · ") || "—");
+}
+function highlightStep(step) {
+  if (activeStep === step) return;
+  activeStep = step;
+  for (const el of sequenceSteps) {
+    if (Number(el.dataset.step) === step) el.setAttribute("aria-current", "step");
+    else el.removeAttribute("aria-current");
+  }
+}
+function setHandStandby(camera) {
+  const handState = { off: "Camera off", requesting: "Waiting for camera", error: "Camera unavailable",
+    live: detector ? "Not detected" : "Loading tracker" }[camera];
+  write(ui.leftHandStatus, handState);
+  write(ui.rightHandStatus, handState);
+}
 function setHandLevel(volume) {
   const percent = String(Math.round(volume * 100));
   if (ui.volumeMeter.getAttribute("aria-valuenow") !== percent) {
@@ -215,6 +264,11 @@ function resetMusic() {
   progression = new Progression();
   left = right = null;
   synth.stop();
+  phrase = null;
+  nextSampleAt = 0;
+  showPitches();
+  highlightStep(-1);
+  setHandStandby(ui.stage.dataset.camera);
   write(ui.noteDisplay, "—");
   write(ui.chordDisplay, "—");
   write(ui.qualityDisplay, "—");
@@ -286,7 +340,9 @@ async function startCamera() {
     }
     detector = loaded;
     write(ui.trackingStatus, "Looking");
+    publishSession();
     animation = requestAnimationFrame(frame);
+    return true;
   } catch (error) {
     if (generation !== session) return;
     console.error("Instrument setup:", error);
@@ -302,8 +358,46 @@ async function startCamera() {
   }
 }
 ui.cameraToggle.addEventListener("click", () => {
+  startingSession = null;
   if (["live", "requesting"].includes(ui.stage.dataset.camera)) stopCamera();
   else startCamera();
+});
+
+// Start both permission-bound operations within the same explicit user activation.
+// If setup fails, roll back only the resources this combined action acquired.
+ui.sessionToggle?.addEventListener("click", async () => {
+  const camera = ui.stage.dataset.camera;
+  if (startingSession || camera === "requesting" || (camera === "live" && !detector)) {
+    const mute = startingSession?.ownsAudio;
+    startingSession = null;
+    stopCamera();
+    if (mute) void changeAudio(false);
+    return;
+  }
+  if (camera === "live" && synth.ctx?.state === "running") {
+    stopCamera();
+    void changeAudio(false);
+    return;
+  }
+  const attempt = { ownsCamera: camera !== "live", ownsAudio: synth.ctx?.state !== "running" || fadingOut };
+  startingSession = attempt;
+  publishSession();
+  async function startPart(operation, part) {
+    if (!await operation) throw part;
+  }
+  try {
+    await Promise.all([
+      startPart(attempt.ownsAudio ? changeAudio(true) : true, "audio"),
+      startPart(attempt.ownsCamera ? startCamera() : true, "camera")
+    ]);
+  } catch (failedPart) {
+    if (attempt !== startingSession) return;
+    if (failedPart === "audio" && attempt.ownsCamera) stopCamera();
+    if (failedPart === "camera" && attempt.ownsAudio && synth.ctx) void changeAudio(false);
+  } finally {
+    if (attempt === startingSession) startingSession = null;
+    publishSession();
+  }
 });
 
 function readHands(results) {
@@ -318,6 +412,36 @@ const VOICINGS = {
   major: ["", "Root position", "First inversion", "Major seventh", "Dominant seventh"],
   minor: ["", "Root position", "First inversion", "Minor seventh", "Diminished seventh"]
 };
+function updateHandStatuses(raw, pose, trigger, key) {
+  let leftStatus = "Not detected";
+  if (left) {
+    leftStatus = raw && raw.degree === pose?.degree
+      ? "Degree " + numeral({ ...raw, major: true }) + " · " + MAJOR_SCALE[key][raw.degree - 1]
+      : raw ? "Detected · hold briefly" : "Detected · choose a root";
+  }
+  write(ui.leftHandStatus, leftStatus);
+  let rightStatus = "Not detected";
+  if (right) {
+    const fingers = raisedCount(right);
+    if (trigger) rightStatus = "Progression gesture";
+    else if (!fingers) rightStatus = "Detected · no voicing";
+    else if (raw) rightStatus = VOICINGS[raw.major ? "major" : "minor"][fingers];
+    else rightStatus = ["", "Root position", "First inversion", "Seventh voicing", "Four-finger voicing"][fingers];
+  }
+  write(ui.rightHandStatus, rightStatus);
+}
+function trackPhrase(sequence, audible, keyName) {
+  highlightStep(sequence && audible ? sequence.step : -1);
+  if (sequence) {
+    if (!phrase) phrase = { heard: 0, valid: true, key: keyName };
+    if (!audible || phrase.key !== keyName) phrase.valid = false;
+    if (audible) phrase.heard |= 1 << sequence.step;
+  } else if (phrase) {
+    const completed = phrase.valid && phrase.heard === (1 << PROGRESSION.length) - 1;
+    phrase = null;
+    if (completed) document.dispatchEvent(new CustomEvent("gesturelab:progression-complete", { detail: { key: keyName } }));
+  }
+}
 function nextPlayHint(pose, sequence, trigger, gain) {
   if (synth.ctx?.state !== "running") {
     return "Select “" + ui.audioToggle.textContent.trim() + "” to hear the instrument.";
@@ -342,7 +466,8 @@ function updatePlayHint(hint, now) {
   }
 }
 function updateInstrument(now) {
-  const pose = stabilizer.update(readPose(left, right), now);
+  const raw = readPose(left, right);
+  const pose = stabilizer.update(raw, now);
   const volume = wristVolume(right);
   const tilt = right ? wristTilt(right, "Right") : 0;
   const trigger = horns(right);
@@ -353,8 +478,10 @@ function updateInstrument(now) {
   const keyName = ui.keySelect.selectedOptions[0].dataset.note;
   const root = selected ? MAJOR_SCALE[keyName][selected.degree - 1] : "";
   const roman = selected ? numeral(selected) : null;
-  const sounding = playing && synth.ctx?.state === "running";
+  const sounding = Boolean(playing && synth.ctx?.state === "running" && !fadingOut);
+  const audible = sounding && gain > 0;
   write(ui.noteDisplay, root || "—");
+  updateHandStatuses(raw, pose, trigger, keyName);
   write(ui.trackingStatus, left && right ? "2 hands" : left ? "Left hand" : right ? "Right hand" : "Looking");
   let chord = "—";
   let voicing = "—";
@@ -362,9 +489,8 @@ function updateInstrument(now) {
     const mode = playing.major ? "major" : "minor";
     const suffix = playing.voicing === 4 ? (playing.major ? "7" : "dim7")
       : playing.voicing === 3 ? (playing.major ? "maj7" : "m7") : playing.major ? "" : "m";
-    if (sounding) chord = root + suffix + " (" + roman + ")";
-    voicing = sequence ? "Sequence " + (sequence.step + 1) + "/4"
-      : VOICINGS[mode][playing.voicing] + (playing.lowOctave ? " · octave down" : "");
+    if (audible) chord = root + suffix + " (" + roman + ")";
+    voicing = VOICINGS[mode][playing.voicing] + (playing.lowOctave ? " · octave down" : "");
   }
   write(ui.chordDisplay, chord);
   write(ui.qualityDisplay, voicing);
@@ -378,6 +504,8 @@ function updateInstrument(now) {
   } else if (synth.currentKey) {
     synth.stop();
   }
+  showPitches(audible ? root : "");
+  trackPhrase(sequence, audible, keyName);
   updatePlayHint(nextPlayHint(pose, sequence, trigger, gain), now);
   const manualChord = sounding && !sequence && left && right ? synth.currentKey : "";
   // A small dead band prevents wrist jitter from repeatedly announcing the same chord.
@@ -386,7 +514,18 @@ function updateInstrument(now) {
   } else if (manualChord !== lastManualChord && gain >= MIN_PLAY_LEVEL) {
     lastManualChord = manualChord;
     document.dispatchEvent(new CustomEvent("gesturelab:manual-chord", {
-      detail: { chord, degree: playing.degree, voicing: playing.voicing }
+      detail: { chord, degree: playing.degree, voicing: playing.voicing, major: playing.major, lowOctave: playing.lowOctave }
+    }));
+  }
+  if (now >= nextSampleAt) {
+    nextSampleAt = now + 125;
+    document.dispatchEvent(new CustomEvent("gesturelab:performance", {
+      detail: {
+        left: Boolean(left), right: Boolean(right), volume, tilt,
+        playing: Boolean(manualChord && gain >= MIN_PLAY_LEVEL), progression: Boolean(sequence && audible),
+        degree: playing?.degree, voicing: playing?.voicing, major: playing?.major, lowOctave: playing?.lowOctave,
+        chord
+      }
     }));
   }
   renderView(ui.displaySelect.value, left, right, gain, tilt, roman, selected?.voicing || 0, now);
@@ -423,7 +562,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(ui.overlay);
 resize();
-updateGuide();
+updateProgressionLabels();
 cameraState("off", "Off", "Enable camera");
 write(ui.trackingStatus, "Off");
 resetMusic();

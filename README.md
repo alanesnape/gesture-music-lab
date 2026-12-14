@@ -6,14 +6,21 @@ Choose a root with one hand and voice its chord with the other. The camera track
 
 [Play the instrument](https://alanesnape.github.io/gesture-music-lab/) · [Illustrated play guide](https://alanesnape.github.io/gesture-music-lab/#guide)
 
-## First chord
+## Start playing
 
-Select **Preview chord** beneath the stage for a 1.5-second audition in the current key and timbre. Open the [first chord guide](https://alanesnape.github.io/gesture-music-lab/#lesson) to try the preview, connect your camera, and play with your index fingers. You can skip a step or close the guide while playing.
+Select **Start Playing** for the five-step guide, or choose **Free play** to go straight to the instrument. Opening the guide leaves camera and audio off. **Preview chord** plays a 1.5-second audition using the selected key and timbre, without camera access.
 
-1. Select **Enable camera**, allow access, then choose **Enable audio**. Keep the device volume low to start. Both visual modes use the camera.
-2. Choose **C** and **Warm Synth**. Hold up your left index finger to select C. Keep your palm upright and your thumb folded.
-3. Raise your right index finger to sound the chord. Move your right wrist higher for more volume or tilt it to sweep the filter.
-4. Try **Nylon Guitar**. To hear C → G → Am → F, briefly hold the right index and little fingers up together, with the middle and ring fingers folded. Let the phrase finish, then relax the gesture before playing it again.
+1. Audition the default C chord with Warm Synth.
+2. Select **Start camera & audio**, then allow the browser to use the camera. Wait for tracking to load. Both visual modes process camera frames locally.
+3. Hold both palms upright. With thumbs tucked, raise just the left index to select C and the right index to sound it.
+4. Keep the chord steady and move your right wrist higher for more volume, or tilt it sideways to sweep the filter.
+5. Extend only the right index and little finger among the four fingers to play I–V–vi–IV. Let the phrase finish and relax the hand before triggering it again.
+
+The guide supports skipping, closing and restarting. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
+
+## Read the musical output
+
+The hand readouts describe detected input. The musical readouts show the active chord, octave-specific oscillator notes and distinct pitch classes. For example, C major in Warm Synth’s root position uses C4, G4, C5 and E5, with pitch classes C, E and G. Deep Cello and Nylon Guitar sound an octave lower. Layer detuning colors a voice without adding another note label. A four-step indicator follows the live progression in the selected key.
 
 ## Fullscreen performance mode
 
@@ -41,10 +48,14 @@ The root readout can be set with the left hand alone. In manual play, the right 
 
 ## Credits and contributions
 
-Eric Wei’s **Gesture Synth** established the MediaPipe integration, degree gestures, manual chord voicings, expression controls and Web Audio instrument. The original included Warm, Bright and Retro Synth settings. Fanqi Zhu’s adaptation added the gesture-triggered progression, layered Deep Cello and Nylon Guitar presets and a selectable reactive particle view. The play guide, technical illustrations and updated portfolio interface were developed with AI assistance. [Original source](https://github.com/ericwei97-cloud/gesture-synth) · [Adaptation before the portfolio update](https://github.com/alanesnape/gesture-music-lab/tree/40ef3de)
+Eric Wei’s **Gesture Synth** established the MediaPipe integration, degree gestures, manual chord voicings, expression controls and Web Audio instrument. The original included Warm, Bright and Retro Synth settings. Fanqi Zhu’s adaptation added the gesture-triggered progression, layered Deep Cello and Nylon Guitar presets and a selectable reactive particle view. The portfolio interface, guided mode, technical illustrations, playback readouts and test tooling were developed with AI assistance. [Original source](https://github.com/ericwei97-cloud/gesture-synth) · [Adaptation before the portfolio update](https://github.com/alanesnape/gesture-music-lab/tree/40ef3de)
 
 The original license permits personal, educational and non-commercial use, copying, modification and sharing with attribution. Commercial use requires permission from Eric Wei. [License](LICENSE)
 
 ## Run locally
 
 From the repository root, serve the static files with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000/). Use HTTPS or localhost for camera access. A first session needs network access for the tracking model and runtime. The public site uses the existing GitHub Pages deployment.
+
+## Performance recording
+
+To enable the demo, add the approved performance recording and set the demo section’s `data-video-src` in `index.html` to its relative path or direct media URL. With a source configured, the homepage shows **Watch Demo — No Camera Required** and a native video player with controls. Playback starts when the visitor presses play. With the source empty, the player stays hidden and the homepage offers a live chord audition.

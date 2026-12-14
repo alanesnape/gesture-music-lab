@@ -14,10 +14,11 @@
     />
     <title>Gesture Music Lab · Fanqi Zhu</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./assets/site.css?v=first-chord" />
-    <script type="module" src="./assets/instrument.js?v=first-chord"></script>
+    <link rel="stylesheet" href="./assets/site.css?v=studio-1" />
+    <script type="module" src="./assets/instrument.js?v=studio-1"></script>
+    <script type="module" src="./assets/studio.js?v=studio-1"></script>
     <script type="module" src="./assets/fullscreen.js"></script>
-    <script type="module" src="./assets/onboarding.js"></script>
+    <script type="module" src="./assets/onboarding.js?v=studio-1"></script>
   </head>
   <body>
     <a class="skip-link" href="#instrument">Skip to instrument</a>
@@ -25,20 +26,36 @@
       <div class="wrap nav-inner">
         <a class="wordmark" href="#top"><img src="./favicon.svg" alt="" width="32" height="32">Gesture Lab</a>
         <nav aria-label="Main navigation">
-          <a href="#instrument">Instrument</a><a href="#guide">Play guide</a><a href="#technology">Technology</a>
+          <a href="#guide">Play guide</a><a href="#technology">Technical implementation</a><a href="#contributions">My contributions</a>
         </nav>
         <a class="source-link" aria-label="Source code on GitHub" href="https://github.com/alanesnape/gesture-music-lab"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></svg><span>Source code</span></a>
       </div>
     </header>
     <main class="wrap">
       <section class="intro" aria-labelledby="title">
-        <div><p class="byline">A browser instrument by <a href="#contributions">Fanqi Zhu</a></p>
+        <div class="intro-copy">
           <h1 id="title">Gesture Music Lab</h1>
-          <p class="lead">Choose a root note with your left hand. Shape the chord with your right.</p>
+          <p class="lead"><strong>Play harmony with your hands.</strong> Choose a root with your left hand and voice it with your right. Five synthesized timbres and a live visual field respond as you play.</p>
+          <p class="byline">Adapted by <a href="#contributions">Fanqi Zhu</a> from <a href="https://github.com/ericwei97-cloud/gesture-synth">Eric Wei’s Gesture Synth</a>.</p>
         </div>
-        <a class="guide-jump" href="#instrument" data-lesson-entry="start"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg> How to play</a>
+        <div class="intro-actions">
+          <a id="heroPlay" class="action primary" href="#lesson">Start Playing</a>
+          <button type="button" id="heroPreview" class="intro-secondary">Hear a chord · No camera</button>
+          <a id="watchDemo" class="intro-secondary" href="#demo" hidden>Watch Demo — No Camera Required</a>
+        </div>
       </section>
-      <section id="instrument" class="station" aria-label="Interactive instrument" tabindex="-1">
+      <section id="instrument" class="station" aria-label="Interactive instrument" tabindex="-1" data-mode="free">
+        <div class="station-top">
+          <div class="mode-switch" role="group" aria-label="Play mode">
+            <button type="button" id="tourStart" aria-pressed="false" aria-controls="lesson">Guided mode</button>
+            <button type="button" id="freePlay" aria-pressed="true" aria-controls="lesson">Free play</button>
+          </div>
+          <div class="status-rail" aria-label="System status">
+            <span>Camera <b id="cameraStatus">Off</b></span>
+            <span>Tracking <b id="trackingStatus">Off</b></span>
+            <span>Audio <b id="audioStatus">Off</b></span>
+          </div>
+        </div>
         <div class="station-grid">
           <div class="performance">
             <div id="stage" data-camera="off" data-audio="off">
@@ -46,7 +63,6 @@
               <canvas id="overlay" aria-label="Real-time hand tracking and visual feedback"></canvas>
               <div class="idle-map">
                 <img src="./assets/idle-hand-map.svg?v=first-chord" width="780" height="328" alt="With both palms upright, raise only each index finger and fold both thumbs in to play the first chord of your key.">
-                <div class="hand-labels" aria-hidden="true"><span>Left hand <b>Root note</b></span><span>Right hand <b>Voicing</b></span></div>
               </div>
               <div class="stage-bar">
                 <span class="stage-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-5 3 11 4-15 3 13 2-4h3"/></svg><span class="when-idle">Gesture preview</span><span class="when-live">Performance</span></span>
@@ -54,98 +70,179 @@
               </div>
               <p id="stagePrompt" role="status" hidden></p>
             </div>
-            <div class="readouts" aria-label="Performance readouts">
-              <div><span>Selected root</span><strong id="noteDisplay">—</strong></div>
-              <div><span>Sounding chord</span><strong id="chordDisplay">—</strong></div>
-              <div><span>Voicing</span><strong id="qualityDisplay">—</strong></div>
+            <div class="hand-strip" aria-label="Detected gestures">
+              <div><span>Left hand · Root</span><b id="leftHandStatus">Camera off</b></div>
+              <div><span>Right hand · Voicing</span><b id="rightHandStatus">Camera off</b></div>
             </div>
             <section id="lesson" class="lesson" aria-labelledby="lessonTitle" hidden>
               <div class="lesson-heading">
-                <p id="lessonProgress">Step 1 of 3</p>
-                <button type="button" id="lessonClose" aria-label="Close first chord guide">Close</button>
+                <p id="lessonProgress">Step 1 of 5</p>
+                <button type="button" id="lessonClose" aria-label="Close guide and enter free play">Close</button>
               </div>
-              <div aria-live="polite" aria-atomic="true">
-                <h3 id="lessonTitle" tabindex="-1">Hear your first chord</h3>
-                <p id="lessonStatus"></p>
+              <div class="lesson-body">
+                <img id="lessonIllustration" src="./assets/guide/1.svg" width="64" height="64" alt="" hidden>
+                <div aria-live="polite" aria-atomic="true">
+                  <h3 id="lessonTitle" tabindex="-1">Hear a chord</h3>
+                  <p id="lessonStatus"></p>
+                </div>
               </div>
-              <button type="button" id="lessonSkip">Skip this step</button>
+              <div class="lesson-actions">
+                <button type="button" id="lessonSkip">Skip this step</button>
+                <button type="button" id="lessonRestart">Restart guide</button>
+              </div>
             </section>
             <div class="transport">
               <div class="session-actions">
-                <button id="previewChord" class="action primary preview-action" type="button" title="Play a short chord in the selected key and timbre">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect class="preview-stop" x="5" y="5" width="14" height="14" rx="2"/><path class="preview-play" d="M7 5.7c0-.8.9-1.3 1.6-.9l10.1 6.3a1 1 0 0 1 0 1.8l-10.1 6.3c-.7.4-1.6-.1-1.6-.9z"/></svg><span>Preview chord</span>
-            </button>
-                <button type="button" id="cameraToggle" class="action" aria-describedby="camera-privacy"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Enable camera</span></button>
-                <button type="button" id="audioToggle" class="action"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h4l5-4v12l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span>Enable audio</span></button>
+                <button id="sessionToggle" type="button" class="action primary" aria-describedby="camera-privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="session-play" d="M6 4.5a1 1 0 0 1 1.5-.86l13 7.5a1 1 0 0 1 0 1.72l-13 7.5A1 1 0 0 1 6 19.5Z"/><rect class="session-stop" x="5" y="5" width="14" height="14" rx="2"/></svg><span>Start camera &amp; audio</span></button>
+                <button id="previewChord" class="action preview-action" type="button" title="Play a short chord in the selected key and timbre">
+                              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect class="preview-stop" x="5" y="5" width="14" height="14" rx="2"/><path class="preview-play" d="M7 5.7c0-.8.9-1.3 1.6-.9l10.1 6.3a1 1 0 0 1 0 1.8l-10.1 6.3c-.7.4-1.6-.1-1.6-.9z"/></svg><span>Preview chord</span>
+                            </button>
               </div>
-              <button id="tourStart" class="lesson-link" type="button" aria-controls="lesson" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg><span>First chord guide</span></button>
+            <div class="device-actions" aria-label="Independent camera and audio controls">
+              <button type="button" id="cameraToggle" class="action" aria-describedby="camera-privacy"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Enable camera</span></button>
+              <button type="button" id="audioToggle" class="action"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h4l5-4v12l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span>Enable audio</span></button>
+            </div>
               <p id="camera-privacy"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Camera frames stay in your browser.</span></p>
             </div>
             <div id="startupStatus" role="status" aria-live="polite" hidden></div>
-          </div>
-          <aside class="console" aria-labelledby="settings-title">
-            <h2 id="settings-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>Instrument settings</h2>
-            <div class="setting">
-              <label for="toneSelect">Timbre</label
-              ><select id="toneSelect">
-                <option value="cello">Deep Cello</option>
-                <option value="guitar">Nylon Guitar</option>
-                <option selected value="warmSynth">Warm Synth</option>
-                <option value="brightSynth">Bright Synth</option>
-                <option value="retroSynth">Retro Synth</option>
-              </select>
+            <div class="readouts" aria-label="Musical output">
+              <div class="current-chord"><span>Current chord</span><strong id="chordDisplay">—</strong></div>
+              <div><span>Selected root</span><strong id="noteDisplay">—</strong></div>
+              <div><span>Voicing</span><strong id="qualityDisplay">—</strong></div>
             </div>
-            <div class="setting">
-              <label for="keySelect">Key</label
-              ><select id="keySelect">
-                <option value="220.00" data-note="A">A</option>
-                <option value="233.08" data-note="Bb">A♯ / B♭</option>
-                <option value="246.94" data-note="B">B</option>
-                <option selected value="261.63" data-note="C">C</option>
-                <option value="277.18" data-note="Db">C♯ / D♭</option>
-                <option value="293.66" data-note="D">D</option>
-                <option value="311.13" data-note="Eb">D♯ / E♭</option>
-                <option value="329.63" data-note="E">E</option>
-                <option value="349.23" data-note="F">F</option>
-                <option value="369.99" data-note="Gb">F♯ / G♭</option>
-                <option value="392.00" data-note="G">G</option>
-                <option value="415.30" data-note="Ab">G♯ / A♭</option>
-              </select>
+            <div class="note-output">
+              <div><span>Sounding pitches</span><strong id="pitchDisplay">—</strong></div>
+              <div><span>Pitch classes</span><strong id="chordClasses">—</strong></div>
             </div>
-            <div class="setting">
-              <label for="displaySelect">Visual mode</label
-              ><select id="displaySelect">
-                <option value="starfield">Starfield</option>
-                <option value="camera">Live camera</option>
-              </select>
+            <div class="phrase">
+              <h3>Chord progression</h3>
+              <ol id="progressionSteps" aria-label="Four-chord progression">
+                <li data-step="0"><small>I</small><b class="step-chord">—</b></li>
+                <li data-step="1"><small>V</small><b class="step-chord">—</b></li>
+                <li data-step="2"><small>vi</small><b class="step-chord">—</b></li>
+                <li data-step="3"><small>IV</small><b class="step-chord">—</b></li>
+              </ol>
             </div>
-            <div class="expression">
-              <div class="volume-line">
-                <span>Hand level</span>
-                <div id="volumeMeter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Right-hand level">
-                  <i class="vol-bar" data-index="7"></i
-                  ><i class="vol-bar" data-index="6"></i
-                  ><i class="vol-bar" data-index="5"></i
-                  ><i class="vol-bar" data-index="4"></i
-                  ><i class="vol-bar" data-index="3"></i
-                  ><i class="vol-bar" data-index="2"></i
-                  ><i class="vol-bar" data-index="1"></i
-                  ><i class="vol-bar" data-index="0"></i>
+            <details id="gestureReference" class="gesture-reference">
+              <summary>Gesture reference</summary>
+              <div class="reference-body">
+                <h3>Left hand · root</h3>
+                <ul class="reference-degrees" aria-label="Scale degrees and hand shapes">
+                  <li><img src="./assets/guide/1.svg" width="54" height="54" alt=""><b>I · <span data-degree="1">C</span></b><small>1 finger</small></li>
+                  <li><img src="./assets/guide/2.svg" width="54" height="54" alt=""><b>II · <span data-degree="2">D</span></b><small>2 fingers</small></li>
+                  <li><img src="./assets/guide/3.svg" width="54" height="54" alt=""><b>III · <span data-degree="3">E</span></b><small>3 fingers</small></li>
+                  <li><img src="./assets/guide/4.svg" width="54" height="54" alt=""><b>IV · <span data-degree="4">F</span></b><small>4 fingers</small></li>
+                  <li><img src="./assets/guide/5.svg" width="54" height="54" alt=""><b>V · <span data-degree="5">G</span></b><small>Open palm</small></li>
+                  <li><img src="./assets/guide/6.svg" width="54" height="54" alt=""><b>VI · <span data-degree="6">A</span></b><small>Index + little</small></li>
+                  <li><img src="./assets/guide/7.svg" width="54" height="54" alt=""><b>VII · <span data-degree="7">B</span></b><small>Index + little + thumb</small></li>
+                </ul>
+                <p>The left thumb counts when extended sideways. Index and little finger together select VI, or VII with the thumb out. VII sounds one semitone below the tonic.</p>
+                <p>Keep the left wrist beneath the middle and ring knuckles for major. In the mirrored camera view, shift the wrist to the right of both knuckles for minor.</p>
+                <h3>Right hand · voicing</h3>
+                <ul class="reference-chords">
+                  <li><b>1 finger</b> Root position</li>
+                  <li><b>2 fingers</b> First inversion · try index + middle</li>
+                  <li><b>3 fingers</b> Major seventh or minor seventh</li>
+                  <li><b>4 fingers</b> Dominant seventh or diminished seventh</li>
+                </ul>
+                <p>Count index through little finger. Extend the right thumb sideways to drop a manual chord one octave. Raise the wrist for volume or tilt it sideways to sweep the filter.</p>
+                <h3>Right hand · progression</h3>
+                <div class="reference-trigger">
+                  <img src="./assets/guide/sequence.svg" width="56" height="56" alt="">
+                  <p>Raise index and little finger, curl middle and ring, and hold briefly. Either thumb position works. Hear <b data-sequence-names>C → G → Am → F</b>. Relax the sign after the last chord to rearm it.</p>
                 </div>
               </div>
-              <span id="distortionDisplay">Filter: 0%</span>
-            </div>
-            <details class="note-map">
-              <summary>Key &amp; gesture map</summary>
-              <div id="gestureGuide"></div>
             </details>
-            <div class="status-rail" aria-label="System status">
-              <span>Camera <b id="cameraStatus">Off</b></span>
-              <span>Tracking <b id="trackingStatus">Off</b></span>
-              <span>Audio <b id="audioStatus">Off</b></span>
+          </div>
+          <aside class="console" aria-labelledby="settings-title">
+            <h2 id="settings-title">Sound &amp; vision</h2>
+            <fieldset class="tone-bank">
+              <legend>Timbre</legend>
+              <div class="tone-options">
+                <label class="tone-choice">
+                  <input type="radio" name="timbre" value="cello">
+                  <span class="tone-copy"><strong>Deep Cello</strong><small>Slow swell</small></span>
+                  <svg viewBox="0 0 44 20" class="tone-shape" aria-hidden="true"><path d="M0 16 Q10 16 14 13 T24 5 T35 5 L44 6"/></svg>
+                </label>
+                <label class="tone-choice">
+                  <input type="radio" name="timbre" value="guitar">
+                  <span class="tone-copy"><strong>Nylon Guitar</strong><small>Soft pluck</small></span>
+                  <svg viewBox="0 0 44 20" class="tone-shape" aria-hidden="true"><path d="M0 16 4 16 7 2 11 8 Q20 15 44 16"/></svg>
+                </label>
+                <label class="tone-choice">
+                  <input type="radio" name="timbre" value="warmSynth" checked>
+                  <span class="tone-copy"><strong>Warm Synth</strong><small>Smooth tone</small></span>
+                  <svg viewBox="0 0 44 20" class="tone-shape" aria-hidden="true"><path d="M0 10 6 4 17 16 28 4 39 16 44 10"/></svg>
+                </label>
+                <label class="tone-choice">
+                  <input type="radio" name="timbre" value="brightSynth">
+                  <span class="tone-copy"><strong>Bright Synth</strong><small>Bright texture</small></span>
+                  <svg viewBox="0 0 44 20" class="tone-shape" aria-hidden="true"><path d="M0 15 12 3 12 16 25 3 25 16 38 3 38 16 44 10"/></svg>
+                </label>
+                <label class="tone-choice">
+                  <input type="radio" name="timbre" value="retroSynth">
+                  <span class="tone-copy"><strong>Retro Synth</strong><small>Hollow electronic tone</small></span>
+                  <svg viewBox="0 0 44 20" class="tone-shape" aria-hidden="true"><path d="M0 15H6V4H17V15H28V4H39V15H44"/></svg>
+                </label>
+              </div>
+            </fieldset>
+            <select id="toneSelect" aria-label="Timbre" hidden>
+                            <option value="cello">Deep Cello</option>
+                            <option value="guitar">Nylon Guitar</option>
+                            <option selected value="warmSynth">Warm Synth</option>
+                            <option value="brightSynth">Bright Synth</option>
+                            <option value="retroSynth">Retro Synth</option>
+                          </select>
+            <div class="setting">
+              <label for="displaySelect">Visual mode</label>
+              <select id="displaySelect">
+                              <option value="starfield">Starfield</option>
+                              <option value="camera">Live camera</option>
+                            </select>
             </div>
+            <details id="advancedControls" class="advanced">
+              <summary>Advanced controls</summary>
+              <div class="advanced-body">
+                <div class="setting"><label for="keySelect">Key</label>
+                  <select id="keySelect">
+                                  <option value="220.00" data-note="A">A</option>
+                                  <option value="233.08" data-note="Bb">A♯ / B♭</option>
+                                  <option value="246.94" data-note="B">B</option>
+                                  <option selected value="261.63" data-note="C">C</option>
+                                  <option value="277.18" data-note="Db">C♯ / D♭</option>
+                                  <option value="293.66" data-note="D">D</option>
+                                  <option value="311.13" data-note="Eb">D♯ / E♭</option>
+                                  <option value="329.63" data-note="E">E</option>
+                                  <option value="349.23" data-note="F">F</option>
+                                  <option value="369.99" data-note="Gb">F♯ / G♭</option>
+                                  <option value="392.00" data-note="G">G</option>
+                                  <option value="415.30" data-note="Ab">G♯ / A♭</option>
+                                </select>
+                </div>
+                <div class="expression">
+                  <div class="volume-line">
+                    <span>Hand level</span>
+                    <div id="volumeMeter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Right-hand level">
+                      <i class="vol-bar" data-index="7"></i
+                      ><i class="vol-bar" data-index="6"></i
+                      ><i class="vol-bar" data-index="5"></i
+                      ><i class="vol-bar" data-index="4"></i
+                      ><i class="vol-bar" data-index="3"></i
+                      ><i class="vol-bar" data-index="2"></i
+                      ><i class="vol-bar" data-index="1"></i
+                      ><i class="vol-bar" data-index="0"></i>
+                    </div>
+                  </div>
+                  <span id="distortionDisplay">Filter: 0%</span>
+                </div>
+              </div>
+            </details>
           </aside>
         </div>
+      </section>
+      <section id="demo" class="portfolio-section demo-section" aria-labelledby="demo-title" data-video-src="" hidden>
+        <div class="section-heading"><h2 id="demo-title">Performance demo</h2></div>
+        <video id="demoVideo" controls playsinline preload="none" aria-label="Recorded Gesture Music Lab performance"></video>
       </section>
       <section
         id="guide"
@@ -154,22 +251,23 @@
       >
         <div class="section-heading"><h2 id="guide-title">Play guide</h2><a href="#troubleshooting">Troubleshooting</a></div>
         <div class="guide-grid lesson-cards">
-          <a class="lesson-card" href="#instrument" data-lesson-entry="0">
+          <a class="lesson-card" href="#lesson" data-lesson-entry="0">
             <span class="step-id">Step 1</span><span class="step-title">Hear a chord</span>
             <span class="step-copy">Listen to the selected key and timbre before connecting a camera.</span>
             <svg class="step-art" viewBox="0 0 68 50" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 23v4m7-12v19m7-24v31m7-24v16m7-28v40m7-29v17m7-22v28m7-21v13m7-9v5"/></svg>
           </a>
-          <a class="lesson-card" href="#instrument" data-lesson-entry="1">
+          <a class="lesson-card" href="#lesson" data-lesson-entry="1">
             <span class="step-id">Step 2</span><span class="step-title">Connect your camera</span>
             <span class="step-copy">Enable tracking and sound, then bring both palms into view.</span>
             <svg class="step-art" viewBox="0 0 68 50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="42" height="34" rx="8"/><path d="m46 20 16-9v28l-16-9"/><circle cx="25" cy="25" r="8"/></svg>
           </a>
-          <a class="lesson-card" href="#instrument" data-lesson-entry="2">
+          <a class="lesson-card" href="#lesson" data-lesson-entry="2">
             <span class="step-id">Step 3</span><span class="step-title">Play with both hands</span>
             <span class="step-copy">Raise your index fingers to play. Lift your right wrist to turn up the volume.</span>
             <svg class="step-art" viewBox="0 0 68 50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 44c-4-3-7-7-10-13l-3-6c-1-3 2-6 5-3l6 6V7a3.5 3.5 0 0 1 7 0v15-4a3.5 3.5 0 0 1 7 0v5-3a3.5 3.5 0 0 1 7 0v5-2a3.5 3.5 0 0 1 7 0v7c0 6-2 10-6 14z"/><path d="M24 29c5 1 8 3 10 7"/></svg>
           </a>
         </div>
+        <p class="mobile-camera-note">For two-handed play on a phone, prop it up with both hands and wrists in frame. Preview chord works without a camera.</p>
         <h3>Left hand · select the root note</h3>
         <p>
           Keep the highlighted fingers extended and curl the others. The first
@@ -363,47 +461,15 @@
         class="portfolio-section"
         aria-labelledby="technology-title"
       >
-        <h2 id="technology-title">How it works</h2>
-        <div class="signal-chain" aria-label="Signal flow">
-          <span>Camera frames</span><b aria-hidden="true">→</b
-          ><span>Hand landmarks</span><b aria-hidden="true">→</b
-          ><span>Musical state</span><b aria-hidden="true">→</b
-          ><span>Sound + visuals</span>
-        </div>
-        <div class="guide-grid">
-          <div class="guide-card">
-            <h3>From hand to harmony</h3>
-            <p>
-              MediaPipe Hand Landmarker estimates 21 points per hand and assigns
-              handedness. The mapping checks fingertips against finger joints. A
-              manual chord state must hold for 100 ms before it changes.
-            </p>
-          </div>
-          <div class="guide-card">
-            <h3>From harmony to sound</h3>
-            <p>
-              The selected key supplies the tonic. A scale-degree offset sets
-              the root frequency, and the right-hand voicing sets the other
-              chord tones. Web Audio oscillators feed a low-pass filter and
-              master gain.
-            </p>
-          </div>
-          <div class="guide-card">
-            <h3>A timed progression</h3>
-            <p>
-              Holding the right-hand index-and-little-finger sign for 140 ms
-              starts I–V–vi–IV in the selected key. The clock advances every 900
-              ms and lets the last chord ring for an extra half second.
-            </p>
-          </div>
-          <div class="guide-card">
-            <h3>Visual feedback</h3>
-            <p>
-              The canvas draws hand contours from the same landmarks used for
-              sound. In Starfield, the selected chord changes the hue, and
-              right-hand height affects the energy of the moving particles.
-            </p>
-          </div>
+        <h2 id="technology-title">Technical implementation</h2>
+        <ol class="signal-chain" aria-label="System architecture">
+          <li>Camera frames</li><li>Hand landmarks</li><li>Musical mapping</li><li>Web Audio synthesis</li><li>Audio &amp; visual feedback</li>
+        </ol>
+        <div class="technical-notes">
+          <article><h3>From hands to harmony</h3><p>MediaPipe estimates 21 landmarks per hand. Finger positions select a scale degree and voicing. Holding a pose for 100 ms stabilizes the chord; the progression trigger has its own 140 ms hold.</p>
+            <a href="https://github.com/alanesnape/gesture-music-lab/blob/main/assets/music.js">Read the musical mapping ↗</a></article>
+          <article><h3>From harmony to feedback</h3><p>The synth translates intervals into oscillator frequencies, then applies each preset’s envelope, filter and gain. In parallel, the canvas uses the same hand positions and musical state to draw the mirrored camera overlay or the Starfield.</p>
+            <a href="https://github.com/alanesnape/gesture-music-lab/blob/main/assets/visuals.js">Explore the visual renderer ↗</a></article>
         </div>
       </section>
       <section
@@ -412,19 +478,16 @@
         aria-labelledby="contributions-title"
       >
         <h2 id="contributions-title">My contributions</h2>
-        <p>
-          In my adaptation, a right-hand gesture turns a single chord choice
-          into a four-chord phrase. I expanded the original three synth colors
-          into a five-preset instrument, with layered oscillators for Deep Cello
-          and Nylon Guitar. The visual selector pairs the same performance with
-          a live camera image or a reactive particle field.
-        </p>
-        <p>
-          Eric Wei’s original Gesture Synth supplied the two-hand mapping,
-          manual chord voicings, expression controls and browser synthesizer.
-          The play guide, diagrams and updated interface on this page were
-          prepared with AI assistance for this portfolio edition.
-        </p>
+        <div class="contribution-lines">
+          <article><h3>Fanqi Zhu · Musical extensions</h3>
+            <p>I added the layered Deep Cello and Nylon Guitar presets, a right-hand gesture that triggers I–V–vi–IV, and a selectable particle visualization that responds to the performance.</p>
+            <a href="https://github.com/alanesnape/gesture-music-lab/tree/40ef3de">View the earlier instrument ↗</a></article>
+          <article><h3>Eric Wei · Original instrument</h3>
+            <p>Gesture Synth established two-hand tracking, scale-degree selection, manual chord voicings, wrist expression and the browser synthesizer with three synth timbres.</p>
+            <a href="https://github.com/ericwei97-cloud/gesture-synth">View Gesture Synth ↗</a></article>
+          <article><h3>Portfolio edition · AI-assisted development</h3>
+            <p>The responsive interface, guided lessons, technical diagrams, playback readouts and testing tools for this edition were developed with AI assistance.</p></article>
+        </div>
       </section>
       <section
         id="troubleshooting"
