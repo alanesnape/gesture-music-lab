@@ -38,7 +38,7 @@ button, summary, select { cursor: pointer; }
 button, a, select, summary { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 #instrument:focus:not(:focus-visible) { outline: none; }
-button:active, .guide-jump:active { filter: brightness(.91); }
+button:active { filter: brightness(.91); }
 button:disabled { opacity: .55; cursor: default; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
@@ -47,7 +47,7 @@ h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
 .skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 20; padding: .6rem 1rem; border-radius: .6rem; color: var(--card); background: var(--text); transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 .masthead { background: var(--card); border-bottom: 1px solid var(--line); }
-.nav-inner, .wordmark, .nav-inner nav, .source-link, .guide-jump { display: flex; align-items: center; }
+.nav-inner, .wordmark, .nav-inner nav, .source-link { display: flex; align-items: center; }
 .nav-inner { gap: 2.5rem; min-height: 4rem; }
 .wordmark { gap: .65rem; color: var(--text); font-weight: 710; font-size: 1.06rem; letter-spacing: -.035em; text-decoration: none; min-height: 44px; }
 .wordmark img { width: 1.85rem; height: 1.85rem; }
@@ -61,8 +61,6 @@ h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
 .byline a { text-decoration: none; color: var(--muted); font-weight: 650; }
 .intro h1 { margin: .37rem 0 .65rem; font-size: clamp(2.35rem, 4.7vw, 4.3rem); line-height: 1.02; letter-spacing: -.065em; font-weight: 670; }
 .lead { font-size: clamp(1rem,1.3vw,1.17rem); color: var(--muted); line-height: 1.48; text-wrap: pretty; }
-.guide-jump { flex: none; gap: .55rem; font-size: .92rem; font-weight: 590; min-height: 44px; color: var(--accent); text-decoration: none; }
-.guide-jump:hover { text-decoration: underline; }
 .station-grid { display: grid; grid-template-columns: minmax(0, 2.8fr) minmax(16rem, 1fr); gap: clamp(.8rem, 1.5vw, 1.3rem); align-items: start; }
 .performance, .console { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow); }
 #stage { position: relative; isolation: isolate; overflow: hidden; width: 100%; min-height: 18.25rem; aspect-ratio: 2.38; background: #101426; color: #f5f7ff; }
@@ -130,16 +128,6 @@ summary:hover { color: var(--accent); }
 .section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .section-heading h2 { margin: 0; }
 .section-heading a { min-height: 44px; display: inline-flex; align-items: center; font-size: .87rem; font-weight: 550; }
-.guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; }
-.guide-card { padding: 1.25rem 1.35rem; border-radius: .95rem; background: var(--card); border: 1px solid var(--line); }
-.guide-card h3 { margin: 0 0 .55rem; font-size: 1.04rem; font-weight: 640; }
-.guide-card p { font-size: .91rem; }
-.gesture-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .5rem; margin: 1rem 0; }
-.gesture-pose { margin: 0; }
-.gesture-grid .gesture-pose { padding: .8rem .55rem; border-radius: .75rem; background: #1e2533; color: #d8ddeb; text-align: center; }
-.gesture-pose img { display: block; max-width: 100%; margin: auto; height: 4.5rem; }
-.gesture-pose figcaption { font-size: .76rem; line-height: 1.45; }
-.gesture-grid .gesture-pose strong { color: #b6eadb; font-size: .87rem; }
 .guide-details { border-bottom: 1px solid var(--line); }
 .guide-details:first-of-type { margin-top: 1rem; }
 .guide-details summary { padding: 1rem .2rem; }
@@ -151,21 +139,10 @@ summary:hover { color: var(--accent); }
 .timbres { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; max-width: 48rem; }
 .timbres dt { font-weight: 600; }
 .timbres dd { margin: 0; }
-.challenge { margin-top: 1.35rem; display: flow-root; }
-.challenge .sequence-sign { float: right; max-width: 9rem; margin: .75rem 0 .75rem 1rem; padding: .6rem; border-radius: .75rem; color: #d8ddeb; background: #1e2533; text-align: center; }
-.challenge p { margin: .55rem 0; }
-.challenge a, .site-footer a { min-height: 44px; display: inline-flex; align-items: center; }
-.signal-chain { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; margin-bottom: 1.2rem; color: var(--muted); font-size: .88rem; }
-.signal-chain span { padding: .3rem .65rem; border: 1px solid var(--line); background: var(--card); border-radius: .5rem; }
-#technology .guide-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.site-footer a { min-height: 44px; display: inline-flex; align-items: center; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; align-items: center; margin-top: 2.5rem; border-top: 1px solid var(--line); padding: 1.2rem 0 max(1.2rem,env(safe-area-inset-bottom)); color: var(--soft); font-size: .85rem; }
 html.performance-overlay { overflow: hidden; }
 .station.is-performing { position: fixed; inset: 0; z-index: 10; background: var(--page); width: 100%; height: 100%; height: 100dvh; overflow: auto; overscroll-behavior: contain; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.is-performing .station-grid { min-height: 100%; grid-template-columns: minmax(0,1fr) minmax(15rem,19rem); gap: 0; }
-.is-performing :is(.performance, .console) { border-radius: 0; box-shadow: none; }
-.is-performing .performance { display: flex; flex-direction: column; align-self: stretch; }
-.is-performing #stage { flex: 1; aspect-ratio: auto; min-height: 12rem; }
-.is-performing .console { align-self: stretch; }
 @media (min-width: 66rem) {
   .station:not(.is-performing) .setting { grid-template-columns: minmax(0,1fr); gap: .18rem; margin-bottom: .6rem; }
 }
@@ -185,8 +162,7 @@ html.performance-overlay { overflow: hidden; }
   .nav-inner nav a { font-size: .83rem; }
   .intro { padding: 1.8rem 0 1.35rem; }
   .intro h1 { font-size: clamp(2.25rem, 7.8vw, 3.2rem); }
-  .guide-jump { display: none; }
-  .station-grid, .is-performing .station-grid { grid-template-columns: minmax(0, 1fr); }
+  .station-grid { grid-template-columns: minmax(0, 1fr); }
   #stage { min-height: 14rem; aspect-ratio: 2; }
   .stage-bar { inset: .4rem .55rem auto .85rem; }
   #fullscreenToggle { min-height: 44px; min-width: 44px; background: #202539; }
@@ -203,10 +179,6 @@ html.performance-overlay { overflow: hidden; }
   #distortionDisplay { white-space: nowrap; }
   .status-rail { padding-top: .55rem; }
   .portfolio-section { padding-top: 1.6rem; margin-top: 1.75rem; }
-  .guide-grid { grid-template-columns: minmax(0,1fr); gap: .65rem; }
-  .gesture-grid { grid-template-columns: repeat(auto-fit,minmax(5.5rem,1fr)); }
-  .is-performing .station-grid { grid-template-rows: minmax(18rem, 1fr) auto; }
-  .is-performing #stage { min-height: 12rem; }
 }
 @media (max-width: 32rem) {
   .wrap { width: calc(100% - 1.5rem); }
@@ -219,17 +191,8 @@ html.performance-overlay { overflow: hidden; }
   .transport { padding: .75rem; }
   .session-actions { width: 100%; }
   .session-actions button { flex: 1; white-space: normal; padding-inline: .5rem; }
-  .guide-card { padding: 1rem; }
-  #technology .guide-grid { grid-template-columns: minmax(0,1fr); }
   .timbres { grid-template-columns: 1fr; }
   .timbres dd + dt { margin-top: .4rem; }
-  .challenge .sequence-sign { float: none; margin: .75rem 0; }
-}
-@media (orientation: landscape) and (max-height: 33rem) and (min-width: 33rem) {
-  .is-performing .station-grid { grid-template-columns: minmax(0,1fr) minmax(13rem,30%); grid-template-rows: auto; }
-  .is-performing .console { display: block; }
-  .is-performing .setting { display: grid; margin: .4rem 0; }
-  .is-performing .readouts > div { margin: .35rem 0; }
 }
 @media (max-width: 23rem) {
   .nav-inner nav { gap: .55rem; }
@@ -251,14 +214,11 @@ html.performance-overlay { overflow: hidden; }
 #previewChord[data-playing="true"] .preview-stop { display: inline; }
 
 /* First-chord walkthrough and transport */
-.station:has(#stage:is([data-camera="live"], [data-camera="requesting"])) #previewChord,
 .station:has(#stage:is([data-camera="off"], [data-camera="error"])[data-audio="off"]) #audioToggle { display: none; }
 .transport { gap: .35rem .85rem; }
 .transport .session-actions { flex: 1 1 auto; }
 #camera-privacy { flex-basis: 100%; }
-.lesson-link, .lesson button { min-height: 44px; background: transparent; color: var(--accent); border: 0; font: 590 .85rem/1.3 var(--sans); cursor: pointer; }
-.lesson-link { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .3rem .4rem; border-radius: .6rem; }
-.lesson-link:hover, .lesson-link[aria-expanded="true"] { background: var(--tint); }
+.lesson button { min-height: 44px; background: transparent; color: var(--accent); border: 0; font: 590 .85rem/1.3 var(--sans); cursor: pointer; }
 .lesson { margin: .9rem 1.15rem 0; padding: .65rem 1.1rem .85rem; border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: .82rem; background: var(--tint); }
 .lesson-heading { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 #lessonProgress { font: 650 .75rem/1.4 var(--sans); color: var(--accent); }
@@ -269,21 +229,9 @@ html.performance-overlay { overflow: hidden; }
 .lesson[data-step="3"] { border-inline-start-color: var(--good); }
 .lesson[data-step="3"] #lessonProgress { color: var(--good); }
 #chordDisplay { color: var(--accent); font-size: 1.3rem; }
-.lesson-card { position: relative; display: flex; flex-direction: column; gap: .4rem; padding: 1rem 1.2rem 1.15rem; border: 1px solid var(--line); border-radius: .95rem; background: var(--card); color: var(--text); text-decoration: none; }
-.lesson-card:is(:hover,:focus-visible,:active) { background: var(--tint); border-color: var(--accent); }
-.step-id { color: var(--accent); font: 620 .77rem/1.4 var(--sans); }
-.step-title { font: 660 1.08rem/1.3 var(--sans); letter-spacing: -.025em; padding-right: 2.5rem; }
-.step-copy { color: var(--muted); font-size: .9rem; }
-.step-art { position: absolute; top: .85rem; right: .95rem; width: 2.4rem; height: 2.1rem; color: var(--accent); opacity: .85; }
-@media (prefers-reduced-motion: no-preference) {
-  .lesson-card { transition: background-color .14s, border-color .14s; }
-  .step-art { transition: transform .14s; }
-  .lesson-card:is(:hover,:focus-visible) .step-art { transform: translateY(-2px); }
-}
 @media (max-width: 32rem) {
   .lesson { margin-inline: .75rem; padding-inline: .8rem; }
   .transport .session-actions { flex: 1 0 100%; }
-  .transport .lesson-link { margin-left: -.25rem; }
   .transport #camera-privacy { flex: 1 1 9rem; }
 }
 .intro { align-items: center; padding: clamp(1.25rem, 2.8vw, 2.2rem) 0; }
@@ -296,7 +244,6 @@ html.performance-overlay { overflow: hidden; }
 .intro-actions .action { text-decoration: none; min-width: 10.5rem; }
 .intro-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .35rem .65rem; color: var(--accent); background: transparent; border: 0; font: 590 .88rem var(--sans); text-decoration: none; }
 .intro-secondary:hover { text-decoration: underline; }
-body:has(#stage:is([data-camera="requesting"],[data-camera="live"])) #heroPreview { display: none; }
 .station-top { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; margin-bottom: .7rem; }
 .mode-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: .8rem; background: var(--field); max-width: 100%; }
 .mode-switch button { min-height: 44px; border-radius: .65rem; border: 1px solid transparent; background: transparent; color: var(--muted); padding: .4rem .9rem; font-weight: 600; font-size: .85rem; }
@@ -334,13 +281,10 @@ body:has(#stage:is([data-camera="requesting"],[data-camera="live"])) #heroPrevie
 .reference-body { padding-bottom: 1.2rem; font-size: .9rem; }
 .reference-body h3 { margin: .8rem 0 .4rem; font-size: 1rem; }
 .reference-body p { color: var(--muted); margin-top: .4rem; }
-.reference-degrees, .reference-chords { list-style: none; padding: 0; margin: .6rem 0; display: grid; gap: .35rem; }
+.reference-degrees { list-style: none; padding: 0; margin: .6rem 0; display: grid; gap: .35rem; }
 .reference-degrees { grid-template-columns: repeat(auto-fit,minmax(5.6rem,1fr)); }
 .reference-degrees li { min-width: 0; display: grid; justify-items: center; align-content: start; border-radius: .55rem; text-align: center; padding: .5rem .25rem; background: #202539; color: #f6f6ff; }
 .reference-degrees small { color: #c3cadb; }
-.reference-chords { grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); }
-.reference-chords li { padding: .6rem; background: var(--field); border-radius: .5rem; font-size: .82rem; }
-.reference-chords b { display: block; }
 .reference-trigger { display: flex; align-items: center; gap: .8rem; }
 .reference-trigger img, #lessonIllustration { flex: none; background: #202539; border-radius: .65rem; }
 .lesson-body { display: flex; align-items: center; gap: .8rem; }
@@ -375,15 +319,7 @@ body:has(#stage:is([data-camera="requesting"],[data-camera="live"])) #heroPrevie
 .contribution-lines { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .technical-notes h3, .contribution-lines h3 { margin-top: 0; }
 .technical-notes a, .contribution-lines a { display: inline-flex; align-items: center; min-height: 44px; font-size: .87rem; }
-ol.signal-chain { padding-left: 0; list-style: none; gap: .35rem .6rem; }
-.signal-chain li { display: flex; align-items: center; gap: .6rem; }
-.signal-chain li + li::before { content: '→'; color: var(--accent); }
 .demo-section video { display: block; width: 100%; max-height: 72vh; background: #101426; border-radius: 1rem; }
-.mobile-camera-note { margin-top: .85rem; font-size: .9rem; }
-.is-performing .station-top { padding: .2rem .75rem; margin: 0; }
-.is-performing .station-grid { min-height: calc(100% - 3.6rem); }
-.is-performing .hand-strip { flex: none; }
-.is-performing .gesture-reference:not([open]), .is-performing .phrase, .is-performing .note-output { padding-block: .1rem; }
 @media (max-width: 47rem) {
   .intro { flex-direction: column; align-items: stretch; gap: .55rem; }
   .intro-actions { flex-direction: row; flex-wrap: wrap; gap: .3rem; }
@@ -399,7 +335,6 @@ ol.signal-chain { padding-left: 0; list-style: none; gap: .35rem .6rem; }
   .phrase { flex-direction: column; align-items: stretch; gap: .45rem; }
   .note-output, .phrase { padding-inline: .75rem; }
   .technical-notes, .contribution-lines { grid-template-columns: 1fr; gap: 1rem; }
-  .is-performing .station-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 35rem) {
   .nav-inner nav { width: 100%; justify-content: space-between; margin: -.35rem 0 0; }
@@ -415,10 +350,174 @@ ol.signal-chain { padding-left: 0; list-style: none; gap: .35rem .6rem; }
 .transport .device-actions { flex: 0 1 auto; }
 .transport .device-actions button { white-space: normal; }
 #camera-privacy { margin: 0; }
-.is-performing #stage { min-height: clamp(14rem, 48vh, 45rem); }
-@media (orientation: landscape) and (max-height: 32rem) {
-  .is-performing #stage { min-height: 11rem; }
-}
 
 .session-stop, .station:has(#stage[data-camera="requesting"], #stage[data-camera="live"][data-audio="running"]) .session-play { display: none; }
 .station:has(#stage[data-camera="requesting"], #stage[data-camera="live"][data-audio="running"]) .session-stop { display: inline; }
+
+/* The instrument keeps one row of performance feedback. Detailed telemetry
+   remains attached to the same live DOM while its disclosure is closed. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.console .visually-hidden { margin: 0; }
+.intro { padding-block: clamp(1rem, 2vw, 1.6rem); }
+.intro-actions { align-items: stretch; }
+.preview-help { font-size: .78rem; color: var(--muted); text-align: center; }
+.transport .preview-help { flex-basis: 100%; text-align: start; }
+.intro-secondary:disabled:hover { text-decoration: none; }
+.station-grid { grid-template-columns: minmax(0, 1fr) clamp(15rem, 24%, 19rem); }
+.instrument-side { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.station[data-mode="guided"] .station-grid { grid-template-columns: minmax(0, 1fr) minmax(18.5rem, 32%); }
+#lesson { margin: 0; background: var(--card); padding: .45rem 1rem .75rem; }
+.lesson-heading { border-bottom: 1px solid var(--line); margin-bottom: .65rem; }
+.lesson-actions { justify-content: space-between; margin-top: .45rem; }
+.console { padding: 1rem; }
+.console .tone-bank legend { font-size: 1.12rem; font-weight: 650; letter-spacing: -.025em; }
+.console .tone-bank { margin-bottom: .5rem; }
+.console .advanced { margin-top: 0; }
+.advanced summary { color: var(--muted); }
+.advanced summary:hover { color: var(--accent); }
+#toneSelect { display: none; }
+#technicalReadout .readouts, #technicalReadout .note-output { display: grid; grid-template-columns: minmax(0,1fr); gap: .35rem; padding: .15rem 0 .3rem; }
+#technicalReadout :is(.readouts,.note-output) > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .5rem; padding: 0; margin: 0; border: 0; }
+#technicalReadout .readouts strong, #technicalReadout .note-output strong { margin: 0; font: 540 .875rem/1.4 var(--mono); }
+#technicalReadout .status-rail { margin: .35rem 0 .5rem; padding-top: .45rem; }
+.hand-strip { grid-template-columns: 1.1fr 1fr 1fr; align-items: stretch; }
+.hand-strip > div { display: flex; flex-wrap: nowrap; align-content: center; flex-direction: column; justify-content: center; align-items: flex-start; padding: .65rem 1rem; gap: .18rem; }
+.hand-strip .current-chord span { color: #c8cde0; }
+.hand-strip .left-hand span { color: #abe7df; }
+.hand-strip .right-hand span { color: #c9bcff; }
+.hand-strip #chordDisplay { color: #fff; font: 620 clamp(1.45rem, 2.4vw, 2rem)/1.15 var(--mono); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.hand-strip b { font-size: .84rem; }
+.transport { border-bottom: 0; }
+.phrase { gap: 1rem; }
+.phrase-title { display: flex; flex-direction: column; }
+.phrase-title a, .reference-help { font-size: .82rem; text-underline-offset: .2em; }
+.phrase-title a { display: inline-flex; min-height: 24px; align-items: center; }
+#progressionSteps { max-width: none; }
+.reference-help { display: inline-flex; min-height: 44px; align-items: center; }
+.reference-body .voicing-table { font-size: .83rem; }
+.reference-body .timbres { margin-block: .65rem; }
+.routing { margin: 0 0 1.4rem; width: min(100%,51rem); padding: .15rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .8rem; }
+.routing > div { display: grid; grid-template-columns: 1.4fr auto 1.15fr auto 1fr; align-items: center; gap: .6rem; padding: .62rem 0; font-size: .88rem; line-height: 1.35; }
+.routing > div + div { border-top: 1px solid var(--line); }
+.routing i { font-style: normal; color: var(--soft); }
+.routing strong { color: var(--accent); }
+
+@media (max-width: 47rem) {
+  .intro-actions { align-items: center; }
+  .station-grid, .station[data-mode="guided"] .station-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .performance, .instrument-side { display: contents; }
+  #stage { order: 0; border-radius: 1rem 1rem 0 0; }
+  .hand-strip { order: 1; grid-template-columns: .95fr 1fr 1fr; }
+  .hand-strip > div { padding: .52rem .6rem; }
+  .hand-strip span { font-size: .75rem; }
+  .hand-strip b { font-size: .78rem; }
+  #lesson { order: 2; border-radius: 0; }
+  .transport { order: 3; }
+  #startupStatus { order: 4; }
+  .phrase { order: 5; display: block; }
+  .phrase-title { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: .3rem; margin-bottom: .35rem; }
+  .gesture-reference { order: 6; border-radius: 0 0 1rem 1rem; }
+  .console { order: 7; margin-top: .75rem; }
+  .transport, .phrase, .gesture-reference { border: 1px solid var(--line); background: var(--card); }
+  .phrase, .gesture-reference { border-top: 0; }
+  .routing { padding-inline: .65rem; }
+  .routing > div { font-size: .8rem; gap: .3rem; }
+}
+@media (max-width: 34rem) {
+  .intro-secondary { padding-inline: .2rem; font-size: .8rem; }
+  .intro-actions { column-gap: .6rem; }
+  .intro-actions .preview-help { flex-basis: 100%; text-align: start; }
+}
+
+/* A full-bleed stage and a compact deck share the original controls and media.
+   The deck can grow for large text; the overlay remains scrollable if needed. */
+.station.is-performing { background: var(--card); }
+.is-performing .station-top, .is-performing #lesson, .is-performing #technicalReadout,
+.is-performing #gestureReference, .is-performing .hand-strip > :not(.current-chord),
+.is-performing .phrase-title a, .is-performing #camera-privacy, .is-performing .tone-copy small,
+.is-performing .tone-shape { display: none; }
+.is-performing .performance, .is-performing .instrument-side, .is-performing .console { display: contents; }
+.station.is-performing .station-grid {
+  display: grid; align-items: stretch; min-height: 100%; gap: 0;
+  grid-template-columns: minmax(8rem, .8fr) minmax(14rem, 1.5fr) minmax(18rem, 1.6fr);
+  grid-template-rows: minmax(12rem, 1fr) auto auto auto;
+  grid-template-areas: "stage stage stage" "readout phrase transport" "tones tones more" "status status status";
+}
+.is-performing #stage { grid-area: stage; aspect-ratio: auto; min-height: 0; border-radius: 0; }
+.is-performing .hand-strip { grid-area: readout; display: flex; align-items: stretch; background: var(--card); color: var(--text); }
+.is-performing .hand-strip > .current-chord { padding: .55rem 1rem; }
+.is-performing .current-chord span { color: var(--muted); }
+.is-performing .hand-strip #chordDisplay { color: var(--text); }
+.is-performing .phrase { grid-area: phrase; display: grid; align-content: center; border: 0; padding: .5rem .75rem; gap: .18rem; }
+.is-performing .phrase-title { margin: 0; }
+.is-performing .transport { grid-area: transport; align-content: center; justify-content: flex-end; padding: .45rem .8rem; border: 0; gap: .4rem; }
+.is-performing .session-actions { flex: 0 1 auto; width: auto; }
+.is-performing .device-actions { flex: 0 1 auto; }
+.is-performing #previewChord:disabled, .is-performing .preview-help { display: none; }
+.is-performing #startupStatus { grid-area: status; }
+.is-performing .tone-bank { grid-area: tones; align-self: center; margin: 0; padding: .4rem .7rem; min-width: 0; }
+.is-performing .tone-bank legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.is-performing .tone-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.is-performing .tone-choice { justify-content: center; gap: .4rem; }
+.is-performing #advancedControls { grid-area: more; position: relative; align-self: center; justify-self: end; margin: .25rem .85rem; border: 0; z-index: 4; }
+.is-performing #advancedControls .advanced-body { position: absolute; bottom: 100%; right: 0; width: min(16rem,85vw); background: var(--card); padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; box-shadow: var(--shadow); max-height: 52dvh; overflow: auto; }
+.is-performing .advanced-body .setting { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; margin: 0 0 .45rem; }
+@media (max-width: 62rem), (max-height: 32rem) {
+  .station.is-performing .station-grid {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr) auto;
+    grid-template-rows: minmax(9rem, 1fr) auto auto auto;
+    grid-template-areas: "stage stage stage" "readout phrase transport" "picker picker more" "status status status";
+  }
+  .is-performing .tone-bank { display: none; }
+  .is-performing #toneSelect { display: block; grid-area: picker; justify-self: start; align-self: center; max-width: 100%; margin: .25rem .6rem .5rem; min-height: 44px; padding: .4rem .6rem; font: 600 .9rem var(--sans); color: var(--text); border: 1px solid var(--line); background: var(--field); border-radius: .65rem; }
+  .is-performing .transport .action { padding: .4rem .5rem; font-size: .83rem; }
+}
+@media (max-width: 47rem) {
+  .station.is-performing .station-grid {
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.5fr);
+    grid-template-rows: minmax(10rem, 1fr) auto auto auto auto;
+    grid-template-areas: "stage stage" "readout phrase" "transport transport" "picker more" "status status";
+  }
+  .is-performing .hand-strip > .current-chord { padding-inline: .65rem; }
+  .is-performing .transport { justify-content: flex-start; padding: .3rem .65rem; }
+  .is-performing .phrase { padding-inline: .35rem .65rem; }
+  .is-performing .session-actions { flex: 0 1 auto; width: auto; }
+}
+
+/* Put the mode switch in the settings column so a laptop can show the stage
+   and transport together without reserving a full-width toolbar row. */
+@media (min-width: 47.01rem) {
+  .station:not(.is-performing) {
+    display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) clamp(15rem, 24%, 19rem);
+    grid-template-rows: auto 1fr; column-gap: clamp(.8rem, 1.5vw, 1.3rem);
+  }
+  .station:not(.is-performing)[data-mode="guided"] { grid-template-columns: minmax(0,1fr) minmax(18.5rem,32%); }
+  .station:not(.is-performing) .station-grid { display: contents; }
+  .station:not(.is-performing) .station-top { grid-area: 1 / 2; }
+  .station:not(.is-performing) .performance { grid-area: 1 / 1 / span 2; }
+  .station:not(.is-performing) .instrument-side { grid-area: 2 / 2; }
+}
+@media (min-width: 47.01rem) and (max-height: 50rem) {
+  .nav-inner { min-height: 3.1rem; }
+  .intro { padding-block: .85rem; }
+  .intro h1 { font-size: clamp(2rem, 3vw, 2.7rem); margin-bottom: .28rem; }
+  .byline { margin-top: .25rem; }
+  .station:not(.is-performing) #stage { max-height: 49dvh; }
+}
+@media (max-width: 35rem) {
+  .nav-inner nav { justify-content: flex-start; column-gap: 1.25rem; }
+}
+.routing { container: routing / inline-size; }
+.routing > div { grid-template-columns: minmax(0,1.4fr) auto minmax(0,1.15fr) auto minmax(0,1fr); overflow-wrap: anywhere; }
+@container routing (max-width: 24rem) {
+  .routing > div { display: flex; flex-wrap: wrap; gap: .2em .45em; }
+}
+@media (max-width: 47rem) {
+  .station:not(.is-performing) .hand-strip { grid-template-columns: repeat(auto-fit,minmax(min(100%,6rem),1fr)); }
+  .hand-strip > div { min-width: 0; overflow-wrap: anywhere; }
+}
+.reference-body .voicing-table { table-layout: fixed; overflow-wrap: anywhere; }
+.reference-body .voicing-table :is(th,td) { padding: .45rem .35rem; }
+.advanced-body .expression { flex-wrap: wrap; }
+.stage-bar { flex-wrap: wrap; row-gap: .15rem; }
+#fullscreenToggle { margin-left: auto; }

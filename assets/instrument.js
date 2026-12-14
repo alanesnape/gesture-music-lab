@@ -38,6 +38,10 @@ let displayedPitchKey = "";
 let activeStep = -1;
 let phrase = null;
 let nextSampleAt = 0;
+const lessonHands = {
+  left: { candidate: false, correct: false, since: 0 },
+  right: { candidate: false, correct: false, since: 0 }
+};
 const HINT_DELAY = 320;
 const MIN_PLAY_LEVEL = 0.06;
 
@@ -263,6 +267,10 @@ function resetMusic() {
   stabilizer = new PoseStabilizer();
   progression = new Progression();
   left = right = null;
+  for (const hand of Object.values(lessonHands)) {
+    hand.candidate = hand.correct = false;
+    hand.since = 0;
+  }
   synth.stop();
   phrase = null;
   nextSampleAt = 0;
@@ -412,7 +420,7 @@ const VOICINGS = {
   major: ["", "Root position", "First inversion", "Major seventh", "Dominant seventh"],
   minor: ["", "Root position", "First inversion", "Minor seventh", "Diminished seventh"]
 };
-function updateHandStatuses(raw, pose, trigger, key) {
+function updateHandStatuses(raw, pose, trigger, key, fingers) {
   let leftStatus = "Not detected";
   if (left) {
     leftStatus = raw && raw.degree === pose?.degree
@@ -422,13 +430,44 @@ function updateHandStatuses(raw, pose, trigger, key) {
   write(ui.leftHandStatus, leftStatus);
   let rightStatus = "Not detected";
   if (right) {
-    const fingers = raisedCount(right);
     if (trigger) rightStatus = "Progression gesture";
     else if (!fingers) rightStatus = "Detected · no voicing";
     else if (raw) rightStatus = VOICINGS[raw.major ? "major" : "minor"][fingers];
     else rightStatus = ["", "Root position", "First inversion", "Seventh voicing", "Four-finger voicing"][fingers];
   }
   write(ui.rightHandStatus, rightStatus);
+}
+
+// Debounce each hand independently using detector timestamps rather than display
+// frames. A paused video cannot turn one observation into a confirmed gesture.
+function stableLessonHand(state, detected, matches, frameTime) {
+  if (!detected) {
+    state.correct = state.candidate = false;
+  } else if (state.candidate !== matches) {
+    state.candidate = matches;
+    state.since = frameTime;
+  } else if (frameTime - state.since >= 100) {
+    state.correct = matches;
+  }
+  return state.correct;
+}
+
+function firstChordFeedback(raw, playing, manualIsAudible, trigger, rightFingers) {
+  // Use the same tip/PIP and thumb/IP comparisons as the original mapper. The
+  // exercise specifies index fingers; other single-finger voicings still play.
+  const leftIndexUp = Boolean(left && left[8].y < left[6].y);
+  const rightIndexUp = Boolean(right && right[8].y < right[6].y);
+  const rightThumbOut = Boolean(right && right[4].x > right[3].x);
+  const leftMatches = leftIndexUp && raw?.degree === 1 && raw.major;
+  const rightMatches = rightIndexUp && rightFingers === 1 && !rightThumbOut && !trigger;
+  const leftCorrect = stableLessonHand(lessonHands.left, left, leftMatches, lastVideoFrameAt);
+  const rightCorrect = stableLessonHand(lessonHands.right, right, rightMatches, lastVideoFrameAt);
+  return {
+    leftDegree: raw?.degree || 0, leftMajor: raw?.major ?? null, rightFingers, rightThumbOut,
+    leftIndexUp, rightIndexUp, trigger, leftCorrect, rightCorrect,
+    firstChordCorrect: Boolean(manualIsAudible && leftMatches && rightMatches && leftCorrect && rightCorrect
+      && playing.degree === 1 && playing.major && playing.voicing === 1 && !playing.lowOctave)
+  };
 }
 function trackPhrase(sequence, audible, keyName) {
   highlightStep(sequence && audible ? sequence.step : -1);
@@ -481,7 +520,8 @@ function updateInstrument(now) {
   const sounding = Boolean(playing && synth.ctx?.state === "running" && !fadingOut);
   const audible = sounding && gain > 0;
   write(ui.noteDisplay, root || "—");
-  updateHandStatuses(raw, pose, trigger, keyName);
+  const rightFingers = right ? raisedCount(right) : 0;
+  updateHandStatuses(raw, pose, trigger, keyName, rightFingers);
   write(ui.trackingStatus, left && right ? "2 hands" : left ? "Left hand" : right ? "Right hand" : "Looking");
   let chord = "—";
   let voicing = "—";
@@ -508,13 +548,18 @@ function updateInstrument(now) {
   trackPhrase(sequence, audible, keyName);
   updatePlayHint(nextPlayHint(pose, sequence, trigger, gain), now);
   const manualChord = sounding && !sequence && left && right ? synth.currentKey : "";
+  const manualIsAudible = Boolean(manualChord && gain >= MIN_PLAY_LEVEL);
+  const lessonFeedback = firstChordFeedback(raw, playing, manualIsAudible, trigger, rightFingers);
   // A small dead band prevents wrist jitter from repeatedly announcing the same chord.
   if (!manualChord || gain < MIN_PLAY_LEVEL / 2) {
     lastManualChord = "";
   } else if (manualChord !== lastManualChord && gain >= MIN_PLAY_LEVEL) {
     lastManualChord = manualChord;
     document.dispatchEvent(new CustomEvent("gesturelab:manual-chord", {
-      detail: { chord, degree: playing.degree, voicing: playing.voicing, major: playing.major, lowOctave: playing.lowOctave }
+      detail: {
+        chord, degree: playing.degree, voicing: playing.voicing, major: playing.major, lowOctave: playing.lowOctave,
+        ...lessonFeedback
+      }
     }));
   }
   if (now >= nextSampleAt) {
@@ -522,9 +567,9 @@ function updateInstrument(now) {
     document.dispatchEvent(new CustomEvent("gesturelab:performance", {
       detail: {
         left: Boolean(left), right: Boolean(right), volume, tilt,
-        playing: Boolean(manualChord && gain >= MIN_PLAY_LEVEL), progression: Boolean(sequence && audible),
+        playing: manualIsAudible, progression: Boolean(sequence && audible),
         degree: playing?.degree, voicing: playing?.voicing, major: playing?.major, lowOctave: playing?.lowOctave,
-        chord
+        chord, ...lessonFeedback
       }
     }));
   }

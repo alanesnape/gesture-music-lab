@@ -4,6 +4,8 @@ const toggle = document.getElementById("fullscreenToggle");
 const label = toggle.querySelector("span");
 const root = document.documentElement;
 const nativeElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const advanced = document.getElementById("advancedControls");
+let restoreAdvanced = false;
 let overlay = false;
 let background = [];
 let entryScroll = { left: 0, top: 0 };
@@ -11,6 +13,12 @@ let entryScroll = { left: 0, top: 0 };
 function syncMode() {
   const active = overlay || nativeElement() === station;
   const wasActive = station.classList.contains("is-performing");
+  if (active && !wasActive) {
+    restoreAdvanced = advanced.open;
+    advanced.open = false;
+  } else if (!active && wasActive) {
+    advanced.open = restoreAdvanced;
+  }
   station.classList.toggle("is-performing", active);
   toggle.setAttribute("aria-pressed", String(active));
   label.textContent = active ? "Exit Fullscreen" : "Fullscreen";

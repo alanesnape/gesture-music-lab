@@ -4,7 +4,7 @@
 
 Choose a root with one hand and voice its chord with the other. The camera tracks both hands while a browser synthesizer turns the selected pitches into sound. Five timbres range from a slow cello-like swell to a decaying nylon-string pluck. A gesture can also play a four-chord phrase.
 
-[Play the instrument](https://alanesnape.github.io/gesture-music-lab/) · [Illustrated play guide](https://alanesnape.github.io/gesture-music-lab/#guide)
+[Play the instrument](https://alanesnape.github.io/gesture-music-lab/) · [Interactive guided lesson](https://alanesnape.github.io/gesture-music-lab/#guide)
 
 ## Start playing
 
@@ -20,11 +20,11 @@ The guide supports skipping, closing and restarting. Switching modes keeps the l
 
 ## Read the musical output
 
-The hand readouts describe detected input. The musical readouts show the active chord, octave-specific oscillator notes and distinct pitch classes. For example, C major in Warm Synth’s root position uses C4, G4, C5 and E5, with pitch classes C, E and G. Deep Cello and Nylon Guitar sound an octave lower. Layer detuning colors a voice without adding another note label. A four-step indicator follows the live progression in the selected key.
+The strip under the stage shows the sounding chord, the left-hand root and the right-hand voicing. Expand **Technical readout** for octave-specific oscillator notes, pitch classes and device status. For example, C major in Warm Synth’s root position uses C4, G4, C5 and E5, with pitch classes C, E and G. Deep Cello and Nylon Guitar sound an octave lower. Layer detuning colors a voice without adding another note label. A four-step indicator follows the live progression in the selected key.
 
 ## Fullscreen performance mode
 
-Select **Fullscreen** in the top-right corner of the instrument. The camera view shows the entire mirrored frame at its original proportions. Starfield uses the full visual area. You can change timbre, key or visual mode, read the current chord, and operate the camera and audio while playing. Press **Esc** or select **Exit Fullscreen** to return. Browsers that restrict native fullscreen expand the instrument inside the browser window.
+Select **Fullscreen** in the top-right corner of the instrument. The camera view shows the entire mirrored frame at its original proportions. Starfield uses the full visual area. The performance deck keeps the sounding chord, progression, timbre and transport controls at hand. Open **Advanced controls** to change key or visual mode. Exiting restores the previous layout and keeps the session running. Press **Esc** or select **Exit Fullscreen** to return. Browsers that restrict native fullscreen expand the instrument inside the browser window.
 
 ## Gesture mapping
 
@@ -58,4 +58,4 @@ From the repository root, serve the static files with `python3 -m http.server 80
 
 ## Performance recording
 
-To enable the demo, add the approved performance recording and set the demo section’s `data-video-src` in `index.html` to its relative path or direct media URL. With a source configured, the homepage shows **Watch Demo — No Camera Required** and a native video player with controls. Playback starts when the visitor presses play. With the source empty, the player stays hidden and the homepage offers a live chord audition.
+To enable the demo, add the approved performance recording and set the demo section’s `data-video-src` in `index.html` to its relative path or direct media URL. With a source configured, the homepage shows **Watch Demo — No Camera Required** alongside the independent chord audition and a native video player with controls. Playback starts when the visitor presses play. With the source empty, the player stays hidden and the homepage offers a live chord audition.
