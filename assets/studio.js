@@ -15,6 +15,20 @@ toneSelect.addEventListener("change", syncTimbres);
 window.addEventListener("pageshow", syncTimbres);
 syncTimbres();
 
+const visualMode = document.getElementById("displaySelect");
+const stageLabel = document.querySelector(".stage-label .when-live");
+function syncVisualMode() {
+  stageLabel.textContent = visualMode.selectedOptions[0].textContent;
+}
+visualMode.addEventListener("change", () => {
+  syncVisualMode();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && document.getElementById("stage").dataset.camera === "live") {
+    stageLabel.animate([{ opacity: .65 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+  }
+});
+window.addEventListener("pageshow", syncVisualMode);
+syncVisualMode();
+
 const audition = document.getElementById("heroPreview");
 const preview = document.getElementById("previewChord");
 function syncPreviewAvailability() {
@@ -29,10 +43,21 @@ syncPreviewAvailability();
 
 audition.addEventListener("click", () => {
   if (preview.disabled) return;
-  preview.focus({ preventScroll: true });
-  preview.scrollIntoView({ block: "nearest" });
   preview.click();
 });
+
+// Mirror the transport while the visitor listens beside the generative score.
+const auditionLabel = audition.querySelector(".audition-label");
+const auditionMark = audition.querySelector(".audition-mark");
+function syncAuditionLabel() {
+  const playing = preview.dataset.playing === "true";
+  auditionLabel.textContent = playing ? "Stop preview" : "Hear a Chord";
+  auditionMark.textContent = playing ? "□" : "▷";
+}
+new MutationObserver(syncAuditionLabel).observe(preview, {
+  attributes: true, attributeFilter: ["data-playing"]
+});
+syncAuditionLabel();
 
 // Set data-video-src on the demo section when the approved performance is available.
 const demo = document.getElementById("demo");
