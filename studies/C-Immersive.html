@@ -1,0 +1,470 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resonance room · Gesture Music Lab</title><style>*{box-sizing:border-box}html{scroll-padding:1rem}body{margin:0;min-width:280px;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.45}button,select{font:inherit;color:inherit;cursor:pointer}button{background:none;border:1px solid var(--rule);padding:.55rem .85rem;min-height:44px}button:hover,select:hover{border-color:currentColor}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}a{color:inherit;text-underline-offset:.2em}h1,h2,p,figure{margin:0}main,footer{width:min(100% - clamp(2.25rem,8vw,9rem),1480px);margin-inline:auto}.label,figcaption,.instrument-readout,#pitches,.credit{font-family:var(--mono);font-size:.76rem}.actions,.lower-controls,.byline,footer,.deck-intro,.instrument-readout{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}.actions{margin:1.6rem 0 0}.actions button{padding:.6rem 1rem;font-weight:650}.actions button span{margin-inline:.2rem}.subhead{font-size:clamp(1.1rem,1.7vw,1.55rem);line-height:1.35}.lede{margin-top:.4rem;color:var(--muted);max-width:42ch}.byline{font-size:.8rem}.credit{color:var(--muted)}.deck{padding-block:2.1rem 1.5rem;outline:0}.deck-intro{justify-content:space-between;align-items:end;margin-bottom:1.45rem}.deck-intro p:not(.label){max-width:36ch;color:var(--muted);font-size:.92rem}.label{color:var(--muted);letter-spacing:.02em}.deck h2{font-size:clamp(1.65rem,3.2vw,3.15rem);font-weight:500;letter-spacing:-.045em;line-height:1.1}.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pad{min-height:90px;text-align:left;display:flex;align-items:baseline;justify-content:space-between}.pad small{font:500 .8rem var(--mono)}.pad strong{font-size:clamp(1.8rem,3.4vw,3.4rem);font-weight:500;line-height:1}.lower-controls{margin-top:.9rem}.tone{display:flex;align-items:center;gap:.6rem;margin-inline-end:auto}.tone select{max-width:100%;border:1px solid var(--rule);background:var(--bg);padding:.5rem;min-height:44px}.instrument-readout{margin-top:1.1rem;font-size:.82rem}.instrument-readout output{font-weight:700}.instrument-readout .label:nth-of-type(2){margin-left:.75rem}footer{border-top:1px solid var(--rule);padding:1.3rem 0;align-items:start;justify-content:space-between;color:var(--muted);font-size:.78rem}footer details{max-width:63ch}footer summary{min-height:44px;cursor:pointer}footer p+p{margin-top:.6rem}@media(max-width:650px){.deck-intro{align-items:start;gap:.55rem}.deck{padding-block:1.35rem}.pad{min-height:72px}.lower-controls{gap:.4rem}.tone{flex-basis:100%}.actions{margin-top:1rem}.actions button{min-height:44px}.byline{gap:.3rem .6rem}.deck-intro p:not(.label){font-size:.85rem}.instrument-readout{gap:.4rem}.instrument-readout .label:nth-of-type(2){margin-left:0}.credit{font-size:.69rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+:root{color-scheme:dark;--bg:#131117;--ink:#f3eae2;--muted:#c4b9b8;--rule:#5b4c53;--focus:#ffd094;--mono:"IBM Plex Mono",Menlo,monospace;--sans:Inter,-apple-system,"Segoe UI",sans-serif}main{width:100%;max-width:none}.room{position:relative;isolation:isolate;min-height:510px;height:min(64vw,680px);border-bottom:1px solid var(--rule);overflow:hidden;background:#18141e}.room canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.room-top,.room-floor{position:absolute;left:5.2%;right:5.2%;display:flex;align-items:center;justify-content:space-between;gap:.8rem}.room-top{top:1.4rem;font:500 .72rem var(--mono);color:#d3c1bc}.room-brand{font-size:1.1rem;letter-spacing:.11em}.room-floor{bottom:1.25rem;border-top:1px solid #685259;padding-top:.75rem;font-size:.8rem}.room-floor .credit{color:#c9bcbc}.room-title{position:absolute;left:5.2%;top:49%;transform:translateY(-50%);max-width:47%}.room-title h1{font:400 clamp(3.4rem,6.9vw,7.25rem)/.86 Georgia,serif;letter-spacing:-.075em;margin-bottom:1.6rem}.room-title h1 i{font-weight:normal}.room-title .lede{font-size:.95rem;max-width:34ch}.actions #start{background:#f3d8b8;border-color:#f3d8b8;color:#281d27}.actions #hear{border-color:#9b8586;color:#fff7ec;background:#27202a}.actions button{border-radius:2rem}.deck{margin-inline:5.2%;padding-block:1.6rem 2rem}.deck h2{font-family:Georgia,serif;font-style:italic}.deck .pads{gap:1px;background:#5d4d54;border-block:1px solid #5d4d54}.pad{color:#f2e8df;background:#211c24;border:none;align-items:center}.pad:hover{background:#392832}.pad.on{color:#271c1d;background:#f2b381}.pad.on small:before{content:'♪ '}.lower-controls select,.lower-controls button{border-radius:2rem}.tone select{padding-inline:1rem}.entered .room{height:clamp(22rem,40vw,34rem);min-height:0}.entered .room-title .lede,.entered .room-title .subhead{display:none}.entered .room-title h1{font-size:clamp(3rem,5vw,6rem)}.entered .actions #start{display:none}
+@media(max-width:700px){.room{min-height:570px;height:92svh;max-height:685px}.room-top{top:1rem}.room-title{top:auto;bottom:4.5rem;transform:none;max-width:90%}.room-title h1{font-size:clamp(3.4rem,13vw,5.5rem);margin-bottom:.55rem}.room-title .lede{max-width:37ch;font-size:.85rem}.room-floor{bottom:.7rem}.room-floor .byline{display:grid;gap:.04rem}.room-floor .byline .credit{font-size:.62rem}.room-floor a{font-size:.72rem}.room .subhead{font-size:1.05rem}.entered .room{min-height:340px}.entered .room-title{bottom:4.2rem}.entered .room-title h1{font-size:2.8rem}.deck .pad{padding:.65rem}}
+
+.pad{transition:background-color .18s,color .18s}
+</style></head><body class="concept-C"><main><section class="room" aria-labelledby="room-title"><div class="room-top"><span class="room-brand"><b>G</b> / <b>M</b> / <b>L</b></span><span id="caption">Ambient visual</span></div><canvas id="visual" aria-hidden="true"></canvas>
+        <div class="room-title"><h1 id="room-title">Gesture<br><i>Music Lab</i></h1><p class="subhead">Play harmony with your hands.</p><p class="lede">An experimental browser instrument exploring gesture, sound and visual expression.</p><div class="actions"><button id="start" type="button">Start playing <span aria-hidden="true">↘</span></button><button id="hear" type="button"><span aria-hidden="true">▷</span> Hear a chord</button></div></div>
+        <div class="room-floor"><p class="byline"><span>Fanqi Zhu</span> <span class="credit">Adapted from Eric Wei’s <i>Gesture Synth</i></span></p><a href="#instrument">Open console ↓</a></div></section><section class="deck" id="instrument" aria-labelledby="deckTitle" tabindex="-1">
+      <div class="deck-intro"><div><p class="label">Keyboard / touch instrument</p><h2 id="deckTitle">Resonance room</h2></div><p>Play a chord and watch its envelope travel through the room.</p></div>
+      <div class="pads" aria-label="Playable chords"><button type="button" data-pad="0" class="pad" aria-label="Play C major"><small>I</small><strong>C</strong></button><button type="button" data-pad="1" class="pad" aria-label="Play G major"><small>V</small><strong>G</strong></button><button type="button" data-pad="2" class="pad" aria-label="Play A minor"><small>vi</small><strong>Am</strong></button><button type="button" data-pad="3" class="pad" aria-label="Play F major"><small>IV</small><strong>F</strong></button></div><div class="lower-controls"><label class="tone">Timbre <select id="tone"><option value="warmSynth">Warm Synth</option><option value="guitar">Nylon Guitar</option><option value="cello">Deep Cello</option><option value="brightSynth">Bright Synth</option><option value="retroSynth">Retro Synth</option></select></label><button class="sequence" id="phrase" type="button">Play I–V–vi–IV</button><button id="stop" type="button">Stop sound</button></div>
+      <div class="instrument-readout"><span class="label">Sounding chord</span><output id="status" aria-live="polite">Silent</output><span class="label">Pitches</span><span id="pitches">—</span></div></section></main><footer><div>Interaction prototype · touch and keyboard · no camera</div><details><summary>About this study</summary><p>This design study reuses the instrument’s five synthesis presets and chord voicings. Launch the full instrument for hand tracking and guided lessons. The new visual design and prototype implementation were developed with AI assistance.</p><p>Gesture Synth © 2026 Eric Wei. Personal, educational and non-commercial use. <a href="https://github.com/alanesnape/gesture-music-lab/blob/main/LICENSE">License</a> · <a href="https://alanesnape.github.io/gesture-music-lab/">Full instrument ↗</a></p></details></footer><script>/* Gesture Synth License
+
+Copyright (c) 2026 Eric Wei
+
+Permission is granted to use, copy, modify, and share this software for personal,
+educational, and non-commercial purposes.
+
+You are welcome to create and share your own versions or adaptations of this project,
+provided that credit is given to the original Gesture Synth project and its creator.
+
+Commercial use, including selling this software or incorporating substantial portions
+of this project into a paid product, requires permission from the author.
+
+Source: https://github.com/alanesnape/gesture-music-lab
+*/
+const TONE_PRESETS = {
+  cello: {
+    transpose: 0.5,
+    attack: 0.3,
+    release: 0.16,
+    sustain: 0.8,
+    filterBase: 760,
+    filterMin: 240,
+    filterMax: 2500,
+    baseQ: 1.2,
+    layers: [
+      { type: "sawtooth", detune: -5, gain: 0.34 },
+      { type: "triangle", detune: 4, gain: 0.72 },
+      { type: "sine", detune: 0, gain: 0.28 }
+    ]
+  },
+  guitar: {
+    transpose: 0.5,
+    attack: 0.008,
+    release: 0.08,
+    sustain: 0.95,
+    decay: 2.8,
+    filterBase: 1800,
+    filterMin: 650,
+    filterMax: 4800,
+    baseQ: 0.8,
+    layers: [
+      { type: "triangle", detune: 0, gain: 0.78 },
+      { type: "sine", detune: 0, gain: 0.38 },
+      { type: "sawtooth", detune: 7, gain: 0.12 }
+    ]
+  },
+  warmSynth: {
+    transpose: 1,
+    attack: 0.04,
+    release: 0.08,
+    sustain: 0.72,
+    filterBase: 1200,
+    filterMin: 250,
+    filterMax: 5000,
+    baseQ: 0.7,
+    layers: [{ type: "triangle", detune: 0, gain: 1 }]
+  },
+  brightSynth: {
+    transpose: 1,
+    attack: 0.025,
+    release: 0.07,
+    sustain: 0.62,
+    filterBase: 2200,
+    filterMin: 450,
+    filterMax: 6500,
+    baseQ: 0.9,
+    layers: [{ type: "sawtooth", detune: 0, gain: 0.75 }]
+  },
+  retroSynth: {
+    transpose: 1,
+    attack: 0.015,
+    release: 0.06,
+    sustain: 0.46,
+    filterBase: 1500,
+    filterMin: 320,
+    filterMax: 4200,
+    baseQ: 0.7,
+    layers: [{ type: "square", detune: 0, gain: 0.55 }]
+  }
+};
+
+const ROOT_OFFSETS = [0, 2, 4, 5, 7, 9, -1];
+const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
+
+function numeral(pose) {
+  const name = NUMERALS[pose.degree - 1];
+  return pose.major ? name : name.toLowerCase();
+}
+
+function chordNotes(pose, tonicHz) {
+  // The archived instrument puts degree VII below the tonic and lowers Gb, G and Ab.
+  const tonic = [369.99, 392, 415.30].includes(tonicHz) ? tonicHz / 2 : tonicHz;
+  const root = tonic * 2 ** (ROOT_OFFSETS[pose.degree - 1] / 12) * (pose.lowOctave ? .5 : 1);
+  const third = pose.major ? 4 : 3;
+  const intervals = {
+    1: [0, 7, 12, third + 12],
+    2: [third, 7, 12, third + 12],
+    3: [0, third, 7, pose.major ? 11 : 10],
+    4: pose.major ? [0, 4, 7, 10] : [0, 3, 6, 9]
+  }[pose.voicing] || [];
+  return intervals.map(interval => root * 2 ** (interval / 12));
+}
+
+// Spell the frequencies the oscillator voices actually receive. This preserves both
+// octave doubling and the written octave for enharmonic notes such as C-flat.
+function describePitches(frequencies, root) {
+  const letters = "CDEFGAB";
+  const naturals = [0, 2, 4, 5, 7, 9, 11];
+  const rootLetter = letters.indexOf(root[0]);
+  const rootClass = naturals[rootLetter] + (root.endsWith("b") ? -1 : root.endsWith("#") ? 1 : 0);
+  const chordTones = new Map();
+  const notes = frequencies.map(frequency => {
+    const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+    const semitones = (midi - rootClass + 12) % 12;
+    const degree = semitones === 0 ? 0 : semitones <= 4 ? 2 : semitones <= 7 ? 4 : 6;
+    const letter = (rootLetter + degree) % 7;
+    const accidental = (midi - naturals[letter] + 6) % 12 - 6;
+    const spelling = letters[letter] + (accidental < 0 ? "♭" : "♯").repeat(Math.abs(accidental));
+    chordTones.set(degree, spelling);
+    return spelling + (Math.floor((midi - accidental) / 12) - 1);
+  });
+  return { notes, classes: [...chordTones.keys()].sort((a,b) => a-b).map(degree => chordTones.get(degree)) };
+}
+
+const PROGRESSION = [
+  { degree: 1, major: true }, { degree: 5, major: true },
+  { degree: 6, major: false }, { degree: 4, major: true }
+];
+
+// Leave ordinary playing levels linear. Bend the highest peaks smoothly to 0.94
+// before output, including the brief overlap of chord and timbre release tails.
+const LIMITER_RANGE = 4;
+function peakCurve() {
+  return Float32Array.from({ length: 8193 }, (_, index) => {
+    const input = (index / 4096 - 1) * LIMITER_RANGE;
+    const level = Math.abs(input);
+    if (level <= 0.65) return input;
+    return Math.sign(input) * (0.65 + 0.29 * Math.tanh((level - 0.65) / 0.29));
+  });
+}
+
+class SynthEngine {
+  constructor() {
+    this.preset = "cello";
+    this.ctx = null;
+    this.filter = null;
+    this.waveShaper = null;
+    this.masterGain = null;
+    this.voices = [];
+    this.currentKey = null;
+  }
+
+  ensureContext() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    this.waveShaper = this.ctx.createWaveShaper();
+    this.waveShaper.curve = peakCurve();
+    this.waveShaper.oversample = "4x";
+
+    this.filter = this.ctx.createBiquadFilter();
+    this.filter.type = "lowpass";
+    this.filter.frequency.value = 1200;
+    this.filter.Q.value = 0.7;
+
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0;
+
+    // Voice envelopes -> filter -> wrist gain -> soft peak limiter -> speakers.
+    this.filter.connect(this.masterGain);
+    this.masterGain.connect(this.waveShaper);
+    this.waveShaper.connect(this.ctx.destination);
+    this.applyPresetFilter();
+  }
+
+  getPreset() {
+    return TONE_PRESETS[this.preset] || TONE_PRESETS.warmSynth;
+  }
+
+  applyPresetFilter() {
+    if (!this.filter || !this.ctx) return;
+    const preset = this.getPreset();
+    this.filter.frequency.setTargetAtTime(preset.filterBase, this.ctx.currentTime, 0.04);
+    this.filter.Q.setTargetAtTime(preset.baseQ, this.ctx.currentTime, 0.04);
+  }
+
+  setVolume(volume01) {
+    if (!this.ctx) return;
+    const clamped = Math.max(0, Math.min(1, volume01));
+    this.masterGain.gain.linearRampToValueAtTime(clamped / LIMITER_RANGE, this.ctx.currentTime + 0.05);
+  }
+
+  updateFilterSweep(tiltFactor) {
+    if (!this.filter || !this.ctx) return;
+
+    const preset = this.getPreset();
+    let targetFrequency = preset.filterBase;
+    let targetQ = preset.baseQ;
+
+    if (tiltFactor < 0) {
+      const intensity = Math.abs(tiltFactor);
+      targetFrequency = preset.filterBase - ((preset.filterBase - preset.filterMin) * intensity);
+      targetQ = preset.baseQ + (intensity * 1.5);
+    }
+    else if (tiltFactor > 0) {
+      targetFrequency = preset.filterBase + ((preset.filterMax - preset.filterBase) * tiltFactor);
+      targetQ = preset.baseQ + (tiltFactor * 3.2);
+    }
+
+    // Smooth out audio node updates frame-by-frame to eliminate audio clicking
+    const now = this.ctx.currentTime;
+    this.filter.frequency.setTargetAtTime(targetFrequency, now, 0.04);
+    this.filter.Q.setTargetAtTime(targetQ, now, 0.04);
+  }
+
+  playNotes(freqs) {
+    if (!this.ctx || freqs.length === 0) return;
+
+
+    const preset = this.getPreset();
+    const key = `${this.preset}:${freqs.map((f) => f.toFixed(1)).join(",")}`;
+    if (key === this.currentKey) return;
+
+    this.releaseVoices();
+
+    const now = this.ctx.currentTime;
+    const noteLevel = preset.sustain / Math.sqrt(freqs.length);
+
+    this.voices = freqs.map((sourceFrequency) => {
+      const voiceGain = this.ctx.createGain();
+      voiceGain.gain.setValueAtTime(0.0001, now);
+      voiceGain.gain.exponentialRampToValueAtTime(
+        Math.max(0.0001, noteLevel),
+        now + preset.attack
+      );
+
+      if (preset.decay) {
+        voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + preset.decay);
+      }
+
+      voiceGain.connect(this.filter);
+
+      const oscillators = preset.layers.map((layer) => {
+        const osc = this.ctx.createOscillator();
+        const layerGain = this.ctx.createGain();
+        osc.type = layer.type;
+        osc.frequency.value = sourceFrequency * preset.transpose;
+        osc.detune.value = layer.detune;
+        layerGain.gain.value = layer.gain;
+        osc.connect(layerGain);
+        layerGain.connect(voiceGain);
+        osc.start(now);
+        return { osc, layerGain };
+      });
+
+      return { gain: voiceGain, oscillators, release: preset.release };
+    });
+    this.currentKey = key;
+  }
+
+  releaseVoices() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    this.voices.forEach((voice) => {
+      try {
+        const envelope = voice.gain.gain;
+        if (typeof envelope.cancelAndHoldAtTime === "function") {
+          envelope.cancelAndHoldAtTime(now);
+        } else {
+          const level = envelope.value;
+          envelope.cancelScheduledValues(now);
+          envelope.setValueAtTime(level, now);
+        }
+        envelope.setTargetAtTime(0.0001, now, voice.release || 0.06);
+        let active = voice.oscillators.length;
+        voice.oscillators.forEach(({ osc, layerGain }) => {
+          osc.stop(now + 0.6);
+          osc.onended = () => {
+            osc.disconnect();
+            layerGain.disconnect();
+            if (--active === 0) voice.gain.disconnect();
+          };
+        });
+      } catch {}
+    });
+
+    this.voices = [];
+  }
+
+  setTone(name) {
+    this.preset = name;
+    this.releaseVoices();
+    this.currentKey = null;
+    this.applyPresetFilter();
+  }
+
+  stop() {
+    this.setVolume(0);
+    this.releaseVoices();
+    this.currentKey = null;
+  }
+}
+const engine = new SynthEngine();
+const keyHz = 261.63;
+const chordNames = ["C major", "G major", "A minor", "F major"];
+const spellings = ["C", "G", "A", "F"];
+const pads = [...document.querySelectorAll("[data-pad]")];
+const status = document.getElementById("status");
+const pitches = document.getElementById("pitches");
+const deck = document.getElementById("instrument");
+const tone = document.getElementById("tone");
+const stopButton = document.getElementById("stop");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+let sequenceTimers = [], releaseTimer = 0, session = 0, activePad = -1;
+let analyzer, samples;
+engine.setTone(tone.value);
+function level(){
+  if (!analyzer || engine.ctx.state !== "running") return 0;
+  analyzer.getFloatTimeDomainData(samples);
+  let energy = 0;
+  for (const value of samples) energy += value*value;
+  return Math.min(1, Math.sqrt(energy / samples.length) * 6);
+}
+function clearSound(){
+  ++session;
+  clearTimeout(releaseTimer);
+  sequenceTimers.forEach(clearTimeout);
+  sequenceTimers = [];
+  engine.stop();
+  activePad = -1;
+  pads.forEach(p => p.classList.remove("on"));
+  status.textContent = "Silent"; pitches.textContent = "—";
+  document.body.classList.remove("sounding");
+  document.dispatchEvent(new Event("study-sound"));
+}
+async function ready(request){
+  try {
+    engine.ensureContext();
+    await engine.ctx.resume();
+    if (!analyzer) {
+      analyzer=engine.ctx.createAnalyser();
+      analyzer.fftSize=1024;
+      engine.waveShaper.connect(analyzer);
+      samples=new Float32Array(analyzer.fftSize);
+    }
+    return request === session && !document.hidden && engine.ctx.state === "running";
+  } catch {
+    status.textContent = "Audio unavailable in this browser.";
+    return false;
+  }
+}
+function voice(i,duration){
+  engine.stop();
+  const freqs=chordNotes({...PROGRESSION[i],voicing:1,lowOctave:false},keyHz);
+  engine.playNotes(freqs);engine.setVolume(.23);
+  activePad=i;status.textContent=chordNames[i];
+  pitches.textContent=describePitches(freqs.map(f=>f*engine.getPreset().transpose),spellings[i]).notes.join(" · ");
+  document.body.classList.add("sounding");
+  pads.forEach((p,n)=>p.classList.toggle("on",i===n));
+  document.dispatchEvent(new Event("study-sound"));
+  clearTimeout(releaseTimer);if(duration)releaseTimer=setTimeout(clearSound,duration);
+}
+async function playPad(i){
+  clearSound();const request=session;
+  if(await ready(request)) voice(i,1500);
+}
+async function phrase(){
+  clearSound();const request=session;if(!await ready(request))return;
+  voice(0,0);
+  for(let i=1;i<4;i++)sequenceTimers.push(setTimeout(()=>{if(request===session)voice(i,i===3?1200:0)},900*i));
+}
+pads.forEach((p,i)=>{p.addEventListener("click",()=>playPad(i));p.setAttribute("aria-keyshortcuts",String(i+1));p.title="Play "+chordNames[i]+" ("+(i+1)+")";});
+document.getElementById("hear").onclick=()=>playPad(0);
+document.getElementById("phrase").onclick=phrase;
+stopButton.onclick=clearSound;
+tone.onchange=()=>{clearSound();engine.setTone(tone.value);};
+document.getElementById("start").onclick=()=>{
+  document.body.classList.add("entered");
+  deck.focus({preventScroll:true});
+  deck.scrollIntoView({block:"nearest",behavior:"instant"});
+  document.dispatchEvent(new Event("study-resize"));
+};
+document.addEventListener("keydown",event=>{
+  if(event.ctrlKey||event.metaKey||event.altKey||event.repeat||event.target.matches("select,input,textarea"))return;
+  const i=["1","2","3","4"].indexOf(event.key);
+  if(i>=0){event.preventDefault();playPad(i);}
+  if(event.key==="Escape")clearSound();
+});
+window.addEventListener("pagehide",clearSound);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearSound()});
+function canvasLoop(canvas,paint,fps) {
+  let visible=false,frame=0,last=0,clock=0;
+  const ctx=canvas.getContext("2d");
+  function draw(){
+    const box=canvas.getBoundingClientRect(),ratio=Math.min(1.5,devicePixelRatio||1);
+    const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
+    if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}
+    if(w<1||h<1)return;
+    ctx.setTransform(ratio,0,0,ratio,0,0);paint(ctx,box.width,box.height,clock);
+  }
+  function loop(t){
+    if(t-last>=1000/fps){clock+=last?Math.min(.08,(t-last)/1000):0;last=t;draw();}
+    frame=requestAnimationFrame(loop);
+  }
+  function sync(){
+    cancelAnimationFrame(frame);last=0;
+    if(!visible||document.hidden)return;
+    draw();if(!reduce.matches)frame=requestAnimationFrame(loop);
+  }
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas);
+  new ResizeObserver(sync).observe(canvas);
+  document.addEventListener("visibilitychange",sync);
+  document.addEventListener("study-resize",sync);
+  document.addEventListener("study-sound",()=>{if(visible)draw()});
+  reduce.addEventListener("change",sync);
+  return ()=>{if(visible)draw()};
+}
+const roomSurface=document.getElementById('visual');
+let tail=0;
+function room(ctx,w,h,time){
+ const phone=w<700,cx=phone?w*.56:w*.71,cy=phone?h*.29:h*.49;
+ const extent=Math.min(w*(phone?.47:.285),h*(phone?.365:.57));
+ ctx.fillStyle='#17131b';ctx.fillRect(0,0,w,h);
+ const levelNow=level();tail=reduce.matches?levelNow:Math.max(levelNow,tail*.92);
+ const scale=1+tail*.07, phase=reduce.matches?0:time*.07;
+ const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,extent*1.52);
+ glow.addColorStop(0,'rgba(98,51,62,.44)');glow.addColorStop(.58,'rgba(116,64,67,.23)');glow.addColorStop(1,'rgba(23,19,27,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ const lines=phone?57:87,points=phone?126:179;
+ for(let j=0;j<lines;j++){
+   const r=j/(lines-1),depth=Math.sin(r*Math.PI),radius=extent*(.42+.57*r)*scale;
+   ctx.beginPath();
+   for(let i=0;i<=points;i++){
+     const t=i/points*Math.PI*2, lean=(t+phase)*2.1;
+     const ripple=1+.055*Math.sin(3*t+3*r+phase)+.048*Math.sin(5*t-1.7*r) +tail*.04*Math.sin(9*t+4*r);
+     const x=radius*Math.cos(t)*ripple;
+     const y=radius*(.43+.21*r)*Math.sin(t)*ripple - depth*extent*(.22+.19*Math.sin(t*2-r+phase));
+     const px=cx + x*.96 - y*.30;
+     const py=cy + x*.26 + y*.97 + Math.cos(r*5.8)*extent*.075;
+     if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+   }
+   ctx.closePath();const bright=(1-r)**2+.20*Math.cos(r*16+phase)**2;
+   ctx.strokeStyle='rgba('+Math.round(197+43*bright)+','+Math.round(101+80*bright)+','+Math.round(91+46*bright)+','+Math.min(.98,.27+bright*.62+tail*.2)+')';
+   ctx.lineWidth=j%11===0?1.65:.85;ctx.stroke();
+ }
+ // Tiny grains on the outer partials give the resonator a sense of scale.
+ for(let i=0;i<155;i++){
+   const a=i*2.3999632 + .1*phase;
+   const spread=Math.sqrt(((i*31)%157)/157);
+   const x=cx+Math.cos(a)*extent*1.44*spread,y=cy+Math.sin(a)*extent*.94*spread;
+   const opacity=.10+(i%9)/45;
+   ctx.fillStyle='rgba(233,190,160,'+opacity+')';ctx.fillRect(x,y,i%8===0?1.4:.8,1);
+ }
+}
+canvasLoop(roomSurface,room,20);
+document.addEventListener('study-sound',()=>document.getElementById('caption').textContent=activePad<0?'Ambient visual':'Output envelope · '+chordNames[activePad]);
+</script></body></html>
