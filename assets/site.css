@@ -312,7 +312,7 @@ html.performance-overlay { overflow: hidden; }
 .advanced .expression { margin-top: .5rem; }
 .device-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .device-actions .action { flex: 1; font-size: .85rem; padding: .5rem; }
-.station:has(#stage[data-camera="off"][data-audio="off"]) .device-actions { display: none; }
+.station:has(#stage[data-camera="off"][data-audio="off"]):not(:has(#advancedControls[open])) .device-actions { display: none; }
 .station:has(#advancedControls[open]) .device-actions { display: flex; }
 .station:has(#advancedControls[open]) .device-actions #audioToggle { display: inline-flex; }
 .technical-notes, .contribution-lines { display: grid; gap: 1.5rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
