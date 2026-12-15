@@ -1,0 +1,17 @@
+# 模板视觉素材
+
+两张产品素材使用内置 ImageGen 生成，转换为本地 WebP。没有使用外部图片服务、真人创作者头像或唱片原版封面。图片只用于视觉展示。声音来自原始 Web Audio 引擎。
+
+## 主图
+
+[assets/lab/art/remember-me.webp](../assets/lab/art/remember-me.webp) 为主图，方形详情封面从同一文件取景。
+
+An original cinematic panoramic photograph for a premium acoustic music album, wide 3:1 landscape frame. An exquisite honey amber classical acoustic guitar with a round sound hole and beautiful dark wooden grain rests on its side diagonally in a vast meadow of small golden wildflowers at blue hour. Guitar occupies the RIGHT half with the resonating body near x=69%, y=57%, the fretboard rises out of frame towards the upper right. Rich warm rim lighting at sunset grazing the wood, visible fine strings, tactile detail. Beyond, receding layers of mountains in muted violet and steel blue against a narrow peach light on the horizon, dreamy orange and gold bokeh at the lens edges, slight breeze, poetic nostalgic mood, 35mm subtle film grain. The LEFT 40 percent is uncluttered shadowy inky navy meadow and distant blue mountain haze, low contrast, clean naturally dark negative space to overlay text later. Edge-to-edge editorial art, photorealistic, sophisticated depth, strong focus on the guitar. No person, no typography, lettering, logos, frames, graphics or UI. Entire image should feel like one natural cohesive photographic landscape.
+
+## 原创伴奏封面图集
+
+[assets/lab/art/collection.webp](../assets/lab/art/collection.webp) 按行从左到右对应 Blue Hour、Sunroom、Night Drive、After Rain、Sunday Coffee、Paper Moons、Tidal Glass、Electric Bloom。CSS 用背景定位呈现封面。
+
+Produce ONE polished cohesive 2:1 wide contact sheet image for an instrumental music collection. Full bleed grid of exactly FOUR columns and TWO rows of equal square album artworks, perfectly flush, no gaps or white space, no text, no numbers, no logos, no people, no borders or margins at all. Each square is a distinct art-directed piece of modern album photography or analog graphic design, rich pigment and fine film grain, minimal compositions with one unforgettable focal subject. Each square fully covers its own quadrant, does NOT cross over into any other tile. Straight seams at x=25,50,75 percent and y=50 percent.
+TOP ROW, left to right: 1. Deep cobalt blue twilight over a misty lake with tiny glowing crescent moon in pale blue sky, calm cinematic mountain reflections. 2. Rich apricot sunny bedroom wall with long palm leaf shadows, a window with white translucent billowing curtain and a record player in warm hazy sun, analog photography. 3. Red tail-light streaks from a moving car driving away down a nocturnal neon violet city avenue with luminous pink lights, cinematic motion blur. 4. Moody emerald green pine forest on a mountain slope with pale silvery wisps of cloud twisting between the trees, tactile photographic detail.
+BOTTOM ROW left to right: 1. A single white porcelain cup with black coffee and saucer in strong diagonal sunlight on a dark walnut table, brown and cream, graphic overhead photograph. 2. Stylized tactile analog paper-cut art of a large offwhite full moon behind a pair of flying navy paper birds and coral peach layered hills against pink sky. 3. Glossy aquamarine sunlit ocean wave curling over, underwater light ripples, seafoam and turquoise, macro photograph. 4. Bold macro photograph of one vibrant scarlet poppy in bloom in strong sunlight, black center and elegant stem against powder blue, botanical minimalist album cover. Cohesive print quality. Exactly eight distinct square tiles.

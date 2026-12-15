@@ -14,3 +14,12 @@ The [production site](https://alanesnape.github.io/gesture-music-lab/) remains s
 
 - [完整产品需求](docs/PRODUCT.md) · [技术要求](docs/TECHNICAL-REQUIREMENTS.md) · [执行约束](docs/DELIVERY.md)
 - [架构及设计系统](docs/ARCHITECTURE.md) · [数据库、权限、验证](docs/DATABASE.md) · [开发路线与验收](docs/ROADMAP.md)
+- [音乐引擎与模板质量校验](docs/MUSIC.md) · [美术来源及生成记录](docs/ARTWORK.md) · [Phase 0–1 验证与待办](docs/VERIFICATION.md)
+
+## Try the development build
+
+Start in **Explore**. Preview a template or choose **Use Template** to change pitch, sound and accompaniment register. Select a chord to hear it and see the hands. **Start Playing** opens self-paced practice. **Save Version** keeps the arrangement in this browser. **Create** also accepts a chord chart and opens Free Play. The first collection contains eight original studies and the supplied simplified Remember Me accompaniment, pending rights review. Its preview pulse is not a song timeline.
+
+Guest data is local. Accounts, cloud storage, public posting, AI generation, live chat, ghost overlays and recording are future milestones. Messages currently supports writing a local draft and copying or sharing it through the device. No external account or API key is needed for these two phases.
+
+To run the offline music tests with Node 24 use `node --test tests/music-engine.mjs tests/factory-cli.mjs tests/stage.mjs`. For browser and database tests see [verification](docs/VERIFICATION.md). Review licensing before any public rollout. The old portfolio assets remain in the source history and are not loaded by the new entry point.
