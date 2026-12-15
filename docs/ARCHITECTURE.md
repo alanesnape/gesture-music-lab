@@ -12,7 +12,7 @@
 
 1. 官方目录和用户和弦都通过相同的编译器。每条记录包含素材标识、版本、乐句、拍数、来源、音色、难度与时标类型。移调与伴奏八度分开，映射调不等于歌唱音域。没有可信旋律或原始时标时不给出精准推荐。
 2. 试听与演奏用独立的 SynthEngine 实例，复用相同的音高、包络和音色。切换页面停止试听，退出舞台释放设备。只有用户主动开启设备才请求授权。现场只接受真实的稳定姿势与已发出频率，试听和自动进行不计为完成用户手势。
-3. Phase 2 将视频和星空场景先合成到独立 canvas，再在交互层绘制提示。录制只接场景流与用户演奏总线，另将已授权麦克风经独立增益节点接入 MediaStreamDestination，禁止录入模板试听。用 [MediaRecorder 能力检测](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static) 后实际试录，处理最后一块、空片、音画偏移及中断，预览并重新解码导出文件。草稿媒体用 IndexedDB，压力和失败需提示。用户点击确认前不得上传或公开。
+3. [Phase 2 录制模块](PHASE-2.md)将摄像画面或星空场景绘制到独立 canvas。舞台交互层单独绘制虚影。录制只接场景流与用户演奏总线，另将已授权麦克风经独立增益节点接入 MediaStreamDestination，禁止录入模板试听。用 [MediaRecorder 能力检测](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static) 后实际试录，处理最后一块、空片、音画偏移及中断，预览并重新解码导出文件。草稿媒体用 IndexedDB，压力和失败需提示。用户点击确认前不得上传或公开。
 
 ## 后端候选与启用条件
 

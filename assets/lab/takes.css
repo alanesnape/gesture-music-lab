@@ -1,0 +1,49 @@
+/* Post-take playback and local media library. All selectors stay inside those surfaces. */
+.tk-list .row{padding:14px 0}
+.tk-list .row:focus-visible{border-radius:10px}
+.tk-list .row:hover b{color:var(--accent-text)}
+.tk-mark{width:54px;height:54px;display:grid;place-items:center;background:var(--tint);color:var(--accent-text);border-radius:14px;flex:none}
+.tk-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.tk-date{white-space:nowrap}
+.tk-heading,.tk-edit-header,.tk-foot{display:flex;align-items:center;gap:12px}
+.tk-heading h1{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.tk-heading .round{color:var(--accent-text);background:var(--surface)}
+.tk-review .back{margin-bottom:8px}
+.tk-detail,.tk-state,.tk-edit-header span{color:var(--label-2)}
+.tk-detail{margin:10px 0 24px;font-variant-numeric:tabular-nums}
+.tk-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,28%);gap:clamp(20px,3vw,42px);align-items:start}
+.tk-preview{display:grid;justify-items:center;align-content:center;gap:16px;color:white;background:#101115;border-radius:21px;overflow:hidden}
+.tk-preview video{display:block;width:100%;max-height:65vh;object-fit:contain}
+.tk-preview:has(audio){padding:clamp(18px,3vw,40px);background:linear-gradient(150deg,#101b34,#183d72 66%,#2e639c);min-height:300px}
+.tk-preview audio{width:100%;min-width:0;color-scheme:light}
+.tk-wave{display:block;width:100%;height:auto}
+.tk-audio-icon{padding:18px}
+.tk-state{font-weight:550}
+.tk-commands{display:grid;gap:10px;margin-top:18px}
+.tk-commands .btn{padding-inline:12px}
+.tk-foot,.tk-edit-header{justify-content:space-between;flex-wrap:wrap}
+.tk-foot{border-top:1px solid var(--line);margin-top:20px;padding-top:10px}
+.tk-warning{font-size:.95rem;border-radius:12px;background:var(--surface);margin:14px 0 10px;padding:14px}
+.tk-review dialog p,.tk-review dialog label{display:block;margin-top:14px}
+.tk-review dialog input{display:block;width:100%;margin-top:6px}
+#take-edit{background:var(--bg-grouped);border-radius:20px;margin-top:24px;padding:clamp(16px,2vw,28px);scroll-margin-bottom:96px}
+.tk-edit-header h2{font-size:1.3rem}
+.tk-ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:21px 0 14px}
+.tk-ranges label{display:grid;grid-template-columns:1fr auto;align-items:center;font-weight:550}
+.tk-ranges output{color:var(--label-2);font-weight:500;font-variant-numeric:tabular-nums}
+.tk-ranges input{grid-column:1/-1;width:100%;min-height:44px;margin:0;padding:0;accent-color:var(--accent)}
+#take-edit .btn:not(.primary){background:var(--bg)}
+@media(max-width:720px){
+  .tk-layout,.tk-ranges{grid-template-columns:minmax(0,1fr)}
+  .tk-layout{gap:17px}
+  .tk-preview video{max-height:55vh}
+  .tk-preview:has(audio){min-height:210px}
+  .tk-commands{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px}
+  .tk-commands .primary{grid-column:1/-1}
+  .tk-ranges{gap:3px}
+  .tk-heading h1{line-height:1.15}
+  .tk-list .tk-date{display:none}
+  .tk-list .row{gap:10px}
+  .tk-mark{width:44px;height:44px}
+  .tk-detail{font-size:.9rem}
+}

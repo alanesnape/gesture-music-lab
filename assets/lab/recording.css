@@ -1,0 +1,49 @@
+/* The control surface is a sibling of the live stage, outside the media canvas. */
+#capture-slot{border-bottom:1px solid var(--gs-rule);padding:2px 0 14px;margin-bottom:14px}
+#capture-slot:empty{display:none}
+.rec-bar,.rec-options,.rec-input{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rec-input{margin-left:auto;gap:6px}
+#rec-toggle{background:var(--gs-button);padding:0 19px 0 14px;gap:10px;min-height:46px}
+#rec-toggle i{display:block;position:relative;width:22px;height:22px;border:2px solid #d32b36;border-radius:50%}
+#rec-toggle i::before{content:"";position:absolute;background:#db2535;border-radius:50%;inset:2px}
+#rec-toggle b{font-weight:615}
+#rec-toggle time{font:inherit;font-weight:580;font-variant-numeric:tabular-nums;letter-spacing:0}
+#capture-slot[data-state="recording"] #rec-toggle{background:#bd1f33;color:#fff}
+#capture-slot[data-state="recording"] #rec-toggle i{border-color:white}
+#capture-slot[data-state="recording"] #rec-toggle i::before{inset:4px;border-radius:1.5px;background:#fff}
+#capture-slot[data-state="starting"] #rec-toggle i::before{border-radius:2px;inset:4px}
+#capture-slot :is(#rec-mic,#rec-mix){border-radius:99px;padding-inline:12px}
+#rec-mic[aria-pressed="true"],#rec-mix[aria-expanded="true"]{background:var(--gs-pad);color:var(--gs-pad-ink)}
+#rec-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;background:var(--gs-button);padding:10px 16px 14px;margin-top:10px;border-radius:15px}
+.mix-line{display:grid;grid-template-columns:max-content minmax(45px,1fr) 3em;gap:1px 10px;align-items:center;font-size:.93rem;font-weight:540}
+.mix-line input{margin:0;padding:0;width:100%;min-height:44px;background:none;accent-color:var(--gs-accent)}
+.mix-line output{text-align:right;color:var(--gs-muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.mix-line meter{height:7px;width:100%;grid-column:1/-1}
+.mix-line meter::-webkit-meter-bar{border:none;background:var(--gs-rule)}
+.mix-line meter::-webkit-meter-optimum-value{background:#17884d}
+#capture-slot .rec-info{font-size:.865rem;color:var(--gs-muted);margin:8px 0 0;line-height:1.43}
+#capture-slot .rec-error{color:#a52529;font-weight:530}
+#instrument[data-recording="true"] #sessionToggle{display:none}
+.gml-stage #capture-slot :disabled{opacity:.65}
+@media (prefers-color-scheme:dark){
+  #rec-toggle i{border-color:#ff6773}
+  #rec-toggle i::before{background:#ff6773}
+  #capture-slot .rec-error{color:#ff9eaa}
+}
+@container instrument (max-width:660px){
+  .rec-bar{gap:6px;justify-content:space-between}
+  .rec-options{order:3;flex:1 0 100%;gap:8px}
+  .rec-options .gs-select,.rec-options select{flex:1;min-width:0}
+  .rec-input{gap:0}
+  #capture-slot :is(#rec-mic,#rec-mix){padding-inline:8px;gap:4px;font-size:.88rem}
+  #rec-toggle{padding-inline:11px;font-size:.91rem}
+  #rec-levels{grid-template-columns:minmax(0,1fr);gap:6px}
+  #capture-slot .rec-info{font-size:.825rem}
+}
+@container instrument (max-width:365px){
+  #capture-slot #rec-mix{padding-inline:6px}
+  #capture-slot #rec-mix svg{display:none}
+  #capture-slot[data-state="recording"] #rec-mic svg{display:none}
+  #capture-slot[data-state="recording"] #rec-toggle{gap:5px}
+  .rec-options select{font-size:.94rem}
+}

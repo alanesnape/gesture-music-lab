@@ -112,9 +112,7 @@
 .gml-stage .gs-hand, .gml-stage .gs-target {
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
 }
-.gml-stage .gs-hand img { width: clamp(76px, 12cqi, 114px); height: auto; margin-bottom: 4px }
-.gml-stage #gsLeft.gs-minor { transform: rotate(-19deg) }
-.gml-stage #gsRight, .gml-stage .gs-tip img { transform: scaleX(-1) }
+.gml-stage .gs-tip img { transform: scaleX(-1) }
 .gml-stage .gs-hand b { font-size: 1rem; font-weight: 600 }
 .gml-stage .gs-hand span, .gml-stage .gs-target span { font-size: .9375rem; color: #e2e7f3; text-wrap: balance }
 .gml-stage .gs-target strong { font-size: clamp(2.75rem, 9cqi, 6.5rem); line-height: 1.15; letter-spacing: -.055em; font-weight: 580 }
@@ -122,6 +120,7 @@
 .gml-stage .gs-transport, .gml-stage .gs-live { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center }
 .gml-stage .gs-privacy { color: #e1e9f9; font-size: .8125rem }
 .gml-stage #sessionToggle { background: var(--gs-accent); color: #fff; font-size: 1rem; padding: 0 24px; min-height: 48px }
+.gml-stage[data-recording="true"] .gs-privacy,
 .gml-stage #stage:is([data-camera="live"],[data-camera="requesting"]) :is(.gs-cue,.gs-privacy),
 .gml-stage #stage:not([data-camera="live"],[data-camera="requesting"]) .gs-live { display: none }
 .gml-stage .gs-live { flex: 1; justify-content: space-between; pointer-events: none }
@@ -252,9 +251,70 @@ html.performance-overlay { overflow: hidden }
 @container instrument (max-width: 355px) {
   .gml-stage .gs-devices svg, .gml-stage .gs-tip img { display: none }
   .gml-stage .gs-segment button { font-size: .8125rem }
-  .gml-stage .gs-hand img { width: 66px }
   .gml-stage .gs-cue { gap: 4px }
   .gml-stage .gs-tools { gap: 6px }
   .gml-stage #gsMap { margin-left: 0; font-size: .8125rem }
   .gml-stage #gsTitle { font-size: .9375rem }
+}
+
+/* Separate interaction overlay. Only the scene is available to the recorder. */
+.gml-stage #ghost-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+.gml-stage :is(.gs-tools,.gs-cue,.gs-live,.gs-transport,#startupStatus) { position:relative; z-index:1 }
+.gml-stage .ghost-anchor { width: min(100%,180px); height:clamp(100px,16cqi,176px); margin-bottom:9px }
+.gml-stage .gs-hand span { text-wrap:balance }
+.gml-stage .gs-tools { gap: 8px }
+.gml-stage #gsMode { margin-left:auto; background:#172130db; backdrop-filter: blur(14px) }
+.gml-stage #gsMode button { min-width: 68px }
+.gml-stage #gsMode button[aria-pressed=true] { background:#d8eaff; color:#063969 }
+.gml-stage .gs-cue:not(:has(.gs-hand:not([hidden]))) { display:flex; justify-content:center; min-height:150px }
+.gml-stage #stage[data-camera=live] .gs-cue,
+.gml-stage #stage[data-camera=requesting] .gs-cue { display:none }
+.gml-stage #stage[data-performance-mode=free] .gs-target strong { font-size:clamp(2.3rem, 6.2cqi, 4.5rem) }
+.gml-stage #stage[data-performance-mode=free] #stagePrompt:not([hidden]) { margin:auto }
+.gml-stage #gsUpcoming, .gml-stage #gsLiveUpcoming { width:min(100%,100px); height:auto; aspect-ratio:110/52; margin-top:3px }
+.gml-stage .gs-actions { display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap }
+.gml-stage #gsClock { background:white; color:#181b22; min-height:48px; padding-inline:20px }
+.gml-stage #gsTime {
+  position:absolute; inset:auto 0 0; width:100%; border:0; height:5px; appearance:none; pointer-events:none;
+  accent-color:#b5deff; background:#ffffff20;
+}
+.gml-stage #gsTime::-webkit-progress-bar { background:transparent }
+.gml-stage #gsTime::-webkit-progress-value { background:#b5deff }
+.gml-stage #gsTime::-moz-progress-bar { background:#b5deff }
+.gml-stage #stage[data-camera=live] .gs-live { min-height:clamp(200px,24cqi,380px) }
+.gml-stage #gsLiveTarget { display:flex; align-items:center; justify-content:center; gap:12px; max-width:100%; font-size:1.125rem }
+.gml-stage #gsLiveUpcoming { width:68px; margin:0; flex:none }
+.gml-stage #gsLiveTips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:auto }
+.gml-stage #gsLiveTips div { background:#101318eb; border-radius:12px; padding:7px 13px; font-size:.94rem }
+.gml-stage #gsLiveTips [data-ready="true"] { color:#96ffda }
+.gml-stage #gsLiveTips [data-ready="true"]::before { content:"✓ " }
+.gml-stage #gsLiveTips:not([hidden]) + #stagePrompt { margin-top:0 }
+@container instrument (max-width:610px) {
+  .gml-stage .gs-tools { flex-wrap:wrap }
+  .gml-stage #gsMode { order:3; margin:0 auto; flex:1 0 100%; justify-content:space-between; background:#161d2fd6 }
+  .gml-stage #gsMode button { flex:1; min-width:0; padding-inline:6px; font-size:.85rem }
+  .gml-stage .gs-cue { align-items:start }
+  .gml-stage .gs-target { align-self:center }
+  .gml-stage #stage .gs-hand:not([hidden]) span { font-size:.8125rem; overflow-wrap:anywhere }
+  .gml-stage .ghost-anchor { height:clamp(78px,25cqi,142px); margin-bottom:6px }
+  .gml-stage #gsLiveTarget { gap:7px; font-size:.98rem }
+  .gml-stage #gsLiveTips { gap:4px }
+  .gml-stage #gsLiveTips div { font-size:.8125rem; padding:6px 8px }
+  .gml-stage #stage .gs-actions:has(#gsClock:not([hidden])) button { min-height:44px; padding-inline:12px; font-size:.875rem }
+  .gml-stage #stage .gs-actions:has(#gsClock:not([hidden])) #sessionToggle svg { display:none }
+  .gml-stage #gsTime { left:20px; width:calc(100% - 40px) }
+}
+
+.gml-stage #stage[data-camera=live]:not([data-performance-mode=free]) { min-height:clamp(480px,48cqi,625px) }
+@container instrument (max-width:610px) {
+  .gml-stage #stage[data-camera=live]:not([data-performance-mode=free]) { min-height:clamp(508px,115cqi,620px) }
+  .gml-stage #gsLiveTips { display:grid; grid-template-columns:1fr 1fr; align-items:center }
+  .gml-stage #gsLiveTips div { text-wrap:balance }
 }

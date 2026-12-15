@@ -292,6 +292,22 @@ function resetMusic() {
   write(ui.distortionDisplay, "Filter: 0%");
   setHandLevel(0);
 }
+// A capture can only tap the current stage's post-limiter signal. Library
+// previews own a separate audio context and are never routed into this node.
+export async function recordingSource(signal) {
+  signal.throwIfAborted();
+  stopPreview();
+  const current = synth;
+  if (current.ctx?.state !== "running" || fadingOut) {
+    if (!await changeAudio(true)) throw new Error("Enable instrument audio and try again.");
+  }
+  signal.throwIfAborted();
+  if (current !== synth || !current.waveShaper || current.ctx.state !== "running") {
+    throw new Error("The instrument is no longer active.");
+  }
+  return current.waveShaper;
+}
+
 function stopCamera() {
   stopPreview();
   generation++;
@@ -560,13 +576,15 @@ function updateInstrument(now) {
   const manualIsAudible = Boolean(manualChord && gain >= MIN_PLAY_LEVEL);
   // The practice controller checks fresh detector frames against the actual
   // oscillator output. A preview, latched progression or stale frame never counts.
-  if (observeManualFrame && now === lastVideoFrameAt) {
+  if (now === lastVideoFrameAt) {
     const matchesPose = manualIsAudible && stabilizer.same(raw, playing);
-    observeManualFrame(matchesPose ? {
+    const played = matchesPose ? {
       ...playing, rightIndexUp: right[8].y < right[6].y,
       frequencies: synth.voices.map(voice => voice.oscillators[0].osc.frequency.value),
       transpose: synth.getPreset().transpose
-    } : null, now);
+    } : null;
+    observeManualFrame?.(played, now, left, right);
+    document.dispatchEvent(new CustomEvent("gesturelab:hands", { detail: { left, right, played, now } }));
   }
   const lessonFeedback = firstChordFeedback(raw, playing, manualIsAudible, trigger, rightFingers);
   // A small dead band prevents wrist jitter from repeatedly announcing the same chord.
@@ -602,8 +620,9 @@ function frame(now) {
       readHands(detector.detectForVideo(video, now));
       lastVideoTime = video.currentTime;
       lastVideoFrameAt = now;
-    } else if (now - lastVideoFrameAt > 500) {
+    } else if (now - lastVideoFrameAt > 500 && (left || right)) {
       left = right = null;
+      document.dispatchEvent(new CustomEvent("gesturelab:hands", { detail: { left, right, played:null, now } }));
     }
     updateInstrument(now);
     animation = requestAnimationFrame(frame);

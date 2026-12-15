@@ -3,6 +3,8 @@ import { arrange, customTemplate } from "./arrange.js";
 import { createPreview } from "./preview.js";
 import { mountStage } from "./stage.js";
 import { icon } from "./icons.js";
+import { mountRecording } from "./recording.js";
+import { mountTake, mountTakes, mountUnsaved } from "./takes.js";
 import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey,
   restoreSong, readLibrary, itemFor, matches } from "./library.js";
 
@@ -17,7 +19,8 @@ const feature = templates[0];
 const defaults = () => ({query:"",style:"",level:""});
 let filters = defaults(), library = readLibrary(), song = feature, settings = initial(song), selected = 0;
 let dispose, noticeTimer, customText = "", tab = "for-you", route = "", lastSection = "explore";
-let lastEditor = "", unsaved = false;
+let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
+let unmountList = null;
 const player = createPreview(playState, notify);
 
 function notify(message) {
@@ -226,8 +229,28 @@ function perform(free) {
   const t = free ? "Free Play" : song.title;
   main.innerHTML = heading(t) + `<div id="player"></div>
     <a class="link return" href="#${free ? "create" : "edit/"+song.id}">${icon("ChevronLeft",18)}${free ? "Create" : "Edit Arrangement"}</a>`;
-  dispose = mountStage($("#player"), free ? null : arrange(song,settings), {
-    tone:free ? library.freeTone : settings.tone, key:"C", onComplete:()=>notify("You played every chord.")
+  const previous = retake;
+  retake = null;
+  const score = free ? null : arrange(song,settings);
+  dispose = mountStage($("#player"), score, {
+    tone:previous?.tone || (free ? library.freeTone : settings.tone),
+    rate:free ? 1 : settings.rate, key:previous?.key || "C",
+    onComplete:()=>notify("You played every chord."),
+    onReady(controller) {
+      if (previous?.guideMode) controller.guide.setMode(previous.guideMode);
+      mountRecording(controller, {
+        title:t, restore:previous?.record,
+        session:()=>({
+          free, songId: free ? null : song.id, chords:free ? "" : chordText(song),
+          settings:free ? null : {...settings}, tone:$("#toneSelect").value,
+          key:$("#keySelect").selectedOptions[0].dataset.note
+        }),
+        onResult(media, saved) {
+          if (!saved) unsavedTake = media;
+          go("take/"+media.id);
+        }
+      });
+    }
   });
   if (!free) {
     const item = itemFor(song,settings);
@@ -235,6 +258,29 @@ function perform(free) {
     persist();
     $("#toneSelect").addEventListener("change",e => { settings.tone = e.target.value; item.settings.tone = settings.tone; persist(); },{once:false,signal:routeLife.signal});
   }
+}
+function repeatSession(session) {
+  try {
+    if (!session.free) {
+      const template = session.songId === "custom" ? customTemplate(session.chords) : templateById(session.songId);
+      if (!template || chordText(template) !== session.chords || !Object.hasOwn(tones,session.tone)) {
+        throw new Error("Unknown template version");
+      }
+      const restored = {...initial(template),...session.settings,tone:session.tone};
+      arrange(template,restored);
+      song = template; settings = restored; selected = 0; lastEditor = template.id;
+      if (song.id === "custom") {customText=session.chords;cacheChords(customText);}
+    }
+    retake = session;
+    go(session.free ? "free" : "perform/"+song.id);
+  } catch {
+    notify("This arrangement is unavailable. Your recording is still here.");
+  }
+}
+function review(id) {
+  document.title = "Recording · Gesture Music Lab";
+  const opts = {signal:routeLife.signal,onRetake:repeatSession,notify};
+  dispose = unsavedTake?.id === id && unsavedTake ? mountUnsaved(main,unsavedTake,opts) : mountTake(main,id,opts);
 }
 function rows(items, editable = false) {
   return `<div class="rows">${items.map(r=>{
@@ -245,13 +291,15 @@ function rows(items, editable = false) {
   }).join("")}</div>`;
 }
 function studio() {
-  main.innerHTML = heading("My Studio") + '<p class="local">Private to this browser. Clearing site data removes your saved music.</p>' +
+  unmountList?.();
+  main.innerHTML = heading("My Studio") + '<p class="local">Private to this browser. Clearing site data removes your saved music.</p><div id="recording-list"></div>' +
     (library.versions.length ? sectionHead("Saved Versions") + rows(library.versions,true) : "") +
     (library.bookmarks.length ? sectionHead("Saved Templates") + grid(library.bookmarks.map(templateById)) : "") +
     (library.recent.length ? sectionHead("Recently Opened",'<button class="link" data-action="clear-recent">Clear history</button>') + rows(library.recent) : "") +
-    (!library.versions.length && !library.bookmarks.length ? `<div class="empty"><h2>Save your first arrangement</h2>
+    (!library.versions.length && !library.bookmarks.length ? `<div id="arrangement-empty"><div class="empty"><h2>Save your first arrangement</h2>
     <p>Choose a template, adjust the sound and select Save Version to keep it here.</p>
-    <a class="btn primary" href="#create">Create Music</a></div>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}` : "");
+    <a class="btn primary" href="#create">Create Music</a></div>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}</div>` : "");
+  unmountList = mountTakes($("#recording-list"),{notify,signal:routeLife.signal});
 }
 function dialog(title, body) {
   sheet.innerHTML = `<div class="dialog-head"><h2 id="sheet-title">${esc(title)}</h2><button class="round" aria-label="Close" data-action="close">${icon("X")}</button></div>${body}`;
@@ -295,7 +343,7 @@ function editItem(item, createNew) {
   };
 }
 function preferences() {
-  dialog("Guest Settings",`<p>Templates, versions and drafts stay in this browser. Anyone using this browser profile can open them.</p>
+  dialog("Guest Settings",`<p>Templates, versions, recordings and drafts stay in this browser. Anyone using this browser profile can open them.</p>
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(tones),library.freeTone)}</label>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a></div>`);
   $("#prefs-save").onclick = () => {
@@ -373,8 +421,8 @@ function render() {
     catch { route = "explore"; notify("This template isn’t available. Choose one from Explore."); }
   }
   if (sections.some(([key])=>key===route)) lastSection = route;
-  nav(["edit","perform","free"].includes(route) ? "create" : route);
-  const pages = {home,explore,create,studio,messages,edit:editor,perform:()=>perform(false),free:()=>perform(true)};
+  nav(route === "take" ? "studio" : ["edit","perform","free"].includes(route) ? "create" : route);
+  const pages = {home,explore,create,studio,messages,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
   pages[route]();
   window.scrollTo(0,0);
