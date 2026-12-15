@@ -78,8 +78,8 @@
 .console .advanced { border-color:var(--line); }
 #lesson { border-radius:0; border-inline-start:3px solid var(--accent); background:var(--card); }
 .lesson h3 { font:720 1.42rem/1.14 var(--sans); letter-spacing:-.04em; }
-#lesson .lesson-hand { background:var(--stage-panel); --hand-line:var(--hand-left); --hand-fill:#404239; border-radius:.15rem; }
-#lesson .lesson-hand[data-hand="right"] { --hand-line:var(--hand-right); --hand-fill:#49453d; }
+#lesson .lesson-hand { background:var(--stage-panel); --hand-line:var(--hand-left); --hand-fill:#262626; border-radius:.15rem; }
+#lesson .lesson-hand[data-hand="right"] { --hand-line:var(--hand-right); --hand-fill:#333333; }
 #lesson .lesson-actions { justify-content:flex-start; gap:.2rem 1rem; }
 #lesson .lesson-actions button:last-child { margin-left:auto; }
 #lesson .lesson-success { color:var(--good); }
@@ -179,3 +179,100 @@ body { font-size:1rem; }
 .tone-choice:has(input:checked) { color:var(--text); box-shadow:inset 3px 0 var(--subtle-accent); }
 #lesson .lesson-heading p, .stage-label, .score-plate figcaption { font-variant-numeric:tabular-nums; }
 #technicalReadout .readouts strong, .note-output strong, #chordDisplay, #progressionSteps li { font-variant-numeric:tabular-nums; }
+
+/* The two views belong to the stage and use the same tracking session. */
+.stage-view {
+  position:absolute; z-index:2; inset:auto .8rem .55rem auto; display:flex; gap:.7rem;
+  align-items:center; min-width:0; padding:0 .6rem; margin:0; border:0;
+  background:var(--stage); color:var(--stage-ink); font:550 .83rem/1.2 var(--sans);
+}
+.stage-view label { display:inline-flex; align-items:center; min-height:44px; position:relative; cursor:pointer; }
+.stage-view input { position:absolute; opacity:0; width:1px; height:1px; }
+.stage-view span { display:inline-flex; align-items:center; gap:.35rem; }
+.stage-view span::before { content:""; width:.46rem; height:.46rem; border:1px solid currentColor; border-radius:100%; }
+.stage-view input:checked + span::before { background:currentColor; }
+.stage-view input:focus-visible + span { outline:2px solid var(--stage-ink); outline-offset:4px; }
+#stagePrompt { bottom:3.6rem; }
+
+/* In free play the stage and its readout share a continuous black surface. */
+.station:not(.is-performing) .performance { border:0; background:transparent; }
+.station:not(.is-performing) .hand-strip { background:var(--stage); }
+.station:not(.is-performing) .hand-strip > div + div { border:0; }
+.station:not(.is-performing) .current-chord #chordDisplay { font:600 clamp(2.25rem,4vw,4.5rem)/1.02 var(--sans); letter-spacing:-.06em; }
+.station:not(.is-performing) .transport,.station:not(.is-performing) .phrase { background:transparent; border:0; }
+.station:not(.is-performing) .gesture-reference { background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; }
+.station:not(.is-performing) .tone-options { border:0; }
+.station:not(.is-performing) .tone-choice { background:none; border:0; box-shadow:none; padding:.48rem .25rem; }
+.station:not(.is-performing) .tone-choice input { accent-color:var(--text); }
+.station:not(.is-performing) .tone-choice:has(input:checked) strong { text-decoration:underline; text-underline-offset:.2em; }
+.station:not(.is-performing) .tone-shape { stroke:currentColor; }
+#progressionSteps li[aria-current="step"] { box-shadow:inset 0 -2px var(--signal); }
+@media(min-width:60rem) {
+  .station[data-mode="free"]:not(.is-performing) {
+    grid-template-columns:minmax(0,1fr) minmax(15.5rem,26%); grid-template-rows:repeat(6,auto);
+    align-items:stretch; column-gap:0;
+  }
+  .station[data-mode="free"]:not(.is-performing) :is(.station-grid,.performance,.instrument-side,.console) { display:contents; }
+  .station[data-mode="free"]:not(.is-performing) .station-top { grid-area:1/1/2/3; border:0; justify-content:flex-end; margin:0; }
+  .station[data-mode="free"]:not(.is-performing) #stage { grid-area:2/1; min-height:17rem; max-height:26rem; aspect-ratio:2.65; border-radius:0; }
+  .station[data-mode="free"]:not(.is-performing) .hand-strip {
+    grid-area:2/2; display:flex; flex-direction:column; justify-content:center; gap:.8rem; padding:1rem clamp(.8rem,2vw,2rem);
+  }
+  .station[data-mode="free"]:not(.is-performing) .hand-strip > div { padding:0; }
+  .station[data-mode="free"]:not(.is-performing) .hand-strip .current-chord { margin:0 0 .55rem; }
+  .station[data-mode="free"]:not(.is-performing) .transport { grid-area:3/1; align-self:center; padding-inline:0 1.5rem; }
+  .station[data-mode="free"]:not(.is-performing) .phrase { grid-area:3/2; display:block; padding:1rem 0; }
+  .station[data-mode="free"]:not(.is-performing) .phrase-title { flex-direction:row; justify-content:space-between; align-items:baseline; }
+  .station[data-mode="free"]:not(.is-performing) .tone-bank { grid-area:4/1; margin:0; padding:1rem 1.5rem 1rem 0; }
+  .station[data-mode="free"]:not(.is-performing) .tone-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .station[data-mode="free"]:not(.is-performing) .tone-shape { display:none; }
+  .station[data-mode="free"]:not(.is-performing) #advancedControls { grid-area:4/2; align-self:start; }
+  .station[data-mode="free"]:not(.is-performing) #technicalReadout { grid-area:5/2; align-self:start; }
+  .station[data-mode="free"]:not(.is-performing) .gesture-reference { grid-area:5/1; align-self:start; margin-right:1.5rem; }
+  .station[data-mode="free"]:not(.is-performing) #startupStatus { grid-area:6/1/7/3; }
+}
+.station.is-performing {
+  color-scheme:dark; color:var(--stage-ink); --page:#111; --card:#191919; --field:#191919; --text:#faf8f3;
+  --muted:#d4d0c7; --soft:#d4d0c7; --secondary:#bcbcbc; --accent:#faf8f3; --focus:#faf8f3; --line:#555; --tint:#333;
+}
+.station.is-performing .action.primary:hover { color:#111; }
+.station.is-performing #galleryIndex { color-scheme:light; --page:#f5f2eb; --text:#151515; --line:#d4d0c7; --focus:#151515; }
+.station.is-performing #indexClose,.station.is-performing .index-source { color:var(--text); }
+
+/* The two title lines frame one score. The lettering passes pointer movement to the canvas. */
+.wrap { width:min(96rem,calc(100% - clamp(2rem,7.4vw,8rem))); }
+.intro.type-cover { display:block; padding:clamp(1.75rem,3.2vw,3.5rem) 0 clamp(1.1rem,2vw,2rem); }
+.type-sheet { isolation:isolate; position:relative; padding-bottom:1.4rem; }
+.type-cover h1 {
+  position:relative; z-index:1; pointer-events:none; margin:0;
+  font:730 clamp(5.6rem,10.3vw,8.75rem)/.91 var(--sans); letter-spacing:-.024em;
+}
+.type-cover h1 span { display:table; width:fit-content; white-space:nowrap; overflow-wrap:normal; paint-order:stroke fill; -webkit-text-stroke:.045em var(--page); }
+.type-cover h1 span:last-child { margin:.26em 0 0 auto; }
+.type-sheet .score-plate { position:absolute; inset:0; }
+.type-sheet .score-sheet { position:absolute; inset:0 12% 2% 15%; height:auto; }
+.type-sheet figcaption { pointer-events:none; position:absolute; inset:0 0 auto auto; display:grid; justify-items:end; gap:0; padding:0; border:0; }
+.type-label { display:flex; justify-content:space-between; align-items:center; gap:.8rem 2rem; flex-wrap:wrap; border-top:1px solid var(--text); padding-top:1rem; }
+.type-label .lead { font-size:clamp(1.4rem,2.05vw,2rem); letter-spacing:-.04em; }
+.type-label .statement { max-width:65ch; margin-top:.25rem; }
+.type-label .intro-actions { margin:0; }
+.type-cover .byline { margin-top:.6rem; }
+.instrument-heading { padding-block:.85rem .5rem; }
+@media(min-width:60rem) {
+  .station[data-mode="free"]:not(.is-performing) .station-top { margin-top:-3rem; justify-self:end; }
+}
+@media(max-width:47rem) {
+  .wrap { width:calc(100% - 1.65rem); }
+  .intro.type-cover { padding:1.05rem 0 1.2rem; }
+  .type-sheet { padding:2.25rem 0 .95rem; }
+  .type-cover h1 { font-size:clamp(3.3rem,15.9vw,6.7rem); }
+  .type-cover h1 span:last-child { margin-top:.57em; }
+  .type-sheet .score-sheet { inset:17% 3% 2% 4%; }
+  .type-sheet figcaption { inset:0 0 auto; display:flex; justify-content:space-between; }
+  .type-label { padding-top:.7rem; gap:.4rem; }
+  .type-label .lead { font-size:1.35rem; }
+}
+@media(forced-colors:active) { .type-cover h1 span { -webkit-text-stroke:0; } }
+/* Keep the enlarged type readable when the user's preferred text size leaves
+   less room than the width of the two display lines. */
+.type-cover h1 span { max-width:100%; white-space:normal; overflow-wrap:anywhere; }

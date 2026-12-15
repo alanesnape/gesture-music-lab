@@ -16,8 +16,17 @@ window.addEventListener("pageshow", syncTimbres);
 syncTimbres();
 
 const visualMode = document.getElementById("displaySelect");
+const viewOptions = [...document.querySelectorAll('input[name="stageView"]')];
+for (const option of viewOptions) {
+  option.addEventListener("change", () => {
+    if (!option.checked) return;
+    visualMode.value = option.value;
+    visualMode.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
 const stageLabel = document.querySelector(".stage-label .when-live");
 function syncVisualMode() {
+  for (const option of viewOptions) option.checked = option.value === visualMode.value;
   stageLabel.textContent = visualMode.selectedOptions[0].textContent;
 }
 visualMode.addEventListener("change", () => {

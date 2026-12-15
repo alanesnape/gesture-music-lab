@@ -194,7 +194,7 @@ function render() {
     handStatus(rightState, lastHands?.right, lastHands?.rightCorrect);
   }
   art.hidden = step !== 4;
-  if (!art.hidden) art.setAttribute("src", "./assets/guide/sequence.svg?v=gallery-1");
+  if (!art.hidden) art.setAttribute("src", "./assets/guide/sequence.svg?v=museum-1");
   success.hidden = step !== 3 || !firstChord;
   if (!success.hidden) setText(success.querySelector("strong"), `First chord played · ${firstChord}`);
 }

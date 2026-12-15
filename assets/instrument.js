@@ -1,6 +1,6 @@
 // Gesture Music Lab, adapted from Gesture Synth by Eric Wei. See ../LICENSE.
 import { MAJOR_SCALE, PROGRESSION, PoseStabilizer, Progression, SynthEngine, chordNotes, describePitches, horns, numeral, raisedCount, readPose, wristTilt, wristVolume } from "./music.js?v=studio-1";
-import { renderView, resizeView } from "./visuals.js?v=gallery-1";
+import { renderView, resizeView } from "./visuals.js?v=museum-1";
 
 const ui = Object.fromEntries([
   "stage", "webcam", "overlay", "cameraToggle", "audioToggle", "cameraStatus", "audioStatus",

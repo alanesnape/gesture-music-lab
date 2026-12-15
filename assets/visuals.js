@@ -4,6 +4,9 @@ const videoEl = document.querySelector("#webcam");
 const canvasEl = document.querySelector("#overlay");
 const ctx = canvasEl.getContext("2d");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let sounding = false;
+document.addEventListener("gesturelab:pitches", ({ detail }) => { sounding = detail.notes.length > 0; });
+
 function drawEnergy(ctx, volume, voicing, tilt, roman) {
   if (!voicing) return;
   const width = ctx.canvas.width;
@@ -106,6 +109,17 @@ class OpticalParticleField {
       alpha: 0.2 + Math.random() * 0.7,
       phase: Math.random() * Math.PI * 2
     };
+  }
+
+  drawAtRest(ctx) {
+    this.lastChord = null;
+    this.pulses.length = 0;
+    ctx.fillStyle = "#87827a";
+    for (const point of this.particles) {
+      ctx.globalAlpha = point.alpha * .5;
+      ctx.fillRect(point.x, point.y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   chordHue(chord) {
@@ -363,36 +377,44 @@ function drawHandContour(ctx, points, hue, energy, hueShift = 0) {
   ctx.restore();
 }
 
-function drawFrame(displayMode, canvasWidth, canvasHeight, frame) {
-  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-  if (displayMode === "camera") {
-    ctx.fillStyle = "#242522";
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    if (videoEl.readyState >= 2 && frame) {
-      ctx.save();
-      ctx.translate(frame.x + frame.width, frame.y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(videoEl, 0, 0, frame.width, frame.height);
-      ctx.restore();
-    }
-    return;
+function drawTrackingLine(ctx, points, ink) {
+  if (!points) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (const [from, to] of HAND_CONNECTIONS) {
+    ctx.moveTo(points[from].x, points[from].y);
+    ctx.lineTo(points[to].x, points[to].y);
   }
-  const background = ctx.createRadialGradient(
-    canvasWidth * 0.5,
-    canvasHeight * 0.43,
-    0,
-    canvasWidth * 0.5,
-    canvasHeight * 0.43,
-    Math.max(canvasWidth, canvasHeight) * 0.78
-  );
-  background.addColorStop(0, "#22231f");
-  background.addColorStop(0.42, "#171816");
-  background.addColorStop(0.78, "#10110f");
-  background.addColorStop(1, "#080907");
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  // A dark edge keeps the tracked joints readable over both light and dark video.
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(17,17,17,.76)";
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  for (const index of [4, 8, 12, 16, 20]) {
+    const { x, y } = points[index];
+    ctx.beginPath();
+    ctx.arc(x, y, 2.7, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
+function drawFrame(displayMode, canvasWidth, canvasHeight, frame) {
+  ctx.fillStyle = "#111111";
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  if (displayMode === "camera" && videoEl.readyState >= 2 && frame) {
+    ctx.save();
+    ctx.translate(frame.x + frame.width, frame.y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(videoEl, 0, 0, frame.width, frame.height);
+    ctx.restore();
+  }
+}
 
 export function resizeView() {
   const width = Math.max(1, Math.round(canvasEl.clientWidth));
@@ -409,13 +431,15 @@ export function renderView(displayMode, left, right, volume, tilt, chord, qualit
   const leftPoints = projectHand(left, frame);
   const rightPoints = projectHand(right, frame);
   drawFrame(displayMode, canvasEl.width, canvasEl.height, frame);
-  if (displayMode === "starfield") {
+  if (displayMode === "starfield" && sounding) {
     opticalParticleField.render(ctx, { left: leftPoints, right: rightPoints, volume, tilt, chord, qualityIndex }, timestamp);
+    const hue = opticalParticleField.chordHue(chord);
+    drawHandContour(ctx, leftPoints, hue, volume, 0);
+    drawHandContour(ctx, rightPoints, hue, volume, 38);
+    if (!motionPreference.matches) drawEnergy(ctx, volume, qualityIndex, tilt, chord);
+    return;
   }
-  const hue = opticalParticleField.chordHue(chord);
-  drawHandContour(ctx, leftPoints, hue, volume, 0);
-  drawHandContour(ctx, rightPoints, hue, volume, 38);
-  if (displayMode === "starfield" && !motionPreference.matches) {
-    drawEnergy(ctx, volume, qualityIndex, tilt, chord);
-  }
+  if (displayMode === "starfield") opticalParticleField.drawAtRest(ctx);
+  drawTrackingLine(ctx, leftPoints, "#f3efe6");
+  drawTrackingLine(ctx, rightPoints, "#d8d0c3");
 }

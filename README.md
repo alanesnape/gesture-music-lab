@@ -16,19 +16,19 @@ Select **Start Playing** for the five-step guide, or choose **Free play** to go 
 4. Keep the chord steady and move your right wrist higher for more volume, or tilt it sideways to sweep the filter.
 5. Extend only the right index and little finger among the four fingers to play I–V–vi–IV. Let the phrase finish and relax the hand before triggering it again.
 
-The guide supports Previous, Skip, Restart and Close. Revisited steps wait for an explicit Next step so a held gesture can be studied without advancing. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
+The guide supports Previous, Skip, Restart and Close. Revisited steps wait for an explicit Next step so a held gesture can be studied without advancing. Switching modes keeps the live session and its controls. Use **Stop playing** to end a combined session, or operate camera and audio separately. The **Starfield** and **Live camera** controls sit on the stage and keep the same camera stream. The key and expression meter are under **Advanced controls**. The **Gesture reference** beside the stage follows the selected key.
 
 ## Gallery index
 
-Open **Index** from the header or the fullscreen stage. The current chapter is marked with an original ink contour. Tab and Shift+Tab move through the five chapters and source link. Escape and Close return focus to the opener. Selecting **How to play** returns to the guide. The directory shares the existing camera and audio session.
+Open **Index** from the header or the fullscreen stage. The current chapter is marked with an original ink contour. Tab and Shift+Tab move through the five chapters and source link. Escape and Close return focus to the opener. Selecting **Play guide** returns to the guide. The directory shares the existing camera and audio session.
 
 ## Generative score
 
-The homepage pairs a two-line Manrope title with an original four-voice drawing. The variable Latin font is hosted with the site under the [SIL Open Font License](assets/fonts/Manrope-OFL.txt). In the camera-free study it draws illustrative frequency ratios and labels them as a generative preview. A chord played by the synth replaces the study with the oscillator voices’ pitch ratios and note names. Each timbre has an illustrative line spread. This drawing observes discrete musical state without adding any nodes to the audio graph. It stops animating during live tracking, outside the viewport, in fullscreen, on a hidden page and when reduced motion is requested.
+The homepage pairs a two-line Inter Tight title with an original four-voice drawing. The variable Latin font is hosted with the site under the [SIL Open Font License](assets/fonts/Inter-Tight-OFL.txt). In the camera-free study it draws illustrative frequency ratios and labels them as a generative preview. A chord played by the synth replaces the study with the oscillator voices’ pitch ratios and note names. Each timbre has an illustrative line spread. This drawing observes discrete musical state without adding any nodes to the audio graph. It stops animating during live tracking, outside the viewport, in fullscreen, on a hidden page and when reduced motion is requested.
 
 ## Read the musical output
 
-The strip under the stage shows the sounding chord, the left-hand root and the right-hand voicing. Expand **Technical readout** for octave-specific oscillator notes, pitch classes and device status. For example, C major in Warm Synth’s root position uses C4, G4, C5 and E5, with pitch classes C, E and G. Deep Cello and Nylon Guitar sound an octave lower. Layer detuning colors a voice without adding another note label. A four-step indicator follows the live progression in the selected key.
+The readout beside or below the stage shows the sounding chord, the left-hand root and the right-hand voicing. Expand **Technical readout** for octave-specific oscillator notes, pitch classes and device status. For example, C major in Warm Synth’s root position uses C4, G4, C5 and E5, with pitch classes C, E and G. Deep Cello and Nylon Guitar sound an octave lower. Layer detuning colors a voice without adding another note label. A four-step indicator follows the live progression in the selected key.
 
 ## Fullscreen performance mode
 

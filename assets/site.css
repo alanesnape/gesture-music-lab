@@ -1,62 +1,44 @@
-/* Manrope, Latin variable subset. Distributed with its SIL OFL in ./fonts/. */
+/* Inter Tight, Latin variable subset. Distributed with its SIL OFL in ./fonts/. */
 @font-face {
-  font-family: Manrope;
-  src: url("./fonts/manrope-latin.woff2") format("woff2");
+  font-family: "Inter Tight";
+  src: url("./fonts/inter-tight-latin.woff2") format("woff2");
   font-style: normal;
-  font-weight: 200 800;
+  font-weight: 100 900;
   font-display: swap;
 }
 :root {
-  color-scheme: light dark;
-  --page: #f3f0e8;
+  color-scheme: light;
+  --page: #f5f2eb;
   --card: #faf8f3;
-  --field: #edeae2;
-  --text: #171715;
-  --secondary: #77776f;
-  --muted: #51514b;
-  --soft: #606058;
-  --line: #d8d5cc;
-  --subtle-accent: #777e65;
-  --accent: #494d3f;
+  --field: var(--card);
+  --text: #151515;
+  --secondary: #575750;
+  --muted: var(--secondary);
+  --soft: var(--secondary);
+  --line: #d4d0c7;
+  --subtle-accent: #777;
+  --accent: var(--text);
   --action: var(--text);
   --action-text: var(--card);
-  --tint: #e6e6db;
-  --focus: #545b43;
-  --good: #424935;
+  --tint: #e8e5df;
+  --focus: var(--text);
+  --signal: #aa392c;
+  --good: var(--text);
   --warn: var(--text);
-  --warn-bg: #e9e4d9;
-  --chord-attack: #646b51;
-  --stage: #242522;
-  --stage-ink: #f3f0e8;
-  --stage-label: #dfddd2;
-  --stage-panel: #2c2d29;
-  --stage-rule: #54554d;
-  --stage-control: #3a3b35;
-  --stage-control-edge: #828477;
-  --hand-left: #d2d3bf;
-  --hand-right: #dfd6c7;
+  --warn-bg: var(--card);
+  --chord-attack: var(--signal);
+  --stage: #111111;
+  --stage-ink: #faf8f3;
+  --stage-label: #d4d0c7;
+  --stage-panel: #191919;
+  --stage-rule: #424242;
+  --stage-control: #242424;
+  --stage-control-edge: #808080;
+  --hand-left: #faf8f3;
+  --hand-right: #d4d0c7;
   --shadow: none;
-  --sans: Manrope, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #1b1c19;
-    --card: #242521;
-    --field: #2e2f2a;
-    --text: #f3f0e8;
-    --secondary: #a4a398;
-    --muted: #c3c1b5;
-    --soft: #afaea1;
-    --line: #4c4d45;
-    --subtle-accent: #a8ae92;
-    --accent: #c6cab5;
-    --tint: #35372e;
-    --focus: #c9cfb2;
-    --good: #c7cdb4;
-    --warn-bg: #363329;
-    --chord-attack: #cbd0b7;
-  }
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 1rem; }

@@ -1,31 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
 <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-<path d="M40 88 22 56 33 51 45 50 57 53 62 73 40 88Z" fill="#373832" stroke="#a8a79a" stroke-width="1.6"/>
-<path d="m30 95 10-7 11 7" stroke="#a8a79a" stroke-width="1.5"/>
-<polyline points="62,73 65,64 58,58 49,57" stroke="#a8a79a" stroke-width="1.5"/>
-<circle cx="62" cy="73" r="1.35" fill="#a8a79a"/>
-<circle cx="65" cy="64" r="1.35" fill="#a8a79a"/>
-<circle cx="58" cy="58" r="1.35" fill="#a8a79a"/>
-<circle cx="49" cy="57" r="1.35" fill="#a8a79a"/>
-<polyline points="22,56 18,42 16,34 14,25" stroke="#dfded1" stroke-width="2.4"/>
-<circle cx="22" cy="56" r="1.8" fill="#dfded1"/>
-<circle cx="18" cy="42" r="1.8" fill="#dfded1"/>
-<circle cx="16" cy="34" r="1.8" fill="#dfded1"/>
-<circle cx="14" cy="25" r="3.1" fill="#dfded1"/>
-<polyline points="33,51 32,32 31,21 30,11" stroke="#dfded1" stroke-width="2.4"/>
-<circle cx="33" cy="51" r="1.8" fill="#dfded1"/>
-<circle cx="32" cy="32" r="1.8" fill="#dfded1"/>
-<circle cx="31" cy="21" r="1.8" fill="#dfded1"/>
-<circle cx="30" cy="11" r="3.1" fill="#dfded1"/>
-<polyline points="45,50 45,29 45,17 45,6" stroke="#dfded1" stroke-width="2.4"/>
-<circle cx="45" cy="50" r="1.8" fill="#dfded1"/>
-<circle cx="45" cy="29" r="1.8" fill="#dfded1"/>
-<circle cx="45" cy="17" r="1.8" fill="#dfded1"/>
-<circle cx="45" cy="6" r="3.1" fill="#dfded1"/>
-<polyline points="57,53 59,34 60,23 61,14" stroke="#dfded1" stroke-width="2.4"/>
-<circle cx="57" cy="53" r="1.8" fill="#dfded1"/>
-<circle cx="59" cy="34" r="1.8" fill="#dfded1"/>
-<circle cx="60" cy="23" r="1.8" fill="#dfded1"/>
-<circle cx="61" cy="14" r="3.1" fill="#dfded1"/>
+<path d="M40 88 22 56 33 51 45 50 57 53 62 73 40 88Z" fill="#242424" stroke="#aaaaaa" stroke-width="1.6"/>
+<path d="m30 95 10-7 11 7" stroke="#aaaaaa" stroke-width="1.5"/>
+<polyline points="62,73 65,64 58,58 49,57" stroke="#aaaaaa" stroke-width="1.5"/>
+<circle cx="62" cy="73" r="1.35" fill="#aaaaaa"/>
+<circle cx="65" cy="64" r="1.35" fill="#aaaaaa"/>
+<circle cx="58" cy="58" r="1.35" fill="#aaaaaa"/>
+<circle cx="49" cy="57" r="1.35" fill="#aaaaaa"/>
+<polyline points="22,56 18,42 16,34 14,25" stroke="#faf8f3" stroke-width="2.4"/>
+<circle cx="22" cy="56" r="1.8" fill="#faf8f3"/>
+<circle cx="18" cy="42" r="1.8" fill="#faf8f3"/>
+<circle cx="16" cy="34" r="1.8" fill="#faf8f3"/>
+<circle cx="14" cy="25" r="3.1" fill="#faf8f3"/>
+<polyline points="33,51 32,32 31,21 30,11" stroke="#faf8f3" stroke-width="2.4"/>
+<circle cx="33" cy="51" r="1.8" fill="#faf8f3"/>
+<circle cx="32" cy="32" r="1.8" fill="#faf8f3"/>
+<circle cx="31" cy="21" r="1.8" fill="#faf8f3"/>
+<circle cx="30" cy="11" r="3.1" fill="#faf8f3"/>
+<polyline points="45,50 45,29 45,17 45,6" stroke="#faf8f3" stroke-width="2.4"/>
+<circle cx="45" cy="50" r="1.8" fill="#faf8f3"/>
+<circle cx="45" cy="29" r="1.8" fill="#faf8f3"/>
+<circle cx="45" cy="17" r="1.8" fill="#faf8f3"/>
+<circle cx="45" cy="6" r="3.1" fill="#faf8f3"/>
+<polyline points="57,53 59,34 60,23 61,14" stroke="#faf8f3" stroke-width="2.4"/>
+<circle cx="57" cy="53" r="1.8" fill="#faf8f3"/>
+<circle cx="59" cy="34" r="1.8" fill="#faf8f3"/>
+<circle cx="60" cy="23" r="1.8" fill="#faf8f3"/>
+<circle cx="61" cy="14" r="3.1" fill="#faf8f3"/>
 </g>
 </svg>

@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Gesture Music Lab">
-  <rect width="32" height="32" rx="6" fill="#242522"/>
-  <g fill="none" stroke-linecap="round" stroke-width="2.05">
-    <path d="M5 22Q7 17 9 13" stroke="#d2d3bf"/>
-    <path d="M10 24Q13 14.5 15 9" stroke="#babca9"/>
-    <path d="M16 23Q19 12 21 6" stroke="#c8c4b5"/>
-    <path d="M22 20Q25 12 27 7" stroke="#dfd6c7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Gesture Lab">
+  <rect width="32" height="32" fill="#f5f2eb"/>
+  <g fill="none" stroke="#151515" stroke-width="2.4">
+    <path d="M0 17H5C10 17 8 5 14 5S16 27 22 27C27 27 24 15 32 15"/>
+    <path d="M0 21H5C11 21 9 9 14 9S16 31 22 31C27 31 25 19 32 19"/>
+    <path d="M0 13H5C10 13 8 1 14 1S16 23 22 23C27 23 24 11 32 11"/>
   </g>
 </svg>

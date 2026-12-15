@@ -1,5 +1,5 @@
 // A modal view of the current page. Navigation never creates a new instrument.
-import { exitPerformance } from "./fullscreen.js?v=gallery-1";
+import { exitPerformance } from "./fullscreen.js?v=museum-1";
 
 const index = document.getElementById("galleryIndex");
 const triggers = [document.getElementById("indexToggle"), document.getElementById("stageIndexToggle")];
@@ -9,9 +9,6 @@ const lesson = document.getElementById("lesson");
 const links = Array.from(index.querySelectorAll("nav a"));
 const source = index.querySelector(".index-source");
 const focusOrder = [closeButton, ...links, source];
-const darkChrome = document.querySelector('meta[name="theme-color"][media*="dark"]');
-const lightChrome = document.querySelector('meta[name="theme-color"][media*="light"]');
-const originalDarkColor = darkChrome.content;
 const masthead = document.querySelector(".masthead");
 let opener = null;
 let instrumentDestination = null;
@@ -39,7 +36,6 @@ function openIndex(button) {
     else link.removeAttribute("aria-current");
   }
   index.showModal();
-  darkChrome.content = lightChrome.content;
   for (const trigger of triggers) trigger.setAttribute("aria-expanded", "true");
   index.scrollTop = 0;
   closeButton.focus({ preventScroll: true });
@@ -47,7 +43,6 @@ function openIndex(button) {
 function dismiss(restoreFocus = true) {
   if (!index.open) return;
   index.close();
-  darkChrome.content = originalDarkColor;
   for (const trigger of triggers) trigger.setAttribute("aria-expanded", "false");
   if (restoreFocus && opener?.isConnected) opener.focus({ preventScroll: true });
 }
