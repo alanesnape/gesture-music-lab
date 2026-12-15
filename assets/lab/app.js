@@ -1,3 +1,10 @@
+import { config } from "./config.js";
+import { initAuth, currentSession } from "./auth.js";
+import { sidebar, accountSettings, cloudView } from "./account.js";
+import { selectMediaOwner } from "./take-store.js";
+import { musicProfile } from "./profile.js";
+import { belongs, labels, changeFor, sameSettings, noteName } from "./preferences.js";
+import { verifyProposal } from "./intent.js";
 import { templates } from "./catalog.js";
 import { arrange, customTemplate } from "./arrange.js";
 import { createPreview } from "./preview.js";
@@ -5,7 +12,7 @@ import { mountStage } from "./stage.js";
 import { icon } from "./icons.js";
 import { mountRecording } from "./recording.js";
 import { mountTake, mountTakes, mountUnsaved } from "./takes.js";
-import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey,
+import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
   restoreSong, readLibrary, itemFor, matches } from "./library.js";
 
 const $ = s => document.querySelector(s);
@@ -17,7 +24,23 @@ const sections = [
 const artIds = ["blue-hour","sunroom","night-drive","after-rain","sunday-coffee","paper-moons","tidal-glass","electric-bloom"];
 const feature = templates[0];
 const defaults = () => ({query:"",style:"",level:""});
-let filters = defaults(), library = readLibrary(), song = feature, settings = initial(song), selected = 0;
+let session = await initAuth(next=>{
+  if (next?.user.id===session?.user.id) {session=next;return;}
+  // Start a clean runtime for each identity. Never relabel in-flight recordings,
+  // audio, selected versions or transient data as belonging to the next user.
+  routeLife.abort();dispose?.();player.stop();sheet.close();main.replaceChildren();
+  history.replaceState(null,"",location.pathname+(next?"#cloud":"#studio"));
+  location.reload();
+});
+const account=session?.user || null;
+const storageKey=account ? guestKey+"."+account.id : guestKey;
+const customKey=account ? "gml.chords."+account.id : "gml.chords";
+selectMediaOwner(account?.id || "");
+if(account && !location.hash) {
+  try { if (!localStorage.getItem(storageKey+".sync.v1")) history.replaceState(null,"",location.pathname+"#cloud"); } catch {}
+}
+let tryProfile=null;
+let filters = defaults(), library = readLibrary(storageKey), song = feature, settings = initial(song), selected = 0;
 let dispose, noticeTimer, customText = "", tab = "for-you", route = "", lastSection = "explore";
 let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
 let unmountList = null;
@@ -72,6 +95,11 @@ function playButton(t, type = "tile", key = t.id) {
   return `<button class="${type === "tile" ? "disc" : "btn audition"}" data-preview="${key}" data-title="${esc(t.title)}" aria-label="${active ? "Stop" : "Preview"} ${esc(t.title)}" aria-pressed="${active}">${playIcon(active)}${type === "tile" ? "" : `<span>${active ? "Stop" : "Preview"}</span>`}</button>`;
 }
 function playState(key, step) {
+  for(const button of sheet.querySelectorAll("[data-audition]")) {
+    const playing=key==="compare"+button.dataset.audition;
+    button.setAttribute("aria-pressed",String(playing));
+    button.innerHTML=playIcon(playing)+"<span>"+(playing?"Stop":"Play")+"</span>";
+  }
   for (const b of document.querySelectorAll("[data-preview]")) {
     const active = b.dataset.preview === key;
     if (b.getAttribute("aria-pressed") === String(active)) continue;
@@ -132,10 +160,12 @@ function home() {
     ...library.bookmarks.map(id=>templateById(id).tone)]);
   const easy = templates.slice(1).filter(t => t.difficulty === "Easy")
     .sort((a,b)=>Number(preferred.has(b.tone))-Number(preferred.has(a.tone))).slice(0,4);
+  const favorites=templates.filter(t=>library.profile && (t.style===library.profile.style || t.tone===library.profile.tone));
   main.innerHTML = heading("Home") + `<div class="tabs">${[["for-you","For You"],["following","Following"]].map(([id,label]) =>
     `<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join("")}</div>` +
     (tab === "following" ? `<div class="empty"><h2>No followed creators</h2><p>Following and community posts need a connected account. You can play the official collection as a guest.</p><a href="#explore" class="btn primary">Explore Templates</a></div>` :
     `${recent.length ? sectionHead("Continue playing") + rows(recent) : hero()}
+    ${favorites.length?sectionHead("Based on your preferences",'<a class="link" href="#profile">Music Profile</a>')+grid(favorites.slice(0,4)):""}
     ${sectionHead("Easy to play",'<a class="link" href="#explore">Explore all</a>')}${grid(easy)}
     <div class="empty"><h2>Community</h2><p>No public performances here yet. Start with a template or play a chord of your own.</p><a href="#free" class="btn">Open Free Play</a></div>`);
 }
@@ -163,6 +193,128 @@ function create() {
     } catch (err) { $(".error").textContent = err.message; }
   };
 }
+function profileSummary(){
+  const p=library.profile;
+  return !p?"Your voice, sound and hand preferences":
+    [p.low!==null?noteName(p.low)+" – "+noteName(p.high):"",p.style,tones[p.tone],p.rate+"× practice"].filter(Boolean).join(" · ");
+}
+function historyRows() {
+  const items = library.history.filter((v,i,all)=>all.findIndex(x=>x.id===v.id && x.chords===v.chords)===i);
+  return '<div class="rows">'+items.map(v=>`<button class="row history-link" data-history-item="${v.uid}">${art(restoreSong(v),"thumb")}<span><b>${esc(restoreSong(v).title)}</b>
+    <small>${esc(v.name)} · ${tones[v.settings.tone]} · ${signed(v.settings.shift)} semitones</small></span>${icon("ChevronRight",18)}</button>`).join("")+'</div>';
+}
+function clearHistory() {
+  dialog("Clear arrangement history?",'<p>Saved versions and recordings will stay in My Studio. This removes the automatic comparison history.</p><div class="actions"><button data-action="close" class="btn">Cancel</button><button class="btn destructive" id="delete-history">Clear History</button></div>');
+  $("#delete-history").onclick=()=>{library.history=[];sheet.close();persist("History cleared.");render();};
+}
+function historyForSong() {
+  const items=[...library.history,...library.versions].filter(v=>belongs(v,song)).sort((a,b)=>b.savedAt-a.savedAt);
+  return items.filter((v,i)=>!i || !sameSettings(items[i-1].settings,v.settings));
+}
+function rememberSettings(value,name) {
+  const prior=library.history.find(v=>belongs(v,song));
+  if (prior && sameSettings(prior.settings,value)) return prior;
+  const entry=itemFor(song,value);entry.name=name.slice(0,100);
+  library.history.unshift(entry);
+  return entry;
+}
+function quickChanges() {
+  const list=historyForSong();
+  return `<section class="quick" aria-label="Arrangement options">
+    <div class="quick-heading"><b>Quick changes</b>
+    <button type="button" class="link" id="changes-history">${icon("RotateCcw",16)}Version History${list.length?" · "+list.length:""}</button></div>
+    <div class="quick-picks">${Object.entries(labels).filter(([k])=>k!=="profile"||library.profile).map(([k,v])=>
+      `<button type="button" data-edit-preset="${k}">${icon(({soft:"Waves",lower:"ChevronDown",cinema:"Headphones",simple:"Hand",profile:"AudioLines"})[k],17)}${v}</button>`).join("")}
+      ${!library.profile?'<a class="link" href="#profile">Set preferences</a>':""}
+      ${config.aiUrl && account?'<button type="button" id="ask-arranger">'+icon("Sparkles",17)+'Ask AI</button>':""}</div>
+    <div id="change-notice" class="muted" role="status"></div></section>`;
+}
+function showChange(kind,profile=library.profile) {
+  try {compare(changeFor(song,settings,kind,profile),labels[kind]);}
+  catch(e){$("#change-notice").textContent=e.message;}
+}
+function describe(value) {
+  return [tones[value.tone],signed(value.shift)+" semitones",["Low","Original","High"][value.octave+1]+" register",value.rate+"×",value.simplify?"Simplified":"",value.optimize?"Easier shapes":""].filter(Boolean).join(" · ");
+}
+function variant(v,label,i) {
+  const score=arrange(song,v);
+  return `<div class="variant"><div><b>${esc(label)}</b><p>${esc(describe(v))}</p>
+    <small>${score.steps.slice(0,9).map(s=>s.chord).join(" ")}${score.steps.length>9?" …":""}</small></div>
+    <button type="button" class="btn" data-audition="${i}" aria-label="Preview ${esc(label)}" aria-pressed="false">${playIcon()}<span>Play</span></button></div>`;
+}
+function compare(next,name,restoring=false){
+  const original={...settings};
+  player.stop();
+  dialog(restoring?"Restore this version?":"Compare versions",
+    '<p class="muted">'+esc(song.title)+'</p>'+variant(original,"Current",0)+variant(next,name,1)+
+    `<div class="actions"><button class="btn primary" id="apply-change">${restoring?"Restore as New Version":"Apply Changes"}</button><button class="link" data-action="close">Keep Current</button></div>`);
+  for(const button of sheet.querySelectorAll("[data-audition]")) button.onclick=()=>{
+    const i=Number(button.dataset.audition), v=[original,next][i];
+    player.play("compare"+i,arrange(song,v).steps,v.tone,v.rate);
+  };
+  $("#apply-change").onclick=()=>{
+    rememberSettings(original,"Before changes");
+    settings={...next};
+    const applied=rememberSettings(settings,restoring?"Restored version":name);
+    // Keep only an opaque reference on this navigation entry. A new visit still starts fresh.
+    history.replaceState({applied:applied.uid},"");
+    if(restoring) library.versions.unshift({...itemFor(song,settings),name:("Restored · "+song.title).slice(0,72)});
+    sheet.close();selected=0;persist(restoring?"Restored as a new version.":"Applied and saved to history.");refreshEditor("#changes-history");
+  };
+}
+function bindChanges(){
+  for(const b of main.querySelectorAll("[data-edit-preset]")) b.onclick=()=>showChange(b.dataset.editPreset);
+  $("#changes-history").onclick=()=>{
+    player.stop();
+    const list=historyForSong();
+    dialog("Version History",`<p class="muted">${list.length?"Compare a version with your current sound. Restoring keeps the earlier versions.":"Apply a quick change or save a version to start your history."}</p>
+    <div class="version-list">${list.map((v,i)=>`<button data-restore="${i}"><span><b>${esc(v.name)}</b><small>${esc(describe(v.settings))}</small><small>${new Date(v.savedAt).toLocaleString("en",{dateStyle:"medium",timeStyle:"short"})}</small></span>${icon("ChevronRight",17)}</button>`).join("")}</div>
+    ${!list.length?'<div class="actions"><button id="first-version" class="btn primary">Save Version</button></div>':""}`);
+    for(const b of sheet.querySelectorAll("[data-restore]")) b.onclick=()=>{const v=list[Number(b.dataset.restore)];compare(v.settings,v.name,true);};
+    if($("#first-version")) $("#first-version").onclick=()=>editItem(itemFor(song,settings),true);
+  };
+  if($("#ask-arranger")) $("#ask-arranger").onclick=askArranger;
+}
+function askArranger(){
+  player.stop();
+  dialog("Ask AI",`<form id="arranger-form"><label for="arranger-prompt">How should this song feel?</label>
+    <textarea rows="3" id="arranger-prompt" maxlength="600" required placeholder="A little lower and softer. Keep my right hand still."></textarea>
+    <p class="muted">Your request, chart and settings go to the arrangement service. Your voice, range and recordings stay private.</p>
+    ${library.profile?'<label class="ai-opt"><input type="checkbox" id="ai-prefs"> Include my playing preferences</label>':""}
+    <p id="arranger-error" role="alert"></p><div class="actions"><button class="btn primary">Suggest Changes</button></div></form>`);
+  const form=$("#arranger-form");
+  const request=new AbortController();
+  sheet.addEventListener("close",()=>request.abort(),{once:true});
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const submit=form.querySelector("button"), err=$("#arranger-error");
+    const prompt=$("#arranger-prompt").value.trim();
+    if (!prompt) return;
+    const {tone,style,gesture,rate,octave}=library.profile||{};
+    const profile=$("#ai-prefs")?.checked ? {tone,style,gesture,rate,octave} : {};
+    const original={...settings};
+    const attempt=new AbortController();
+    const cancel=()=>attempt.abort();
+    request.signal.addEventListener("abort",cancel,{once:true});
+    const timeout=setTimeout(cancel,35000);
+    submit.disabled=true;submit.textContent="Arranging…";err.textContent="";
+    try {
+      const auth=await currentSession();
+      if(auth?.user.id!==account.id) throw Error();
+      const r=await fetch(config.aiUrl+"/v1/arrange",{method:"POST",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth.access_token},signal:attempt.signal,
+        body:JSON.stringify({prompt,songId:song.id,chords:chordText(song),settings:original,profile})});
+      const response=await r.json();
+      if(!r.ok) {
+        err.textContent=r.status===429?"Usage limit reached. Please try later.":r.status===422?String(response.error).slice(0,180):"Couldn’t arrange this song. Your current version is unchanged.";
+        return;
+      }
+      const next=verifyProposal(song,original,response);
+      if(!attempt.signal.aborted && form.isConnected && sheet.open && sameSettings(original,settings)) compare(next,"AI suggestion");
+    } catch {err.textContent="Couldn’t verify a suggestion. Your current version is unchanged. Please try again.";}
+    finally{clearTimeout(timeout);request.signal.removeEventListener("abort",cancel);submit.disabled=false;submit.textContent="Suggest Changes";}
+  };
+}
 function editor() {
   const a = arrange(song, settings);
   const canOptimize = arrange(song,{...settings,optimize:true}).movementCost < arrange(song,{...settings,optimize:false}).movementCost;
@@ -172,6 +324,7 @@ function editor() {
       <p>${esc(song.description)}</p></div></div>
     <div id="preview-status" role="status"></div><div class="edit-actions actions"><a class="btn primary" href="#perform/${song.id}">${icon("Hand",19)}Start Playing</a>
       ${playButton(song,"edit","editor")}<button class="btn" data-action="save">${icon("Bookmark",18)}Save Version</button></div>
+    ${quickChanges()}
     <div class="workbench">
       <section class="panel control-panel">${sectionHead("Personalize",'<button class="link" data-action="reset">Reset</button>')}
         <div class="pitch"><b>Singing pitch</b><div class="stepper">
@@ -200,6 +353,11 @@ function editor() {
     };
   }
   showPose();
+  bindChanges();
+  if(tryProfile) {
+    const draft=tryProfile;tryProfile=null;
+    showChange("profile",draft);
+  }
 }
 function check(k,label) {
   return `<label class="rule">${label}<input type="checkbox" id="${k}" ${settings[k]?"checked":""}></label>`;
@@ -292,11 +450,16 @@ function rows(items, editable = false) {
 }
 function studio() {
   unmountList?.();
-  main.innerHTML = heading("My Studio") + '<p class="local">Private to this browser. Clearing site data removes your saved music.</p><div id="recording-list"></div>' +
+  main.innerHTML = heading("My Studio") + `<p class="local">${account?"Private to this account. Select Sync Studio to transfer changes.":"Private to this browser. Clearing site data removes your saved music."}</p>
+    <div class="studio-tools"><a class="profile-launch" href="#profile"><span class="pref-icon">${icon("AudioLines",25)}</span>
+    <span><b>Music Profile</b><small>${profileSummary()}</small></span>${icon("ChevronRight",18)}</a>
+    ${account?`<a href="#cloud" class="profile-launch"><span class="pref-icon">${icon("Monitor",24)}</span><span><b>Sync Studio</b><small>Send and receive private changes</small></span>${icon("ChevronRight",18)}</a>`:""}</div>
+    <div id="recording-list"></div>` +
     (library.versions.length ? sectionHead("Saved Versions") + rows(library.versions,true) : "") +
+    (library.history.length ? sectionHead("Arrangement History",'<button class="link" data-action="clear-history">Clear history</button>') + historyRows() : "") +
     (library.bookmarks.length ? sectionHead("Saved Templates") + grid(library.bookmarks.map(templateById)) : "") +
     (library.recent.length ? sectionHead("Recently Opened",'<button class="link" data-action="clear-recent">Clear history</button>') + rows(library.recent) : "") +
-    (!library.versions.length && !library.bookmarks.length ? `<div id="arrangement-empty"><div class="empty"><h2>Save your first arrangement</h2>
+    (!library.versions.length && !library.bookmarks.length && !library.history.length ? `<div id="arrangement-empty"><div class="empty"><h2>Save your first arrangement</h2>
     <p>Choose a template, adjust the sound and select Save Version to keep it here.</p>
     <a class="btn primary" href="#create">Create Music</a></div>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}</div>` : "");
   unmountList = mountTakes($("#recording-list"),{notify,signal:routeLife.signal});
@@ -308,7 +471,7 @@ function dialog(title, body) {
 function editItem(item, createNew) {
   dialog(createNew ? "Save to My Studio" : "Manage Version",`
     <form id="name-form"><label for="name">Version name</label><input required maxlength="72" id="name" value="${esc(item.name)}">
-      <p class="muted">Only on this device · ${tones[item.settings.tone]} · ${signed(item.settings.shift)} semitones</p>
+      <p class="muted">${account?"Private · Sync from My Studio":"Only on this device"} · ${tones[item.settings.tone]} · ${signed(item.settings.shift)} semitones</p>
       <div class="actions"><button class="btn primary">${createNew?"Save Privately":"Rename"}</button>
       ${createNew ? "" : '<button type="button" class="btn" data-action="export">Export Chords</button><button type="button" class="link danger" data-action="delete">Delete</button>'}</div>
     </form>`);
@@ -343,17 +506,43 @@ function editItem(item, createNew) {
   };
 }
 function preferences() {
-  dialog("Guest Settings",`<p>Templates, versions, recordings and drafts stay in this browser. Anyone using this browser profile can open them.</p>
-    <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(tones),library.freeTone)}</label>
-    <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a></div>`);
-  $("#prefs-save").onclick = () => {
-    library.freeTone = $("#preferred-tone").value;
-    sheet.close(); persist("Free Play preference saved.");
-  };
+  accountSettings({account,dialog,sheet,freeTone:library.freeTone,select,notify,
+    chooseTone:{tones,save(value){library.freeTone=value;persist("Free Play preference saved.");}}});
+}
+function profile() {
+  document.title="Music Profile · Gesture Music Lab";
+  musicProfile(main,{profile:library.profile,account,signal:routeLife.signal,notify,
+    save(next) {
+      library.profile=next;
+      const stored=persist();
+      render();
+      $("#mp-result").textContent=stored?"Preferences saved. Choose My preferences in any arrangement to compare the changes.":"Storage unavailable. Changes only last in this tab.";
+    },
+    select(next) {
+      dialog("Try on a song",'<p class="muted">Hear an arrangement before saving your preferences.</p><div class="song-choices">'+
+        templates.map(t=>`<button data-try-song="${t.id}">${art(t,"thumb")}<span>${esc(t.title)}</span>${icon("ChevronRight",17)}</button>`).join("")+'</div>');
+      for (const btn of sheet.querySelectorAll("[data-try-song]")) btn.onclick=()=>{
+        tryProfile=next;sheet.close();lastEditor="";go("edit/"+btn.dataset.trySong);
+      };
+    },
+    remove(){
+      dialog("Delete preferences?",`<p>Your voice range and playing preferences will be removed from this device. ${account?"Use Sync Now to remove them from the cloud. ":""}Saved music and versions stay in your Studio.</p><div class="actions"><button data-action="close" class="btn">Cancel</button><button class="btn destructive" id="confirm-remove-profile">Delete</button></div>`);
+      $("#confirm-remove-profile").onclick=()=>{
+        library.profile=null;sheet.close();persist("Music preferences removed.");render();
+      };
+    }});
+}
+function cloudPage() {
+  if(!account) return studio();
+  document.title="Sync Studio · Gesture Music Lab";
+  void cloudView(main,{account,key:storageKey,signal:routeLife.signal,dialog,sheet,
+    refresh(){library=readLibrary(storageKey);lastEditor="";}}).catch(()=>{
+      if(route==="cloud") notify("Couldn’t open your private Studio. Please sign in again.");
+    });
 }
 function messages() {
   main.innerHTML = heading("Messages") + `<div class="messages">
-    <section><h2>Conversations</h2><p>No conversations yet. In-app messaging is unavailable in guest mode.</p></section>
+    <section><h2>Conversations</h2><p>No conversations yet. Private messaging isn’t connected yet.</p></section>
     <form id="compose"><h2>Share a chord progression</h2><p>Write a note and copy it to your messaging app. Your draft stays on this device.</p>
       <label for="note">Your note</label><textarea id="note" rows="5" maxlength="2000" placeholder="Want to play this together?">${esc(library.draft)}</textarea>
       <label for="attach">Add an original template</label>
@@ -390,15 +579,17 @@ function messages() {
   sync(false);
 }
 function cacheChords(value) {
-  try { sessionStorage.setItem("gml.chords", value); }
+  try { sessionStorage.setItem(customKey, value); }
   catch { notify("This chord sheet is available until you reload."); }
 }
 function setSong(id) {
   if (lastEditor && lastEditor === id) return;
-  const next = id === "custom" ? customTemplate(customText || sessionStorage.getItem("gml.chords")) : templateById(id);
+  const next = id === "custom" ? customTemplate(customText || sessionStorage.getItem(customKey)) : templateById(id);
   if (!next) throw new Error("Template unavailable");
   song = next;
-  settings = initial(song); selected = 0; lastEditor = id;
+  const applied=library.history.find(v=>v.uid===history.state?.applied && belongs(v,song));
+  settings = applied ? {...applied.settings} : initial(song);
+  selected = 0; lastEditor = id;
 }
 function nav(section) {
   $("nav").innerHTML = sections.map(([id,symbol,label])=>
@@ -421,15 +612,14 @@ function render() {
     catch { route = "explore"; notify("This template isn’t available. Choose one from Explore."); }
   }
   if (sections.some(([key])=>key===route)) lastSection = route;
-  nav(route === "take" ? "studio" : ["edit","perform","free"].includes(route) ? "create" : route);
-  const pages = {home,explore,create,studio,messages,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
+  nav(["take","profile","cloud"].includes(route) ? "studio" : ["edit","perform","free"].includes(route) ? "create" : route);
+  const pages = {home,explore,create,studio,messages,profile,cloud:cloudPage,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
   pages[route]();
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
 }
-$("#account").innerHTML = `<button data-action="preferences" aria-label="Guest settings"><span class="avatar">${icon("UserRound",21)}</span>
- <span class="guest"><b>Guest</b><small>On this device</small></span>${icon("Settings",19)}</button>`;
+$("#account").innerHTML = sidebar(account);
 $(".skip").onclick = e => {e.preventDefault(); main.focus();};
 document.addEventListener("click",e=>{
   const el = e.target.closest("a,button");
@@ -460,6 +650,13 @@ document.addEventListener("click",e=>{
     player.play("chord-"+selected,[{...arrange(song,settings).steps[selected],durationMs:1350}],settings.tone);
     return;
   }
+  if(d.historyItem) {
+    const v=library.history.find(i=>i.uid===d.historyItem);
+    if(!v) return;
+    song=restoreSong(v);settings={...v.settings};selected=0;lastEditor=song.id;
+    if(song.id==="custom"){customText=v.chords;cacheChords(customText);}
+    go("edit/"+song.id);return;
+  }
   if (d.open) {
     const item = [...library.versions,...library.recent].find(v=>v.uid===d.open);
     if (!item) return notify("This version is no longer available.");
@@ -474,19 +671,21 @@ document.addEventListener("click",e=>{
   switch(d.action) {
     case "clear": filters=defaults(); explore(); $("#search").focus(); break;
     case "preferences": preferences(); break;
+    case "clear-history": clearHistory();break;
     case "close": sheet.close(); break;
     case "example": $("#progression").value="C Am\nF G7 C"; $("#progression").focus(); break;
-    case "reset": settings=initial(song);selected=0;refreshEditor('[data-action="reset"]');break;
+    case "reset": history.replaceState(null,"");settings=initial(song);selected=0;refreshEditor('[data-action="reset"]');break;
     case "save": editItem(itemFor(song,settings),true); break;
     case "clear-recent": library.recent=[]; persist("History cleared."); studio(); break;
   }
 });
+sheet.addEventListener("close",()=>{if(player.active?.startsWith("compare")) player.stop();});
 window.addEventListener("hashchange",render);
 window.addEventListener("pagehide",()=>{dispose?.();dispose=null;});
 window.addEventListener("pageshow",e=>{if(e.persisted) render();});
 window.addEventListener("storage",e=>{
   if (e.key !== storageKey || unsaved || sheet.open) return;
-  library = readLibrary();
+  library = readLibrary(storageKey);
   if (route === "studio") {player.stop();studio();}
 });
 render();

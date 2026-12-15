@@ -1,0 +1,158 @@
+// Run with node tests/profile-browser.mjs 4178 against a local checkout.
+// Audio inputs are isolated Web Audio streams. Never request real devices or
+// sign into a user account. Clean storage is local to this browser context.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { storageKey } from "../assets/lab/library.js";
+
+const root="http://127.0.0.1:"+Number(process.argv[2] || 4178)+"/";
+const browser=await chromium.launch({channel:"chrome"});
+try {
+  const context=await browser.newContext({permissions:[],viewport:{width:1280,height:960}});
+  const p=await context.newPage();
+  p.setDefaultTimeout(8000);
+  const errors=[],external=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  await p.route("**/*",route=>{
+    const url=route.request().url();
+    if (url===root+"assets/lab/config.local.json") return route.fulfill({json:{}});
+    if (!url.startsWith(root)) {
+      external.push(new URL(url).origin);
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await p.addInitScript(()=>{
+    const probe=window.profileTest={requests:[],inputs:[],reference:[],mode:"deny"};
+    const start=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(...args) {
+      probe.reference.push(this.frequency.value);
+      return start.apply(this,args);
+    };
+    Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async opts=>{
+      probe.requests.push(opts);
+      if (!opts.audio || opts.video!==false) throw new Error("Audio only");
+      if (probe.mode==="deny") throw new DOMException("Blocked by fixture","NotAllowedError");
+      const ctx=new AudioContext({sampleRate:48000});
+      await ctx.resume();
+      const out=ctx.createMediaStreamDestination();
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.frequency.value=Number(probe.mode)||220;
+      gain.gain.value=probe.mode==="silent" ? 0 : .16;
+      osc.connect(gain).connect(out);
+      start.call(osc);
+      const input={ctx,track:out.stream.getAudioTracks()[0]};
+      probe.inputs.push(input);
+      if (probe.mode==="late") await new Promise(resolve=>{probe.release=resolve;});
+      return out.stream;
+    }});
+  });
+  const q=s=>p.locator(s),tap=s=>q(s).click(),choose=(key,v)=>q("#mp-"+key).selectOption(String(v));
+  const guest=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)) || {},storageKey);
+  const mode=v=>p.evaluate(v=>{window.profileTest.mode=v;},v);
+  const read=k=>q("#mp-"+k).inputValue();
+  const stopped=()=>p.waitForFunction(()=>window.profileTest.inputs.every(input=>input.track.readyState==="ended"));
+  const pitch=()=>q('output[aria-label="Semitones"]').innerText();
+  await p.goto(root+"#profile");
+  await q("#save-profile").waitFor();
+  assert.equal(await p.evaluate(()=>window.profileTest.requests.length),0);
+  assert.equal(await q("#voice-display").textContent(),"Find your range");
+  assert(await q('[data-tone-note="low"]').isDisabled());
+  await choose("low",57);
+  await tap("#save-profile");
+  assert.match(await q("#mp-status").textContent(),/higher note/);
+  assert(!(await guest()).profile);
+  await choose("high",52);
+  await tap("#save-profile");
+  assert(!(await guest()).profile);
+  await tap('[data-listen="low"]');
+  await p.waitForFunction(()=>document.querySelector("#mp-status").textContent.includes("unavailable"));
+  assert.equal(await read("low"),"57");
+  await tap('[data-tone-note="low"]');
+  await p.waitForFunction(()=>window.profileTest.reference.includes(220));
+  assert.equal(await p.evaluate(()=>window.profileTest.requests.length),1);
+  console.log("PASS invalid range rejected, denied permission preserves selection, 220 Hz reference oscillator started.");
+  await tap("#clear-range");
+  assert.equal(await read("low"),"");
+  assert.equal(await read("high"),"");
+  await mode("silent");
+  await tap('[data-listen="low"]');
+  await p.waitForFunction(()=>document.querySelector("#voice-display").textContent==="Sing now");
+  await p.waitForTimeout(850);
+  assert.equal(await read("low"),"");
+  await tap('[data-listen="low"]');
+  await stopped();
+  for (const [key,freq,midi] of [["low",110,"45"],["high",440,"69"]]) {
+    await mode(freq);
+    await tap('[data-listen="'+key+'"]');
+    await p.waitForFunction(([key,n])=>document.querySelector("#mp-"+key).value===n,[key,midi]);
+    await stopped();
+  }
+  assert.equal(await q("#voice-display").textContent(),"A2 – A4");
+  assert(!(await guest()).profile,"Listening must never persist a range by itself.");
+  const requests=await p.evaluate(()=>window.profileTest.requests);
+  assert.equal(requests.length,4);
+  assert(requests.every(q=>q.audio && q.video===false));
+  console.log("PASS silence rejected, steady 110/440 Hz test streams detected as A2/A4, microphone tracks ended.");
+  const choices={tone:"cello",style:"Cinematic",rate:.75,octave:-1,gesture:"fixed-right"};
+  for (const [key,value] of Object.entries(choices)) await choose(key,value);
+  await tap("#save-profile");
+  await q("#delete-profile").waitFor();
+  const saved={...choices,low:45,high:69};
+  assert.deepEqual((await guest()).profile,saved);
+  await p.reload();
+  await q("#save-profile").waitFor();
+  for (const [key,value] of Object.entries(saved)) assert.equal(await read(key),String(value));
+  assert.equal(await p.evaluate(()=>window.profileTest.requests.length),0);
+  await choose("tone","guitar");
+  await tap("#try-profile");
+  await tap('[data-try-song="blue-hour"]');
+  await q("#apply-change").waitFor();
+  assert.match(await q(".variant").nth(1).innerText(),/Nylon Guitar/);
+  await tap('#sheet .actions [data-action="close"]');
+  assert.deepEqual((await guest()).profile,saved);
+  assert.equal(await q("#tone").inputValue(),"warmSynth");
+  assert.equal(await pitch(),"0");
+  await tap('[data-shift="1"]');
+  assert.equal(await pitch(),"+1");
+  await tap('[data-edit-preset="profile"]');
+  await q("#apply-change").waitFor();
+  assert.match(await q(".variant").nth(1).innerText(),/Deep Cello/);
+  assert.equal(await q("#tone").inputValue(),"warmSynth");
+  await tap("#apply-change");
+  assert.equal(await q("#tone").inputValue(),"cello");
+  assert.equal(await q("#rate").inputValue(),"0.75");
+  assert.equal(await q("#octave").inputValue(),"-1");
+  assert.equal(await pitch(),"+1");
+  const history=(await guest()).history;
+  assert(history.length>=2);
+  assert(history.every(row=>row.settings.shift===1));
+  console.log("PASS preferences persist, unsaved trial leaves profile untouched, apply keeps explicit semitone despite range.");
+  await p.goto(root+"#profile");
+  await q("#delete-profile").waitFor();
+  await tap("#clear-range");
+  await tap("#save-profile");
+  assert.deepEqual((await guest()).profile,{...saved,low:null,high:null});
+  await tap("#delete-profile");
+  await tap('#sheet .actions [data-action="close"]');
+  assert((await guest()).profile);
+  await tap("#delete-profile");
+  await tap("#confirm-remove-profile");
+  await p.reload();
+  await q("#save-profile").waitFor();
+  assert.equal((await guest()).profile,null);
+  assert.deepEqual((await guest()).history,history);
+  assert.equal(await q("#delete-profile").count(),0);
+  assert.equal(await read("tone"),"");
+  await mode("late");
+  await tap('[data-listen="high"]');
+  await p.waitForFunction(()=>!!window.profileTest.release);
+  await tap('nav [href="#studio"]');
+  await q('.profile-launch[href="#profile"]').waitFor();
+  await p.evaluate(()=>window.profileTest.release());
+  await stopped();
+  assert.equal((await guest()).profile,null);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(external,[]);
+  console.log("PASS clear, cancel, confirmed delete retain music history, late permission released on navigation, no external traffic.");
+} finally {await browser.close();}

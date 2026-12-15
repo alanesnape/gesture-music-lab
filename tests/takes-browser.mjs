@@ -35,9 +35,14 @@ window.record=async (mode,id,quiet=false)=>{
   const session={songId:"blue-hour",tone:"guitar",settings:{shift:-2}};
   const aspect="16:9";
   await takes.createDraft({id,title:"Blue Hour",mode,aspect,session});
+  let flushed=0;
   const take=await startCapture({source,mode,aspect,
-    onChunk:(blob,index,info)=>takes.appendChunk(id,blob,info.elapsedMs)});
+    onChunk:async(blob,index,info)=>{await takes.appendChunk(id,blob,info.elapsedMs);flushed++;}});
+  // Recorder timeslices are approximate. Wait for a journal entry before
+  // requesting the final chunk, even on a busy machine.
+  const deadline=performance.now()+5500;
   await new Promise(r=>setTimeout(r,2400));
+  while(!flushed && performance.now()<deadline) await new Promise(r=>setTimeout(r,100));
   const result=await take.stop();
   tone.stop();
   await ctx.close();

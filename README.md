@@ -6,7 +6,7 @@ Fanqi Zhu’s adaptation of [Eric Wei’s Gesture Synth](https://github.com/eric
 
 ## Local development
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` in the checkout and open [localhost](http://127.0.0.1:8000/). No build step or API keys are needed. Use localhost or HTTPS for camera access. The original MediaPipe runtime and model are fetched when tracking starts. Device access is optional. Click a chord to play without a camera.
+Run `python3 tools/serve.py --open` from the repository root. The [loopback preview](http://127.0.0.1:4178/) serves the app without exposing backend files or logging sign-in callback codes. Guest mode requires no build or credentials. Use localhost or HTTPS for camera access. The original MediaPipe runtime and model are fetched when tracking starts. Device access is optional. Click a chord to play without a camera.
 
 The [production site](https://alanesnape.github.io/gesture-music-lab/) remains separate. This branch is for development only. Confirm before changing production. See the [deployment audit and rollback procedure](docs/AUDIT.md).
 
@@ -16,6 +16,7 @@ The [production site](https://alanesnape.github.io/gesture-music-lab/) remains s
 - [架构及设计系统](docs/ARCHITECTURE.md) · [数据库、权限、验证](docs/DATABASE.md) · [开发路线与验收](docs/ROADMAP.md)
 - [音乐引擎与模板质量校验](docs/MUSIC.md) · [美术来源及生成记录](docs/ARTWORK.md) · [Phase 0–1 验证与待办](docs/VERIFICATION.md)
 - [Phase 2 辅助演奏、录制与验证](docs/PHASE-2.md)
+- [Phase 3 个性化与验收](docs/PHASE-3.md) · [登录](docs/AUTH.md) · [私人同步](docs/CLOUD.md) · [编配服务](server/README.md)
 
 ## Try the development build
 
@@ -23,6 +24,8 @@ Start in **Explore**. Preview a template or choose **Use Template** to change pi
 
 Follow the dashed hand guides in **Self-paced**, or try **Guided** on Blue Hour. Choose **Free** to turn the hints off. Record Starfield, Camera or Audio only. Press **Record** and play with your hands or tap individual chords without a camera. Microphone input is opt-in. Preview, trim, save a private copy, export or retake. Important recordings should also be downloaded. Clearing site data removes local drafts and saved recordings.
 
-Accounts, cloud storage, public posting, AI generation and live chat are future milestones. Messages currently supports writing a local draft and copying or sharing it through the device. No external account or API key is needed through Phase 2. See the [recording test guide and remaining device checks](docs/PHASE-2.md).
+Open **My Studio → Music Profile** to try a different sound, register, hand preference or speed on a song. In **Blue Hour**, choose **Soft & slow**, listen to both versions, apply the change and restore a previous version from **Version History**. These local controls also work offline once the app is loaded.
+
+[Configure a development project](docs/AUTH.md) for accounts. Copying guest data is opt-in. **Sync Studio → Sync Now** transfers private changes on each device. The optional [arrangement gateway](server/README.md) needs separate server configuration and a verified account. See [Phase 3 verification](docs/PHASE-3.md) for outstanding live checks. Public posting and real-time chat remain future work. Messages supports a local draft and device sharing.
 
 To run the offline music tests with Node 24 use `node --test tests/music-engine.mjs tests/factory-cli.mjs tests/stage.mjs tests/ghost.mjs`. For browser and database tests see [verification](docs/VERIFICATION.md). Review licensing before any public rollout. The old portfolio assets remain in the source history and are not loaded by the new entry point.

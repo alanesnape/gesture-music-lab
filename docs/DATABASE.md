@@ -1,12 +1,15 @@
 # 数据库与访问边界
 
-此分支的模板库不依赖云端数据库。数据库迁移面向新的 Supabase 项目，已在隔离的 PostgreSQL 兼容环境执行。尚未连接托管项目、发送登录邮件、上传作品或启用实时订阅。以下流程把已经实现的数据库规则与接入前还要完成的工作分开。
+访客可离线编配。独立 Supabase 开发项目已顺序应用 001 至 006，24 张应用与内部表均启用 RLS，存储桶 `lab-private` 为私有。身份、文件传输和同步的托管验收仍需本人登录。正式站未切换到此项目。
 
 ## 文件与执行顺序
 
 1. [001_foundation.sql](../db/001_foundation.sql) 建立 21 张业务表、2 张内部表、索引、外键、逐表 RLS、列级授权、请求与预算函数。需要 PostgreSQL 15+、Supabase 的 Auth 模式和标准角色。
 2. [002_storage.sql](../db/002_storage.sql) 在现有 Supabase Storage 上建立私有桶和对象策略。依赖 `storage.objects.owner_id`、已启用的 RLS 和存储服务自己的权限。两个文件各自使用事务，只执行一次。存在同名资源时应先审查差异。
-3. [test.mjs](../db/test.mjs) 在独立内存库中创建测试角色、最小 Auth 和 Storage 表，再按上述顺序执行迁移。它没有生产连接参数。
+3. [003_studio_sync.sql](../db/003_studio_sync.sql) 建立 `studio_snapshots`、防止并发覆盖的修订号与受控写入 RPC。偏好、版本和媒体索引归属 Auth 账户，无需先创建公开主页。参见[同步设计及删除语义](CLOUD.md)。
+4. [004_restrict_event_trigger.sql](../db/004_restrict_event_trigger.sql) 仅在自动 RLS 事件函数存在且定义匹配时撤销客户端直接调用权限，保留事件触发器。
+5. [005_studio_policy_initplan.sql](../db/005_studio_policy_initplan.sql) 和 [006_studio_claims.sql](../db/006_studio_claims.sql) 优化 RLS 的身份取值方式。保留所有权与非匿名条件。
+6. [test.mjs](../db/test.mjs) 在独立内存库中创建测试角色、最小 Auth 和 Storage 表，再按上述顺序执行迁移。它没有生产连接参数。
 
 在仓库根目录用 Node 运行数据库回归测试。以下命令把测试依赖安装在临时目录，网页无需加载 PGlite。
 
@@ -44,14 +47,14 @@ PGLITE_MODULE="$deps/node_modules/@electric-sql/pglite/dist/index.js" node db/te
 ### 身份和授权
 
 - 使用独立开发项目。只把 `public` 等明确需要的模式暴露给 Data API，禁止暴露 `lab_private`。迁移由数据库所有者执行，应用不保存其凭据。
-- 首次登录后创建公开资料，显示本机游客数据清单，由本人选择是否迁入。使用客户端稳定 UUID 与重试去重，不自动清除本地副本。
+- 首次登录后仅进入私人空间，显示本机游客数据清单，由本人选择是否迁入。使用客户端稳定 UUID 与重试去重，不自动清除本地副本。
 - Google 和邮箱验证码先在开发域名配置回调并验证撤销、过期、退出和限流。第三方音乐服务只保存实际授权的范围。读取歌单不会授予原始音频分析权限。
 - 客户端只使用允许公开的项目地址与 publishable key。服务密钥、LLM 密钥、OAuth 客户端密钥和刷新令牌只进服务器密钥管理。服务角色可绕过 RLS，每个特权操作必须从验证过的令牌重新获取主体并检查所有权。
 - RLS 辅助函数固定空 `search_path`，跨表权限函数留在内部模式。公开聊天 RPC 使用调用者权限。依据 [Supabase 行级安全文档](https://supabase.com/docs/guides/database/postgres/row-level-security)。
 
 ### 录制、保存与发布
 
-1. 首次保存只写本人空间。用本人的登录令牌把文件上传至 `lab-private/<本人 UUID>/<随机 ID>.<扩展名>`。对象策略同时核对路径和 `owner_id`，拒绝覆盖。重新编辑时另存文件。参考 [Storage 访问控制](https://supabase.com/docs/guides/storage/security/access-control)和[对象所有权](https://supabase.com/docs/guides/storage/security/ownership)。
+1. 首次保存只写本机。用户主动同步时，用本人的登录令牌把文件上传至 `lab-private/<本人 UUID>/<录制 UUID>.media`。对象策略同时核对路径和 `owner_id`，拒绝覆盖。重新编辑时另存文件。参考 [Storage 访问控制](https://supabase.com/docs/guides/storage/security/access-control)和[对象所有权](https://supabase.com/docs/guides/storage/security/ownership)。
 2. 服务端复核文件存在性、字节大小、实际媒体类型、时长和上传额度。失败时清理孤立对象。RLS 对路径的检查无法验证音视频内容。
 3. 在独立的发布确认操作中选择是否允许复用。服务端校验作者、来源和音乐授权，验证编配可演奏性，清除私有档案与内部路径，生成可公开播放的衍生文件。通过受信事务写入 `posts` 及内部关联。原件继续保留在私有桶。模板许可关闭时不写复用引用，也不把私人编配快照复制进动态。
 4. 播放接口按动态 ID 重新检查发布状态和访问者权限，只给短效播放地址。撤回时立即停止签发并清理衍生文件。已签发地址最迟到期失效。
@@ -66,6 +69,6 @@ PGLITE_MODULE="$deps/node_modules/@electric-sql/pglite/dist/index.js" node db/te
 
 ## 发布前验证与回退
 
-本地回归的 65 项断言全部通过，覆盖了权限隔离、消息请求与拒绝、越权读写、跨账号关联、私有文件、删除、额度和回滚。下一步在有授权的测试项目中使用独立账号验证 Auth、PostgREST、Storage API、签名地址、Realtime 和并发提交，再验证从浏览器录制到另一用户复用的完整流程。模板内容校验、公开授权审核、举报处置与后台服务仍需独立实现。
+本地回归的 102 项断言全部通过，覆盖了权限隔离、消息请求与拒绝、越权读写、跨账号关联、私有文件、删除、额度和回滚。下一步在有授权的测试项目中使用独立账号验证 Auth、PostgREST、Storage API、签名地址、Realtime 和并发提交，再验证从浏览器录制到另一用户复用的完整流程。模板内容校验、公开授权审核、举报处置与后台服务仍需独立实现。
 
-本次未运行云端迁移。正式应用前应留存可恢复的数据与对象备份，先在可丢弃项目中验证恢复。单份迁移失败时由事务回滚。已经提交的迁移使用经过验证的前向修复或恢复独立快照，避免对有用户数据的库执行整库删除。
+本次只修改独立开发项目。正式应用前应留存可恢复的数据与对象备份，先在可丢弃项目中验证恢复。单份迁移失败时由事务回滚。已经提交的迁移使用经过验证的前向修复或恢复独立快照，避免对有用户数据的库执行整库删除。

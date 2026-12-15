@@ -36,7 +36,7 @@ try {
     grant usage on schema auth to authenticated, anon, service_role;
     create schema storage;
     create table storage.buckets(id text primary key, name text unique, public boolean, allowed_mime_types text[]);
-    create table storage.objects(bucket_id text references storage.buckets, owner_id text, name text,
+    create table storage.objects(bucket_id text references storage.buckets, owner_id text, name text, metadata jsonb,
       primary key (bucket_id, name));
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated, anon;
@@ -46,13 +46,68 @@ try {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
   `);
-  for (const file of ['001_foundation.sql','002_storage.sql']) {
+  for (const file of ['001_foundation.sql','002_storage.sql','003_studio_sync.sql','004_restrict_event_trigger.sql','005_studio_policy_initplan.sql','006_studio_claims.sql']) {
     await db.exec(await readFile(new URL(file,import.meta.url),'utf8'));
   }
   check(await value("select public from storage.buckets where id = 'lab-private'"),false,'private bucket');
-  check(await value("select count(*)::int from pg_tables where schemaname in ('public','lab_private') and rowsecurity"),23,'RLS on every application table');
+  check(await value("select count(*)::int from pg_tables where schemaname in ('public','lab_private') and rowsecurity"),24,'RLS on every application table');
   check(await value("select count(*)::int from pg_proc p join pg_namespace n on p.pronamespace=n.oid where n.nspname='public' and p.prosecdef"),0,'no public security-definer RPCs');
   for (const id of [a,b,c]) await sql('insert into auth.users values($1)',[id]);
+  // Phase 3 account sync cannot depend on a public profile existing.
+  const snap = {schema:1, updatedAt:123, library:{versions:[]}, takes:[]};
+  const saveStudio = 'select public.save_studio_snapshot($1,$2,$3)';
+  const takeId = '20000000-0000-4000-8000-000000000004';
+  const path = a+'/'+takeId+'.media';
+  const media = {id:takeId, bytes:50, mime:'audio/webm;codecs=opus'};
+  const withTake = {...snap,takes:[media]};
+  await as(null);
+  await denied('select data from studio_snapshots');
+  await denied(saveStudio,[a,0,snap]);
+  await denied('select lab_private.commit_studio($1,$2,$3)',[a,0,snap]);
+  await as(a);
+  await denied('insert into studio_snapshots(owner_id,revision,data) values($1,100,$2)',[a,snap]);
+  await denied('select window_writes from studio_snapshots');
+  await denied('delete from studio_snapshots');
+  await denied('update studio_snapshots set revision=100');
+  await denied(saveStudio,[b,0,snap]);
+  await denied(saveStudio,[a,0,{}],'22023');
+  await denied(saveStudio,[a,0,{...snap,library:{note:'1'.repeat(3145728)}}],'54000');
+  await denied(saveStudio,[a,0,withTake],'PT422');
+  check(await value(saveStudio,[a,0,snap]),1,'first account snapshot without a public profile');
+  await denied(saveStudio,[a,0,snap],'PT409');
+  await denied(saveStudio,[a,8,snap],'PT409');
+  await denied(saveStudio,[a,1,{...snap,takes:[media,media]}],'22023');
+  await denied(saveStudio,[a,1,{...snap,takes:[{...media,id:'../secret'}]}],'22023');
+  await sql(`insert into storage.objects(bucket_id,owner_id,name,metadata) values ('lab-private',$1,$2,$3)`,
+    [a,path,{size:50,mimetype:'audio/webm'}]);
+  await denied(saveStudio,[a,1,{...snap,takes:[{...media,bytes:4}]}],'PT422');
+  await denied(saveStudio,[a,1,{...snap,takes:[{...media,mime:'video/mp4'}]}],'PT422');
+  check(await value(saveStudio,[a,1,withTake]),2,'CAS accepts owned bytes');
+  check(await value('select data from studio_snapshots'),withTake,'own private snapshot readable');
+  check((await sql('delete from storage.objects where name=$1 returning name',[path])).length,0,'cannot remove referenced object');
+  await sql(`select set_config('request.jwt.claims','{"is_anonymous":true}',false)`);
+  check(await value('select count(owner_id)::int from studio_snapshots'),0,'anonymous JWT cannot access Studio');
+  check(await value('select count(*)::int from storage.objects'),0,'anonymous JWT cannot access files');
+  await denied(saveStudio,[a,2,snap]);
+  await sql(`select set_config('request.jwt.claims','{}',false)`);
+  await as(b);
+  check(await value('select count(owner_id)::int from studio_snapshots'),0,'B cannot see A private snapshot');
+  await denied('select lab_private.commit_studio($1,$2,$3)',[a,2,snap]);
+  await denied(saveStudio,[a,2,snap]);
+  await denied(saveStudio,[b,0,withTake],'PT422');
+  check(await value(saveStudio,[b,0,snap]),1,'an independent second device account');
+  await as(a);
+  await denied(saveStudio,[a,1,snap],'PT409');
+  check(await value('select revision from studio_snapshots'),2,'stale writer left committed revision intact');
+  check(await value(saveStudio,[a,2,snap]),3,'owner can clear media references');
+  check((await sql('delete from storage.objects where name=$1 returning name',[path])).length,1,'unreferenced private file removable');
+  await denied(saveStudio,[a,3,withTake],'PT422');
+  await sql("begin");
+  await sql("savepoint studio_quota");
+  for(let i=3;i<60;i++) await sql(saveStudio,[a,i,snap]);
+  await denied(saveStudio,[a,60,snap],'PT429');
+  await sql("rollback to savepoint studio_quota");
+  await sql("commit");
   for (const [id,handle] of [[a,'case_a'],[b,'case_b'],[c,'case_c']]) {
     await as(id);
     await sql('insert into profiles(id,handle,display_name) values($1,$2,$2)',[id,handle]);
@@ -165,6 +220,8 @@ try {
   await sql('delete from auth.users where id=$1',[a]);
   check(await value("select count(*)::int from conversation_members where user_id=$1",[a]),0,'deleting account cascades memberships');
   check(await value("select count(*)::int from lab_private.usage_counters where owner_id=$1",[a]),0,'deleting account clears usage counters');
+  check(await value('select count(*)::int from studio_snapshots where owner_id=$1',[a]),0,'account deletion clears Studio');
+  check(await value('select count(*)::int from studio_snapshots where owner_id=$1',[b]),1,'another Studio survives account deletion');
   console.log(checks,'checks passed');
 } catch (error) {
   console.error(error.message, error.code, error.detail, error.where, error.position,

@@ -7,3 +7,5 @@ node_modules/
 *.key
 playwright-report/
 test-results/
+
+assets/lab/config.local.json
