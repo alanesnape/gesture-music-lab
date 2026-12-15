@@ -5,7 +5,13 @@ import { icon } from "./icons.js";
 
 const storageKey = "gml.auth.v1." + (config.url ? new URL(config.url).host : "guest");
 const pending = storageKey + ".pending";
-const limited = "Too many attempts. Wait a moment before trying again.";
+const limited = "Too many attempts. Please wait before trying again.";
+const mailLimited = "The email limit has been reached. No new link was sent. Try again later or keep playing as a guest.";
+const emailCooldown = storageKey + ".next-email";
+const localPreview = typeof location !== "undefined" && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const instructions = localPreview
+  ? "Open the email link in this browser on this computer. This local preview won’t open on your phone."
+  : "Open the email link in this browser on the same device.";
 const unavailable = "Sign-in is unavailable right now. Try again or continue as a guest.";
 const expired = "This link has expired or was opened in another browser. Request a new email here.";
 let loading, active = null, change = ()=>{}, initialized = false, modal, epoch=0;
@@ -52,7 +58,10 @@ async function request(url,options={}) {
 function publish(session) {
   if (active?.access_token===session?.access_token && active?.user.email===session?.user.email) return;
   active=session;
-  if (session) modal?.close();
+  if (session) {
+    try { localStorage.removeItem(emailCooldown); } catch {}
+    modal?.close();
+  }
   if (initialized) change(session);
 }
 
@@ -158,7 +167,9 @@ export async function signOut() {
 }
 
 function humanError(error,action) {
-  if (error?.status===429 || /rate_limit/.test(error?.code || "")) return limited;
+  if (error?.status===429 || /rate_limit/.test(error?.code || "")) {
+    return action==="send" ? mailLimited : limited;
+  }
   if (action==="verify" && (error?.status===403 || error?.status===400 || error?.code==="otp_expired")) {
     return "That code is invalid or has expired. Check your email or request a new code.";
   }
@@ -250,7 +261,7 @@ function openSheet(notice="") {
       <button class="round" type="button" aria-label="Close">${icon("X",19)}</button>
     </div>
     <h2 id="auth-title" tabindex="-1">Sign in</h2>
-    <p id="auth-intro">Open your private studio on another device. You choose what to bring from this browser.</p>
+    <p id="auth-intro">${localPreview ? instructions : "Open your private studio on another device. You choose what to bring from this browser."}</p>
     <div id="auth-options" hidden>
       <button class="btn" id="auth-google" hidden>Continue with Google</button>
       <div id="auth-divider" hidden>or</div>
@@ -278,7 +289,20 @@ function openSheet(notice="") {
   const status=$("#auth-progress"), problem=$("#auth-error"), retry=$("#auth-retry"), resend=$("#auth-resend");
   const prompt=intro.textContent;
   const controller=new AbortController();
-  let countdown, retryAt=0, busy=false;
+  let countdown, busy=false;
+  const sendButton=send.querySelector("button");
+  function cooldown() {
+    // Limit repeated clicks even if the sheet is closed or opened in another tab.
+    // This is a minimum interval, not a prediction of the provider’s quota reset.
+    try {
+      const until=Number(localStorage.getItem(emailCooldown));
+      return Number.isFinite(until) && until<=Date.now()+60000 ? Math.max(0,Math.ceil((until-Date.now())/1000)) : 0;
+    } catch { return 0; }
+  }
+  function pauseEmail() {
+    try { localStorage.setItem(emailCooldown,String(Date.now()+60000)); } catch {}
+    tick();
+  }
   const controls=d.querySelectorAll("form button,form input,#auth-google,#auth-retry");
   function lock(text) {
     busy=Boolean(text);
@@ -289,11 +313,15 @@ function openSheet(notice="") {
     tick();
   }
   function tick() {
-    const remaining=Math.max(0,Math.ceil((retryAt-Date.now())/1000));
+    const remaining=cooldown();
+    sendButton.disabled=busy || remaining>0;
+    sendButton.textContent=remaining ? "Wait "+remaining+"s to retry" : "Continue with Email";
     resend.disabled=busy || remaining>0;
     resend.textContent=remaining ? "Resend in "+remaining+"s" : "Resend Email";
-    if (!remaining) clearInterval(countdown);
+    if (remaining && !countdown) countdown=setInterval(tick,1000);
+    if (!remaining) { clearInterval(countdown);countdown=undefined; }
   }
+  window.addEventListener("storage",e=>{ if(e.key===emailCooldown) tick(); },{signal:controller.signal});
   const alive=()=>d.open && !controller.signal.aborted;
   d.addEventListener("close",()=>{
     controller.abort(); clearInterval(countdown);d.remove();
@@ -322,7 +350,7 @@ function openSheet(notice="") {
   }
   retry.onclick=discover;
   async function run(action) {
-    if (busy) return;
+    if (busy || (action==="send" && cooldown()>0)) return;
     lock(action==="send" ? "Requesting your email…" : action==="google" ? "Opening Google…" : "Checking your code…");
     try {
       const auth=await client();
@@ -345,11 +373,9 @@ function openSheet(notice="") {
         options.hidden=true;
         verify.hidden=false;
         title.textContent="Check your email";
-        intro.textContent="Check "+address.value.trim()+" for a sign-in link. Open it in this browser on the same device. If the email contains a code, enter it below.";
+        intro.textContent="Check "+address.value.trim()+". "+instructions;
         code.value="";
-        retryAt=Date.now()+60000;
-        clearInterval(countdown);
-        countdown=setInterval(tick,1000);
+        pauseEmail();
       } else {
         const {error}=await auth.verifyOtp({email:address.value.trim(),token:code.value.trim(),type:"email"});
         if (error) throw error;
@@ -357,7 +383,11 @@ function openSheet(notice="") {
         try { localStorage.removeItem(pending); } catch {}
       }
     } catch (error) {
-      if (alive()) problem.textContent=humanError(error,action);
+      if (alive()) {
+        const message=humanError(error,action);
+        if (message===mailLimited) pauseEmail();
+        problem.textContent=message;
+      }
     } finally {
       if (alive()) {lock(""); if (!verify.hidden) code.focus();}
     }
@@ -367,7 +397,7 @@ function openSheet(notice="") {
   verify.onsubmit=e=>{e.preventDefault();void run("verify");};
   resend.onclick=()=>run("send");
   $("#auth-change").onclick=()=>{
-    clearInterval(countdown);options.hidden=false;verify.hidden=true;
+    options.hidden=false;verify.hidden=true;tick();
     title.textContent="Sign in"; intro.textContent=prompt;
     code.value="";problem.textContent="";address.focus();
   };

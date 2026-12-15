@@ -46,7 +46,7 @@ const browser=await chromium.launch({channel:"chrome"});
 try {
   const context=await browser.newContext({permissions:[],viewport:{width:1160,height:870}});
   const errors=[],traces=[];
-  let enabled=false, google=false, throwSettings=false, challenge, signin, callbacks=0;
+  let enabled=false, google=false, throwSettings=false, throttle=false, challenge, signin, callbacks=0;
   const page=await context.newPage();
   page.on("pageerror",e=>errors.push(e.message));
   page.setDefaultTimeout(localSdk?6500:30000);
@@ -71,6 +71,7 @@ try {
       if (path!=="/auth/v1/authorize" && r.headers().apikey!==key) return json({},401);
       if (path==="/auth/v1/settings") return throwSettings ? json({},503) : json({external:{email:true,google}});
       if (path==="/auth/v1/otp") {
+        if (throttle) return json({code:"over_email_send_rate_limit",msg:"Email rate limit exceeded"},429);
         const body=r.postDataJSON();
         if (body.email!==user.email || body.code_challenge_method!=="s256" || url.searchParams.get("redirect_to")!==base) return json({},400);
         challenge=body.code_challenge;
@@ -131,7 +132,9 @@ try {
   await page.locator("#auth-address").waitFor();
   assert.equal(await page.locator("#auth-google").isVisible(),false);
   assert.equal(traces.includes("sdk"),false);
+  assert.match(await page.locator("#auth-intro").innerText(),/this browser on this computer/);
   await send();
+  assert.match(await page.locator("#auth-intro").innerText(),/won’t open on your phone/);
   assert.equal(await page.locator("#auth-resend").isDisabled(),true);
   await page.fill("#auth-code","999999");await click("#auth-verify .primary");
   await page.waitForFunction(()=>document.querySelector("#auth-error")?.textContent.includes("invalid"));
@@ -151,9 +154,17 @@ try {
   await logout();
   console.log("PASS no auth requests for guests, provider discovery, invalid OTP, verified OTP, verified restore, refresh and local sign-out.");
   await open();await send();
-  await ready(base+"?code="+actionCode);await signedIn();
-  assert.equal(page.url(),base);assert.equal(callbacks,1);
+  const tab=await context.newPage();
+  tab.setDefaultTimeout(9000);tab.on("pageerror",e=>errors.push(e.message));
+  await tab.goto(base+"?code="+actionCode);
+  await tab.waitForFunction(()=>Boolean(window.ready && window.session?.access_token));
+  await signedIn();
+  assert.equal(tab.url(),base);assert.equal(callbacks,1);
+  assert.equal(await tab.evaluate(()=>window.session.user.id),user.id);
   await logout();
+  await tab.waitForFunction(()=>window.session===null);
+  await tab.close();
+  console.log("PASS email in new tab, both tabs verified, code stripped, cross-tab logout complete (isolated HTTP only)");
   await ready(base+"?code="+randomUUID());
   await page.locator("#auth-address").waitFor();
   assert.equal(await page.evaluate(()=>window.session),null);
@@ -172,6 +183,22 @@ try {
   assert.equal(callbacks,2);
   assert.equal(page.url(),base);
   await logout();
+  throttle=true;
+  await open();
+  await page.fill("#auth-address",user.email);
+  await click("#auth-email button");
+  await page.waitForFunction(()=>document.querySelector("#auth-error")?.textContent.includes("No new link was sent"));
+  assert(await page.locator("#auth-email button").isDisabled());
+  await page.keyboard.press("Escape");
+  await open();
+  assert(await page.locator("#auth-email button").isDisabled());
+  assert.equal(await page.locator("#auth-code").isVisible(),false);
+  const another=await context.newPage();
+  await another.goto(base); await another.locator("#open").click();
+  await another.locator("#auth-address").waitFor();
+  assert(await another.locator("#auth-email button").isDisabled());
+  await another.close();
+  console.log("PASS local-only instructions and 429 message, repeated send blocked after reopening or changing tabs.");
   assert.deepEqual(errors,[]);
   console.log("PASS PKCE link, unsolicited callback refusal, code removal, Google provider redirect and verified PKCE challenge. No mail or Google request sent.");
 } finally { await browser.close(); }
