@@ -1,0 +1,260 @@
+/* Self-contained instrument. Keep the canvas high contrast in either appearance. */
+.gml-stage {
+  --gs-surface: #f5f5f7;
+  --gs-button: #fff;
+  --gs-label: #1d1d1f;
+  --gs-muted: #575760;
+  --gs-rule: #dcdce1;
+  --gs-accent: #0066ce;
+  --gs-pad: #e6f1ff;
+  --gs-pad-ink: #0056ad;
+  position: relative;
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--gs-label);
+  background: var(--gs-surface);
+  border-radius: 24px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.012em;
+  text-align: left;
+  container: instrument / inline-size;
+  isolation: isolate;
+  line-height: 1.4;
+}
+.gml-stage, .gml-stage * { box-sizing: border-box }
+.gml-stage[hidden], .gml-stage [hidden] { display: none !important }
+.gml-stage :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  margin: 0;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 550;
+  letter-spacing: -.012em;
+  border-radius: 999px;
+  cursor: pointer;
+  text-align: center;
+}
+.gml-stage :is(button, select, summary):focus-visible { outline: 3px solid #489dfa; outline-offset: 2px }
+.gml-stage :is(button, select):disabled { opacity: 1; cursor: default }
+.gml-stage button:active:not(:disabled) { opacity: .78 }
+.gml-stage button svg { width: 19px; height: 19px; flex: none }
+.gml-stage #stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: #101319;
+  color: #fff;
+  border-radius: 24px;
+  min-height: clamp(340px, 40cqi, 480px);
+  padding: clamp(12px, 2.2cqi, 24px);
+  gap: 14px;
+}
+.gml-stage #overlay, .gml-stage #stage::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+}
+.gml-stage #stage::before {
+  content: "";
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 46% 125%, #3585cb80, transparent 57%),
+    radial-gradient(ellipse at 68% 110%, #535cc454, transparent 46%),
+    radial-gradient(ellipse at 12% 110%, #26898d33, transparent 45%),
+    linear-gradient(150deg, #07121d73, #0b0d24a6);
+}
+.gml-stage #stage[data-mode="camera"]::before { background: linear-gradient(155deg, #253543bb, #1c1e2599) }
+.gml-stage #stage[data-camera="live"]::before { background: linear-gradient(#0004, transparent 25%, transparent 65%, #0007) }
+.gml-stage .gs-tools, .gml-stage .gs-row, .gml-stage .gs-line, .gml-stage .gs-reading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.gml-stage .gs-segment, .gml-stage #fullscreenToggle, .gml-stage #stage[data-camera="live"] #sessionToggle {
+  display: flex;
+  background: #282b34eb;
+  border: 1px solid #ffffff20;
+  border-radius: 999px;
+}
+.gml-stage .gs-segment { padding: 2px }
+.gml-stage .gs-segment button { min-height: 44px; font-size: .875rem; min-width: 96px }
+.gml-stage .gs-segment [aria-pressed="true"] { background: #fff; color: #191a1f }
+.gml-stage #fullscreenToggle { width: 44px; height: 44px }
+.gml-stage #fullscreenToggle span, .gml-stage #stage:not([data-camera="live"]) + .gs-deck .gs-readout > #trackingStatus {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.gml-stage #fullscreenToggle[aria-pressed="true"] svg { transform: rotate(45deg) scale(.76) }
+.gml-stage .gs-cue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(98px, .85fr) minmax(0, 1fr);
+  width: min(750px, 100%);
+  gap: 12px;
+  text-align: center;
+  align-self: center;
+  align-items: center;
+  padding: 6px 0 10px;
+}
+.gml-stage .gs-hand, .gml-stage .gs-target {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
+}
+.gml-stage .gs-hand img { width: clamp(76px, 12cqi, 114px); height: auto; margin-bottom: 4px }
+.gml-stage #gsLeft.gs-minor { transform: rotate(-19deg) }
+.gml-stage #gsRight, .gml-stage .gs-tip img { transform: scaleX(-1) }
+.gml-stage .gs-hand b { font-size: 1rem; font-weight: 600 }
+.gml-stage .gs-hand span, .gml-stage .gs-target span { font-size: .9375rem; color: #e2e7f3; text-wrap: balance }
+.gml-stage .gs-target strong { font-size: clamp(2.75rem, 9cqi, 6.5rem); line-height: 1.15; letter-spacing: -.055em; font-weight: 580 }
+.gml-stage .gs-target:has(strong[data-long]) strong { font-size: clamp(1.5rem, 5cqi, 3.25rem) }
+.gml-stage .gs-transport, .gml-stage .gs-live { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center }
+.gml-stage .gs-privacy { color: #e1e9f9; font-size: .8125rem }
+.gml-stage #sessionToggle { background: var(--gs-accent); color: #fff; font-size: 1rem; padding: 0 24px; min-height: 48px }
+.gml-stage #stage:is([data-camera="live"],[data-camera="requesting"]) :is(.gs-cue,.gs-privacy),
+.gml-stage #stage:not([data-camera="live"],[data-camera="requesting"]) .gs-live { display: none }
+.gml-stage .gs-live { flex: 1; justify-content: space-between; pointer-events: none }
+.gml-stage :is(#stagePrompt, #gsLiveTarget, #startupStatus) {
+  background: #101318dc;
+  color: #fff;
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: .9375rem;
+  text-align: center;
+  text-wrap: balance;
+  max-width: 600px;
+  margin-inline: auto;
+}
+.gml-stage #stagePrompt { margin-top: auto }
+.gml-stage #gsLiveTarget { font-size: 1.25rem; font-weight: 600 }
+.gml-stage #gsLiveTarget small { display: block; font-size: .875rem; font-weight: 450; margin-top: 3px }
+.gml-stage #startupStatus { background: #561f2c; color: #ffeff2 }
+.gml-stage .gs-deck { padding: 14px clamp(14px, 2.6cqi, 32px) 6px }
+.gml-stage .gs-sound, .gml-stage .gs-devices, .gml-stage .gs-readout { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.gml-stage .gs-row { flex-wrap: wrap; gap: 6px; padding-bottom: 12px }
+.gml-stage .gs-select { position: relative; display: inline-flex }
+.gml-stage .gs-select select {
+  appearance: none;
+  background: var(--gs-button);
+  padding-right: 34px;
+  padding-left: 16px;
+  text-align: left;
+  text-align-last: left;
+}
+.gml-stage .gs-select::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid;
+  border-bottom: 1.8px solid;
+  right: 16px;
+  top: 39%;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.gml-stage .gs-devices button, .gml-stage #gsRestart { padding-inline: 8px }
+.gml-stage .gs-devices button:hover, .gml-stage #gsRestart:hover { background: var(--gs-button) }
+.gml-stage #gsMap, .gml-stage .gs-readout, .gml-stage #gsInstruction, .gml-stage #gsPractice, .gml-stage details p, .gml-stage .gs-reading {
+  font-size: .9375rem; color: var(--gs-muted);
+}
+.gml-stage #gsMap { margin-left: 6px }
+.gml-stage .gs-readout {
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--gs-rule);
+  align-items: center;
+}
+.gml-stage .gs-readout strong { margin-left: 5px; color: var(--gs-label) }
+.gml-stage #volumeMeter { margin-left: auto; display: inline-flex; gap: 3px }
+.gml-stage .vol-bar { width: 5px; height: 16px; background: var(--gs-rule); border-radius: 3px }
+.gml-stage .vol-bar.lit { background: var(--gs-accent) }
+.gml-stage .gs-line { padding-top: 16px; border-top: 1px solid var(--gs-rule) }
+.gml-stage #gsTitle { font-size: 1.125rem; letter-spacing: -.025em; font-weight: 620 }
+.gml-stage #gsRestart { font-size: .9375rem }
+.gml-stage #gsPads {
+  position: relative;
+  display: flex;
+  margin: 8px -4px 4px;
+  overflow-x: auto;
+  gap: 7px;
+  padding: 5px;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.gml-stage #gsPads button { border-radius: 12px; background: var(--gs-button); flex: 1 0 auto; min-width: 56px; font-size: 1.0625rem; min-height: 50px }
+.gml-stage #gsPads button.gs-break { margin-left: 10px }
+.gml-stage #gsPads button.gs-done { background: var(--gs-pad); color: var(--gs-pad-ink) }
+.gml-stage #gsPads button[aria-current] { background: var(--gs-accent); color: #fff }
+.gml-stage #gsPads button.gs-hearing { outline: 2px solid var(--gs-accent); outline-offset: 2px }
+.gml-stage #gsPractice { padding-top: 3px }
+.gml-stage #gsPractice:empty { display: none }
+.gml-stage details { margin: 14px 0 0; padding: 0; border-top: 1px solid var(--gs-rule) }
+.gml-stage summary { font-weight: 550; font-size: .9375rem; padding: 14px 0; cursor: pointer }
+.gml-stage details p { margin: 0 0 12px; line-height: 1.5 }
+.gml-stage .gs-tip { display: flex; align-items: flex-start; gap: 12px }
+.gml-stage .gs-tip img { border-radius: 12px; background: #16171a; padding: 4px }
+.gml-stage #progressionSteps { display: flex; gap: 5px; margin-block: 8px }
+.gml-stage #progressionSteps [data-step] { text-align: center; min-width: 46px; background: var(--gs-button); padding: 6px; border-radius: 8px }
+.gml-stage #progressionSteps [aria-current] { color: #fff; background: var(--gs-accent) }
+.gml-stage .gs-reading { padding: 10px 0; border-top: 1px solid var(--gs-rule) }
+.gml-stage .gs-reading span { color: var(--gs-label); text-align: right }
+@media (prefers-color-scheme: dark) {
+  .gml-stage {
+    --gs-surface: #202124; --gs-button: #343539; --gs-label: #fff; --gs-muted: #cbccd2;
+    --gs-rule: #4f5059; --gs-pad: #143455; --gs-pad-ink: #bcdbff;
+  }
+}
+html.performance-overlay { overflow: hidden }
+.gml-stage.is-performing {
+  z-index: 10000;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: auto;
+}
+.gml-stage.is-performing #stage { border-radius: 0; flex: 1 0 auto; min-height: min(360px, 62dvh) }
+.gml-stage.is-performing .gs-deck { width: min(1280px, 100%); margin-inline: auto; flex-shrink: 0 }
+@container instrument (max-width: 660px) {
+  .gml-stage #stage { min-height: 330px; gap: 10px }
+  .gml-stage .gs-cue { gap: 6px; grid-template-columns: 1fr .9fr 1fr }
+  .gml-stage .gs-target strong { font-size: clamp(2rem, 10cqi, 4rem) }
+  .gml-stage .gs-hand span, .gml-stage .gs-target span { font-size: .8125rem }
+  .gml-stage .gs-hand b { font-size: .9375rem }
+  .gml-stage .gs-segment button { min-width: 0; padding-inline: 11px; min-height: 44px }
+  .gml-stage .gs-devices { gap: 4px }
+  .gml-stage .gs-devices button { font-size: .875rem; padding: 0 6px; gap: 5px }
+  .gml-stage .gs-row { justify-content: center }
+  .gml-stage #gsTitle { font-size: 1rem }
+  .gml-stage #gsMap, .gml-stage #gsPractice, .gml-stage #gsInstruction, .gml-stage .gs-readout { font-size: .875rem }
+  .gml-stage .gs-tip img { width: 48px; height: 48px }
+  .gml-stage #progressionSteps [data-step] { min-width: 35px }
+  .gml-stage .gs-sound { justify-content: center }
+  .gml-stage .gs-sound select { font-size: 1rem }
+  .gml-stage .gs-readout { gap: 8px }
+}
+@container instrument (max-width: 355px) {
+  .gml-stage .gs-devices svg, .gml-stage .gs-tip img { display: none }
+  .gml-stage .gs-segment button { font-size: .8125rem }
+  .gml-stage .gs-hand img { width: 66px }
+  .gml-stage .gs-cue { gap: 4px }
+  .gml-stage .gs-tools { gap: 6px }
+  .gml-stage #gsMap { margin-left: 0; font-size: .8125rem }
+  .gml-stage #gsTitle { font-size: .9375rem }
+}
