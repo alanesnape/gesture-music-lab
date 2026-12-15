@@ -15,7 +15,8 @@ const instructions = localPreview
 const unavailable = "Sign-in is unavailable right now. Try again or continue as a guest.";
 const expired = "This link has expired or was opened in another browser. Request a new email here.";
 let loading, active = null, change = ()=>{}, initialized = false, modal, epoch=0;
-const callbackURL = () => location.origin + location.pathname;
+// Hash routes and an explicit index.html share one registered return URL.
+const callbackURL = () => new URL("./", location.href).href;
 export const authEnabled = () => Boolean(config.url && config.key && globalThis.isSecureContext && globalThis.crypto?.subtle);
 
 // Pin both the SDK version and its bytes. The SDK is loaded only to restore a
@@ -261,7 +262,9 @@ function openSheet(notice="") {
       <button class="round" type="button" aria-label="Close">${icon("X",19)}</button>
     </div>
     <h2 id="auth-title" tabindex="-1">Sign in</h2>
-    <p id="auth-intro">${localPreview ? instructions : "Open your private studio on another device. You choose what to bring from this browser."}</p>
+    <p id="auth-intro">${localPreview ? instructions : config.teamEmailOnly
+      ? "Email sign-in is limited to project team members. Everyone can play, record and save music in this browser as a guest."
+      : "Open your private studio on another device. You choose what to bring from this browser."}</p>
     <div id="auth-options" hidden>
       <button class="btn" id="auth-google" hidden>Continue with Google</button>
       <div id="auth-divider" hidden>or</div>
@@ -337,7 +340,7 @@ function openSheet(notice="") {
       if (!alive()) return;
       google.hidden=external?.google!==true;
       if (!google.hidden && !google.querySelector("svg")) google.insertAdjacentHTML("afterbegin",googleMark());
-      send.querySelector("small").hidden=disable_signup===true;
+      send.querySelector("small").hidden=disable_signup===true || config.teamEmailOnly===true;
       send.hidden=external?.email!==true;
       if (google.hidden && send.hidden) throw new Error(unavailable);
       $("#auth-divider").hidden=google.hidden || send.hidden;

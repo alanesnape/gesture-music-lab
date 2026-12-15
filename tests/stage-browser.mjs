@@ -110,7 +110,7 @@ try {
   }
   if (process.env.STAGE_CHECK_TRACKER === "1") {
     await page.evaluate(async () => {
-      const {loadDetector} = await import("/assets/instrument.js");
+      const {loadDetector} = await import("/assets/instrument.js?v=phase3");
       const tracker = await loadDetector();
       tracker.close();
     });

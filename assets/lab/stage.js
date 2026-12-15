@@ -360,7 +360,7 @@ export function mountStage(host, arrangement, options = {}) {
   const feedback = new MutationObserver(updatePads);
   feedback.observe($("previewChord"), { attributes: true, attributeFilter: ["disabled", "data-playing"] });
   buildPads();
-  modules ||= Promise.all([import("../instrument.js"), import("../fullscreen.js")])
+  modules ||= Promise.all([import("../instrument.js?v=phase3"), import("../fullscreen.js")])
     .then(([instrument, full]) => runtime = { instrument, full });
   modules.then(({instrument}) => {
     if (signal.aborted) return;

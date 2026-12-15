@@ -8,7 +8,7 @@ Fanqi Zhu’s adaptation of [Eric Wei’s Gesture Synth](https://github.com/eric
 
 Run `python3 tools/serve.py --open` from the repository root. The [loopback preview](http://127.0.0.1:4178/) serves the app without exposing backend files or logging sign-in callback codes. Guest mode requires no build or credentials. Use localhost or HTTPS for camera access. The original MediaPipe runtime and model are fetched when tracking starts. Device access is optional. Click a chord to play without a camera.
 
-The [production site](https://alanesnape.github.io/gesture-music-lab/) remains separate. This branch is for development only. Confirm before changing production. See the [deployment audit and rollback procedure](docs/AUDIT.md).
+The [production site](https://alanesnape.github.io/gesture-music-lab/) uses a [separate static build](docs/PAGES.md). This branch is for development. Confirm before changing production. See the [deployment audit and rollback procedure](docs/AUDIT.md).
 
 ## Project record
 

@@ -129,8 +129,8 @@ const grid = items => `<div class="grid">${items.map(card).join("")}</div>`;
 function hero() {
   return `<section class="hero" aria-label="Featured template">
     <div class="hero-copy"><div class="eyebrow">Featured template</div>
-    <h2>Remember Me</h2><p>Nylon Guitar<span>·</span>4 phrases<span>·</span>Self-paced</p>
-    <div class="actions"><a class="btn white" href="#edit/remember-me">Use Template</a>${playButton(feature,"hero")}</div></div>
+    <h2>${esc(feature.title)}</h2><p>${esc(tones[feature.tone])}<span>·</span>${feature.phrases.length} phrases<span>·</span>${feature.timing==="authored" ? feature.bpm+" BPM" : "Self-paced"}</p>
+    <div class="actions"><a class="btn white" href="#edit/${feature.id}">Use Template</a>${playButton(feature,"hero")}</div></div>
     ${saveControl(feature)}</section>`;
 }
 function explore() {
@@ -163,7 +163,7 @@ function home() {
   const favorites=templates.filter(t=>library.profile && (t.style===library.profile.style || t.tone===library.profile.tone));
   main.innerHTML = heading("Home") + `<div class="tabs">${[["for-you","For You"],["following","Following"]].map(([id,label]) =>
     `<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join("")}</div>` +
-    (tab === "following" ? `<div class="empty"><h2>No followed creators</h2><p>Following and community posts need a connected account. You can play the official collection as a guest.</p><a href="#explore" class="btn primary">Explore Templates</a></div>` :
+    (tab === "following" ? `<div class="empty"><h2>Following isn’t available yet</h2><p>Try an original arrangement from the official collection.</p><a href="#explore" class="btn primary">Explore Templates</a></div>` :
     `${recent.length ? sectionHead("Continue playing") + rows(recent) : hero()}
     ${favorites.length?sectionHead("Based on your preferences",'<a class="link" href="#profile">Music Profile</a>')+grid(favorites.slice(0,4)):""}
     ${sectionHead("Easy to play",'<a class="link" href="#explore">Explore all</a>')}${grid(easy)}
