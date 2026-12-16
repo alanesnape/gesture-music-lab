@@ -1,6 +1,6 @@
 import { config } from "./config.js";
 import { initAuth, currentSession } from "./auth.js";
-import { sidebar, accountSettings, cloudView } from "./account.js";
+import { sidebar, accountSettings, cloudView } from "./account.js?v=studio-ui1";
 import { selectMediaOwner } from "./take-store.js";
 import { musicProfile } from "./profile.js";
 import { belongs, labels, changeFor, sameSettings, noteName } from "./preferences.js";
@@ -9,7 +9,7 @@ import { templates } from "./catalog.js";
 import { arrange, customTemplate } from "./arrange.js";
 import { createPreview } from "./preview.js";
 import { mountStage } from "./stage.js";
-import { icon } from "./icons.js";
+import { icon } from "./icons.js?v=studio-ui1";
 import { mountRecording } from "./recording.js";
 import { mountTake, mountTakes, mountUnsaved } from "./takes.js";
 import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
@@ -40,6 +40,8 @@ if(account && !location.hash) {
   try { if (!localStorage.getItem(storageKey+".sync.v1")) history.replaceState(null,"",location.pathname+"#cloud"); } catch {}
 }
 let tryProfile=null;
+let collectionLayout="grid";
+try { if(localStorage.getItem("gml.collection.view")==="list") collectionLayout="list"; } catch {}
 let filters = defaults(), library = readLibrary(storageKey), song = feature, settings = initial(song), selected = 0;
 let dispose, noticeTimer, customText = "", tab = "for-you", route = "", lastSection = "explore";
 let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
@@ -111,6 +113,16 @@ function playState(key, step) {
     selected = step.index;
     showPose();
   }
+  // Cue the actual chord as the synthesizer changes notes.
+  const cue = $(".hero-cue");
+  if (cue) {
+    const playing=key===feature.id && step;
+    cue.hidden=!playing;
+    if(playing) {
+      cue.querySelector("b").textContent=step.chord;
+      for(const segment of cue.querySelectorAll("i")) segment.classList.toggle("heard",Number(segment.dataset.beat)<=step.index);
+    }
+  }
   const readout = $("#preview-status");
   if (readout) readout.textContent = key && step ? "Playing " + step.chord : "";
 }
@@ -127,20 +139,43 @@ function card(t) {
 }
 const grid = items => `<div class="grid">${items.map(card).join("")}</div>`;
 function hero() {
+  const sequence=arrange(feature).steps;
   return `<section class="hero" aria-label="Featured template">
-    <div class="hero-copy"><div class="eyebrow">Featured template</div>
-    <h2>${esc(feature.title)}</h2><p>${esc(tones[feature.tone])}<span>·</span>${feature.phrases.length} phrases<span>·</span>${feature.timing==="authored" ? feature.bpm+" BPM" : "Self-paced"}</p>
+    <div class="hero-copy"><div class="eyebrow">${icon("AudioLines",18)}Featured template</div>
+    <h2>${esc(feature.title)}</h2><p>${esc(tones[feature.tone])}<span>·</span>${esc(feature.style)}<span>·</span>${feature.timing==="authored" ? feature.bpm+" BPM" : "Self-paced"}</p>
     <div class="actions"><a class="btn white" href="#edit/${feature.id}">Use Template</a>${playButton(feature,"hero")}</div></div>
+    <div class="hero-cue" hidden aria-hidden="true"><b></b><span>${sequence.map(step=>`<i data-beat="${step.index}" style="flex:${step.beats}"></i>`).join("")}</span></div>
     ${saveControl(feature)}</section>`;
+}
+function collectionTools() {
+  return `<div class="collection-view" role="group" aria-label="Template layout">
+    ${[["grid","LayoutGrid","Grid"],["list","List","List"]].map(([mode,mark,name])=>
+      `<button data-layout="${mode}" aria-label="${name} view" aria-pressed="${collectionLayout===mode}" title="${name} view">${icon(mark,18)}</button>`).join("")}
+  </div>`;
+}
+function trackList(items) {
+  return `<div class="track-list">${items.map(t=>`<article class="track">
+    <a class="track-title" href="#edit/${t.id}">${art(t,"thumb")}<span><h3>${esc(t.title)}</h3><small>${esc(t.style)} · ${esc(tones[t.tone])}</small></span></a>
+    <span class="track-speed">${t.timing==="authored"?t.bpm+" BPM":"Self-paced"}</span>
+    <span class="track-level">${esc(t.difficulty)}</span>
+    ${playButton(t)}${saveControl(t)}
+  </article>`).join("")}</div>`;
 }
 function explore() {
   main.innerHTML = heading("Explore",`<label class="search">${icon("Search",19)}
     <input type="search" id="search" placeholder="Search templates, styles, sounds" aria-label="Search templates" maxlength="120" value="${esc(filters.query)}"></label>`) +
     `<div id="feature">${hero()}</div><section class="shelf">
-      ${sectionHead('Official Templates',`<div class="filters">
+      ${sectionHead('Official Templates',`<div class="filters">${collectionTools()}
       ${select("Style","style",[["","All styles"],...[...new Set(templates.map(t => t.style))].sort().map(s => [s,s])],filters.style)}
       ${select("Difficulty","level",[["","All levels"],["Easy","Easy"],["Intermediate","Intermediate"]],filters.level)}</div>`)}
       <div id="results"></div></section>`;
+  for(const button of main.querySelectorAll("[data-layout]")) button.onclick=()=>{
+    if(collectionLayout===button.dataset.layout) return;
+    collectionLayout=button.dataset.layout;
+    try{localStorage.setItem("gml.collection.view",collectionLayout);}catch{}
+    for(const option of main.querySelectorAll("[data-layout]")) option.setAttribute("aria-pressed",String(option===button));
+    filter();
+  };
   $("#search").oninput = e => { filters.query = e.target.value; filter(); };
   for (const id of ["style","level"]) $("#"+id).onchange = e => { filters[id] = e.target.value; filter(); };
   filter();
@@ -152,22 +187,46 @@ function filter() {
   const results = (filtered ? templates : templates.slice(1)).filter(t => matches(t, filters.query, filters.style, filters.level));
   $(".shelf h2").textContent = filtered ? (results.length === 1 ? "1 template" : results.length + " templates") : "Official Templates";
   $("#results").innerHTML = (filtered ? '<button class="link" data-action="clear">Clear filters</button>' : "") +
-    (results.length ? grid(results) : '<p class="empty">No matching templates. Try a different title, instrument or style.</p>');
+    (results.length ? (collectionLayout==="list"?trackList(results):grid(results)) : '<p class="empty">No matching templates. Try a different title, instrument or style.</p>');
+}
+function nowPlaying(t,item) {
+  const name=item?.name || t.title;
+  const tone=item?.settings.tone || t.tone;
+  const label=item?"Continue playing":"Start here";
+  const shift=item?.settings.shift || 0;
+  const pitch=shift ? signed(shift)+(Math.abs(shift)===1?" semitone":" semitones") : "Original key";
+  const action=item?`<button class="btn white" data-open="${item.uid}">Continue ${icon("MoveRight",17)}</button>`:
+    `<a class="btn white" href="#edit/${t.id}">Use Template</a>`;
+  return `<section class="home-feature" aria-label="${label}">
+    ${art(t,"ambient-art")}
+    <div class="home-copy">
+      <div class="eyebrow">${icon(item?"RotateCcw":"Headphones",17)}${label}</div>
+      <h2>${esc(name)}</h2>
+      <p>${esc(tones[tone])} · ${item?pitch:esc(t.style)} · ${t.phrases.length} ${t.phrases.length===1?"phrase":"phrases"}</p>
+      <div class="actions">${action}${playButton(t,"hero",item?"resume":t.id)}</div>
+    </div>
+    <div class="record-art" aria-hidden="true">
+      <div class="vinyl">${art(t,"record-label")}</div>${art(t,"jacket")}
+    </div>
+  </section>`;
 }
 function home() {
-  const recent = library.recent.slice(0,3);
-  const preferred = new Set([library.freeTone, ...library.versions.map(v=>v.settings.tone),
-    ...library.bookmarks.map(id=>templateById(id).tone)]);
-  const easy = templates.slice(1).filter(t => t.difficulty === "Easy")
-    .sort((a,b)=>Number(preferred.has(b.tone))-Number(preferred.has(a.tone))).slice(0,4);
-  const favorites=templates.filter(t=>library.profile && (t.style===library.profile.style || t.tone===library.profile.tone));
-  main.innerHTML = heading("Home") + `<div class="tabs">${[["for-you","For You"],["following","Following"]].map(([id,label]) =>
-    `<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join("")}</div>` +
+  const recent=library.recent.slice(0,3), item=recent[0];
+  const originals=templates.filter(t=>t.sourceKind==="original");
+  const preferred=originals.filter(t=>library.profile && (t.style===library.profile.style || t.tone===library.profile.tone));
+  const lead=item?restoreSong(item):preferred[0] || templateById("blue-hour") || feature;
+  const favorites=preferred.filter(t=>t.id!==lead.id).slice(0,4);
+  const easy=originals.filter(t=>t.difficulty==="Easy" && t.id!==lead.id && !favorites.includes(t))
+    .sort((a,b)=>Number(b.tone===library.freeTone)-Number(a.tone===library.freeTone)).slice(0,4);
+  const tabs=`<div class="tabs" role="group" aria-label="Home feed">${[["for-you","For You"],["following","Following"]].map(([id,label]) =>
+    `<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join("")}</div>`;
+  main.innerHTML = heading("Home",tabs) +
     (tab === "following" ? `<div class="empty"><h2>Following isn’t available yet</h2><p>Try an original arrangement from the official collection.</p><a href="#explore" class="btn primary">Explore Templates</a></div>` :
-    `${recent.length ? sectionHead("Continue playing") + rows(recent) : hero()}
-    ${favorites.length?sectionHead("Based on your preferences",'<a class="link" href="#profile">Music Profile</a>')+grid(favorites.slice(0,4)):""}
-    ${sectionHead("Easy to play",'<a class="link" href="#explore">Explore all</a>')}${grid(easy)}
-    <div class="empty"><h2>Community</h2><p>No public performances here yet. Start with a template or play a chord of your own.</p><a href="#free" class="btn">Open Free Play</a></div>`);
+    `${nowPlaying(lead,item)}
+    ${recent.length>1?sectionHead("Recently opened",'<a class="link" href="#studio">My Studio</a>')+rows(recent.slice(1)):""}
+    ${favorites.length?sectionHead("Based on your preferences",'<a class="link" href="#profile">Music Profile</a>')+grid(favorites):""}
+    ${easy.length?sectionHead("Easy to play",'<a class="link" href="#explore">Explore all '+icon("ChevronRight",16)+'</a>')+grid(easy):""}
+    <a class="free-strip" href="#free"><span class="pref-icon">${icon("AudioLines",25)}</span><span><b>Free Play</b><small>Play with your hands or tap a chord.</small></span>${icon("ChevronRight",19)}</a>`);
 }
 function create() {
   main.innerHTML = heading("Create") + `
@@ -379,6 +438,10 @@ function refreshEditor(target) {
   if (replay) preview("editor");
 }
 function preview(key) {
+  if(key==="resume" && library.recent[0]) {
+    const item=library.recent[0], {tone,rate}=item.settings;
+    return player.play(key,arrange(restoreSong(item),item.settings).steps,tone,rate);
+  }
   const t = templateById(key);
   const a = t ? arrange(t) : arrange(song,settings);
   player.play(key, a.steps, t ? t.tone : settings.tone, t ? 1 : settings.rate);
@@ -450,18 +513,22 @@ function rows(items, editable = false) {
 }
 function studio() {
   unmountList?.();
-  main.innerHTML = heading("My Studio") + `<p class="local">${account?"Private to this account. Select Sync Studio to transfer changes.":"Private to this browser. Clearing site data removes your saved music."}</p>
+  main.innerHTML = heading("My Studio",`<a class="btn primary new-arrangement" href="#create">${icon("Plus",18)}Create</a>`) +
+    `<p class="local studio-privacy">${account?"Private to your account. Use Sync Studio on each device.":"Saved in this browser. Export your music before clearing site data."}</p>
     <div class="studio-tools"><a class="profile-launch" href="#profile"><span class="pref-icon">${icon("AudioLines",25)}</span>
     <span><b>Music Profile</b><small>${profileSummary()}</small></span>${icon("ChevronRight",18)}</a>
-    ${account?`<a href="#cloud" class="profile-launch"><span class="pref-icon">${icon("Monitor",24)}</span><span><b>Sync Studio</b><small>Send and receive private changes</small></span>${icon("ChevronRight",18)}</a>`:""}</div>
+    ${account?`<a href="#cloud" class="profile-launch"><span class="pref-icon">${icon("Cloud",25)}</span><span><b>Sync Studio</b><small>Sync your music across devices</small></span>${icon("ChevronRight",18)}</a>`:""}</div>
     <div id="recording-list"></div>` +
     (library.versions.length ? sectionHead("Saved Versions") + rows(library.versions,true) : "") +
     (library.history.length ? sectionHead("Arrangement History",'<button class="link" data-action="clear-history">Clear history</button>') + historyRows() : "") +
     (library.bookmarks.length ? sectionHead("Saved Templates") + grid(library.bookmarks.map(templateById)) : "") +
     (library.recent.length ? sectionHead("Recently Opened",'<button class="link" data-action="clear-recent">Clear history</button>') + rows(library.recent) : "") +
-    (!library.versions.length && !library.bookmarks.length && !library.history.length ? `<div id="arrangement-empty"><div class="empty"><h2>Save your first arrangement</h2>
-    <p>Choose a template, adjust the sound and select Save Version to keep it here.</p>
-    <a class="btn primary" href="#create">Create Music</a></div>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}</div>` : "");
+    (!library.versions.length && !library.bookmarks.length && !library.history.length ? `<div id="arrangement-empty"><section class="first-take">
+    <div><h2>Make your first version</h2>
+    <p>Pick a template, find your sound, then choose Save Version to keep it here.</p>
+    <a class="btn" href="#explore">Browse Templates ${icon("MoveRight",18)}</a></div>
+    <div class="jacket-stack" aria-hidden="true">${["blue-hour","sunroom","after-rain"].map(id=>art(templateById(id))).join("")}</div>
+    </section>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}</div>` : "");
   unmountList = mountTakes($("#recording-list"),{notify,signal:routeLife.signal});
 }
 function dialog(title, body) {
@@ -602,10 +669,10 @@ function render() {
   player.stop();
   dispose?.(); dispose = null;
   const [page,id] = location.hash.slice(1).split("/");
-  route = page || "explore";
+  route = page || "home";
   if (route === "content") {
     history.replaceState(null,"",location.pathname);
-    route = "explore";
+    route = "home";
   }
   if (["edit","perform"].includes(route)) {
     try { setSong(id); }
