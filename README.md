@@ -1,4 +1,4 @@
-# Gesture Music Lab · Apple Design edition
+# Gesture Music Lab · Practice, Explore and Create
 
 This local interface for [Gesture Music Lab](https://github.com/alanesnape/gesture-music-lab/tree/ad8aa92180f423b03c48476a9707cc44106b3fc6) uses system fonts and [locally stored cover art](docs/ARTWORK.md). It follows your device appearance by default. Open the account button in the upper right to choose **Automatic**, **Light** or **Dark** under **Appearance**.
 
@@ -6,7 +6,9 @@ From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open 
 
 - The [vector mark](favicon.svg) combines a handwritten G with a musical note. Select the mark to return home without a page reload.
 - Opening a visible cover in the grid moves its artwork to the editor. Use the editor’s back link to return to the same place in the grid.
-- Browse the featured arrangements by dragging the cover, using the arrow controls or focusing the carousel and pressing the left and right arrow keys.
+- Home opens on Blue Hour for first-time visitors. Once you play a piece, Home shows your most recently played arrangement and its settings. Tap a chord to hear the opening or choose Play Again to start from the beginning.
+- Explore is the complete catalogue. Search all eight templates, filter by style and level, switch views, preview a song or bookmark it. Your Music Profile can move matching styles and sounds up the list.
+- Create lets you tap pads or type chords, audition your progression and open it in the editor. Its draft is kept in the current browser tab, separately from saved arrangements. The Free Play shortcut opens the instrument directly.
 - On phones you can drag a panel down from its handle or title. The close button and Escape also dismiss it.
 - The design respects the device’s reduced motion preference. Browsers with reduced transparency and increased contrast support also adjust the surfaces and controls.
 

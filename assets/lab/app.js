@@ -1,4 +1,4 @@
-import {carousel, navigation, sheetMotion, pageMotion} from "./fluid.js?v=coda";
+import {navigation, sheetMotion, pageMotion} from "./fluid.js?v=coda";
 import { config } from "./config.js";
 import { initAuth, currentSession } from "./auth.js";
 import { sidebar, accountSettings, cloudView } from "./account.js?v=studio-ui1";
@@ -22,7 +22,7 @@ const sections = [
   ["home","House","Home"], ["explore","Compass","Explore"], ["create","CirclePlus","Create"],
   ["studio","LibraryBig","My Studio"], ["messages","MessageCircle","Messages"]
 ];
-const feature = templates[0];
+const firstSong = templateById("blue-hour") || templates[0];
 const defaults = () => ({query:"",style:"",level:""});
 let session = await initAuth(next=>{
   if (next?.user.id===session?.user.id) {session=next;return;}
@@ -42,8 +42,8 @@ if(account && !location.hash) {
 let tryProfile=null;
 let collectionLayout="grid";
 try { if(localStorage.getItem("gml.collection.view")==="list") collectionLayout="list"; } catch {}
-let filters = defaults(), library = readLibrary(storageKey), song = feature, settings = initial(song), selected = 0;
-let dispose, noticeTimer, customText = "", tab = "for-you", route = "", lastSection = "explore";
+let filters = defaults(), library = readLibrary(storageKey), song = firstSong, settings = initial(song), selected = 0;
+let dispose, noticeTimer, customText = "", route = "", lastSection = "explore";
 let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
 let unmountList = null;
 const player = createPreview(playState, notify);
@@ -112,15 +112,24 @@ function playState(key, step) {
     selected = step.index;
     showPose();
   }
-  // Cue the actual chord as the synthesizer changes notes.
-  const cue = main.querySelector(".hero-cue");
-  if (cue) {
-    const playing=key===feature.id && step;
-    cue.hidden=!playing;
-    if(playing) {
-      cue.querySelector("b").textContent=step.chord;
-      for(const segment of cue.querySelectorAll("i")) segment.classList.toggle("heard",Number(segment.dataset.beat)<=step.index);
-    }
+  for (const pad of main.querySelectorAll("[data-warmup]")) {
+    const on = step?.index === Number(pad.dataset.warmup);
+    pad.classList.toggle("sounding",on);
+    pad.setAttribute("aria-pressed",String(on));
+  }
+  for (const pad of main.querySelectorAll("[data-add-chord]")) {
+    pad.classList.toggle("sounding",pad.dataset.addChord===step?.chord);
+  }
+  const draftPlay = main.querySelector("[data-draft-play]");
+  if (draftPlay) {
+    const active = key==="draft";
+    draftPlay.setAttribute("aria-pressed",String(active));
+    draftPlay.innerHTML=playIcon(active)+(active?"Stop":"Preview");
+  }
+  for (const target of main.querySelectorAll("[data-chord-cue]")) {
+    const t=templateById(target.dataset.chordCue);
+    target.hidden = !step || key!==t.id;
+    if(!target.hidden) target.textContent=step.chord;
   }
   for(const strip of main.querySelectorAll(".play-strip")) {
     strip.hidden=!(step && key===strip.dataset.key);
@@ -139,21 +148,11 @@ function saveControl(t) {
 }
 function card(t) {
   return `<article class="tile">
-    <div class="sleeve"><a href="#edit/${t.id}" aria-label="Use ${esc(t.title)} template">${art(t)}</a>${playButton(t)}</div>
+    <div class="sleeve"><a href="#edit/${t.id}" aria-label="Use ${esc(t.title)} template">${art(t)}</a><span class="tile-cue" data-chord-cue="${t.id}" hidden></span>${playButton(t)}</div>
     <div class="caption"><a href="#edit/${t.id}"><h3>${esc(t.title)}</h3><p>${t.style} · ${tones[t.tone]}</p></a>${saveControl(t)}</div>
   </article>`;
 }
 const grid = items => `<div class="grid">${items.map(card).join("")}</div>`;
-function hero() {
-  const sequence=arrange(feature).steps;
-  return `<section class="hero" aria-label="Featured template">
-    ${art(feature,"backdrop")}
-    <div class="hero-copy"><div class="eyebrow">${icon("AudioLines",18)}Featured template</div>
-    <h2>${esc(feature.title)}</h2><p>${esc(tones[feature.tone])}<span>·</span>${esc(feature.style)}<span>·</span>${feature.timing==="authored" ? feature.bpm+" BPM" : "Self-paced"}</p>
-    <div class="actions"><a class="btn white" href="#edit/${feature.id}">Use Template</a>${playButton(feature,"hero")}</div></div>
-    <div class="hero-cue" hidden aria-hidden="true"><b></b><span>${sequence.map(step=>`<i data-beat="${step.index}" style="flex:${step.beats}"></i>`).join("")}</span></div>
-    ${saveControl(feature)}</section>`;
-}
 function collectionTools() {
   return `<div class="collection-view" role="group" aria-label="Template layout">
     ${[["grid","LayoutGrid","Grid"],["list","List","List"]].map(([mode,mark,name])=>
@@ -163,16 +162,16 @@ function collectionTools() {
 function trackList(items) {
   return `<div class="track-list">${items.map(t=>`<article class="track">
     <a class="track-title" href="#edit/${t.id}">${art(t,"thumb")}<span><h3>${esc(t.title)}</h3><small>${esc(t.style)} · ${esc(tones[t.tone])}</small></span></a>
-    <span class="track-speed">${t.timing==="authored"?t.bpm+" BPM":"Self-paced"}</span>
+    <span class="track-cue" data-chord-cue="${t.id}" hidden></span><span class="track-speed">${t.timing==="authored"?t.bpm+" BPM":"Self-paced"}</span>
     <span class="track-level">${esc(t.difficulty)}</span>
     ${playButton(t)}${saveControl(t)}
   </article>`).join("")}</div>`;
 }
 function explore() {
   main.innerHTML = heading("Explore",`<label class="search">${icon("Search",19)}
-    <input type="search" id="search" placeholder="Search templates, styles, sounds" aria-label="Search templates" maxlength="120" value="${esc(filters.query)}"></label>`) +
-    `<div id="feature">${hero()}</div><section class="shelf">
-      ${sectionHead('Official Templates',`<div class="filters">${collectionTools()}
+    <input type="search" id="search" placeholder="Search titles, sounds or chords" aria-label="Search templates" maxlength="120" value="${esc(filters.query)}"></label>`) +
+    `<section class="shelf catalog">
+      ${sectionHead('All templates',`<div class="filters">${collectionTools()}
       ${select("Style","style",[["","All styles"],...[...new Set(templates.map(t => t.style))].sort().map(s => [s,s])],filters.style)}
       ${select("Difficulty","level",[["","All levels"],["Easy","Easy"],["Intermediate","Intermediate"]],filters.level)}</div>`)}
       <div id="results"></div></section>`;
@@ -190,96 +189,167 @@ function explore() {
 function filter() {
   player.stop();
   const filtered = Boolean(filters.query.trim() || filters.style || filters.level);
-  $("#feature").hidden = filtered;
-  const results = (filtered ? templates : templates.slice(1)).filter(t => matches(t, filters.query, filters.style, filters.level));
-  main.querySelector(".shelf h2").textContent = filtered ? (results.length === 1 ? "1 template" : results.length + " templates") : "Official Templates";
+  const results = templates.filter(t => matches(t, filters.query, filters.style, filters.level));
+  const profile=library.profile;
+  if(profile?.tone || profile?.style) {
+    const score=t=>Number(t.tone===profile.tone)+Number(t.style===profile.style);
+    results.sort((a,b)=>score(b)-score(a));
+  }
+  const title=main.querySelector(".shelf h2");
+  title.setAttribute("aria-live","polite");
+  title.textContent = results.length === 1 ? "1 template" : results.length + " templates";
   $("#results").innerHTML = (filtered ? '<button class="link" data-action="clear">Clear filters</button>' : "") +
     (results.length ? (collectionLayout==="list"?trackList(results):grid(results)) : '<p class="empty">No matching templates. Try a different title, instrument or style.</p>');
 }
-// A returning listener can play their last arrangement from its own sleeve.
-let featureIndex=0;
-const arrowOut = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>';
-function nowPlaying(t,item) {
-  const name=item?.name || t.title;
-  const tone=item?.settings.tone || t.tone;
-  const pitch=item?.settings.shift;
-  const tempo=t.timing==="authored" ? Math.round(t.bpm*(item?.settings.rate||1))+" BPM" : "Self-paced";
-  const action=item?`<button class="btn use" data-open="${item.uid}">Continue ${arrowOut}</button>`:
-    `<a class="btn use" href="#edit/${t.id}">${icon("Hand",18)} Use Template</a>`;
-  const label=item?"Continue Playing":"Featured Template";
-  const activeKey=item?"resume":t.id;
-  const steps=arrange(t,item?.settings).steps;
-  return `<section class="slide" aria-label="${label}" data-song="${t.id}">
-    <div class="sky" aria-hidden="true">${t.id==="blue-hour"?`<div class="moon-art"></div>`:art(t,"backdrop")}</div>
-    ${t.id==="custom"?"":saveControl(t)}
-    <div class="lead">
-      <div class="kicker">${icon(item?"RotateCcw":"AudioLines",19)}${label}</div>
-      <h1 class="${name.length>10?"long":""}">${esc(name)}</h1>
-      <p class="credits">${esc(t.style)}<i></i>${esc(tones[tone])}<i></i>${pitch?signed(pitch)+" semitones":tempo}</p>
-      <div class="actions">${playButton(t,"lead",activeKey)}${action}</div>
-      <div class="play-strip" hidden data-key="${activeKey}" style="--beats:${steps.length}"><b></b><span>${steps.map(s=>`<i data-beat="${s.index}" style="flex:${s.beats||1}"></i>`).join("")}</span></div>
-    </div>
-  </section>`;
-}
-let galleryLife,rewind;
+// Home is one playable session. Recents are created by entering the instrument,
+// so browsing the catalogue never replaces a user's current practice piece.
 function home() {
-  galleryLife?.abort();rewind=null;
-  document.title = "Home · Gesture Music Lab";
-  const recent=library.recent.slice(0,3), item=recent[0];
-  const originals=templates.filter(t=>t.sourceKind==="original");
-  const preferred=originals.filter(t=>library.profile && (t.style===library.profile.style || t.tone===library.profile.tone));
-  const lead=templateById("blue-hour") || feature;
-  const queue=[lead,...originals.filter(t=>t.id!==lead.id)];
-  if (item?.id==="custom") queue.push(restoreSong(item));
-  featureIndex%=queue.length;
-  const favorites=preferred.filter(t=>t.id!==lead.id).slice(0,4);
-  const easy=originals.filter(t=>t.difficulty==="Easy" && t.id!==lead.id && !favorites.includes(t))
-    .sort((a,b)=>Number(b.tone===library.freeTone)-Number(a.tone===library.freeTone)).slice(0,4);
-  const covers=queue.map(t=>nowPlaying(t,t.id===item?.id?item:null)).join("");
-  if (tab==="following") {
-    main.innerHTML=heading("Following")+'<div class="empty"><h2>Following isn’t available yet</h2><p>Try an original arrangement from the official collection.</p><button data-tab="for-you" class="btn primary">For You</button></div>';
-    return;
+  document.title="Home · Gesture Music Lab";
+  const item=library.recent[0];
+  const track=item ? restoreSong(item) : firstSong;
+  const prefs=item ? {...item.settings} : initial(track);
+  const score=arrange(track,prefs);
+  const opening=score.phrases[0].slice(0,4);
+  const title=item?.name || track.title;
+  const tempo=track.timing==="authored" ? Math.round(track.bpm*prefs.rate)+" BPM" : "Self-paced";
+  const previewKey=item ? "resume" : track.id;
+  const label=item ? "Last played" : "Your first song";
+  const credits=[track.style,tones[prefs.tone],tempo];
+  if(prefs.shift) credits.push(signed(prefs.shift)+(Math.abs(prefs.shift)===1?" semitone":" semitones"));
+  main.innerHTML=`<section class="slide practice-cover" aria-labelledby="practice-name" data-song="${track.id}">
+      <div class="sky" aria-hidden="true">${track.id==="blue-hour"?'<div class="moon-art"></div>':art(track,"backdrop")}</div>
+      <div class="lead">
+        <div class="kicker">${icon(item?"RotateCcw":"AudioLines",19)}${label}</div>
+        <h1 id="practice-name" class="${title.length>10?"long":""}">${esc(title)}</h1>
+        <p class="credits">${credits.map(esc).join("<i></i>")}</p>
+        <div class="actions">
+          <button type="button" class="btn begin-session">${icon("Hand",19)}${item?"Play Again":"Start Playing"}</button>
+          ${playButton(track,"lead",previewKey)}
+        </div>
+        <div class="play-strip" hidden data-key="${previewKey}" style="--beats:${score.steps.length}"><b></b><span>${score.steps.map(s=>`<i data-beat="${s.index}" style="flex:${s.beats}"></i>`).join("")}</span></div>
+      </div>
+    </section>
+    <section class="warmup" aria-labelledby="warm-heading">
+      <div class="section-head"><h2 id="warm-heading">Try the opening</h2><button class="link" data-edit-session>Edit arrangement ${icon("ChevronRight",16)}</button></div>
+      <p>Tap a chord to hear it. Copy the hand shapes when you play.</p>
+      <div class="warm-keys" data-size="${opening.length}" style="--count:${opening.length}">
+        ${opening.map(step=>`<button class="warm-key" type="button" data-warmup="${step.index}" aria-pressed="false"
+          aria-label="Hear ${esc(step.chord)}, ${step.beats} ${step.beats===1?"beat":"beats"}. Left hand, ${esc(step.left)}. Right hand, ${esc(step.right)}.">
+          <span class="warm-note"><strong>${esc(step.chord)}</strong><small>${step.beats} ${step.beats===1?"beat":"beats"}</small></span>
+          <span class="warm-hands" aria-hidden="true"><img class="${step.major?"":"minor"}" src="./assets/guide/${step.degree}.svg" alt=""><img src="./assets/guide/${step.voicing}.svg" alt=""></span>
+          <span class="sound-mark">${icon("Volume2",18)}</span>
+        </button>`).join("")}
+      </div>
+    </section>`;
+  function openSession(page) {
+    song=track;settings={...prefs};selected=0;lastEditor=track.id;
+    if (track.id==="custom") {customText=item.chords;cacheChords(customText);}
+    go(page+"/"+track.id);
   }
-  main.innerHTML = `<div id="spotlight" role="region" aria-roledescription="carousel" aria-label="Featured templates">
-    <div class="decks"><div class="rail">${covers}</div></div>
-    <div class="turn">
-      <button class="round" aria-label="Previous template" data-turn="-1">${icon("ChevronLeft",21)}</button>
-      <button class="round" aria-label="Next template" data-turn="1">${icon("ChevronRight",21)}</button>
-    </div>
-    <div class="pages">${queue.map((t,i)=>`<button data-dot="${i}" aria-label="Show ${esc(t.title)}"><span></span></button>`).join("")}</div>
-    <span class="announcement" aria-live="polite"></span>
-  </div>
-    ${favorites.length?sectionHead("Based on your preferences",'<a class="link" href="#profile">Music Profile '+arrowOut+'</a>')+grid(favorites):""}
-    ${easy.length?sectionHead("Easy to Play",'<a class="link" href="#explore">See All '+icon("ChevronRight",16)+'</a>')+grid(easy):""}
-    ${recent.length?sectionHead("Recently opened",'<a class="link" href="#studio">My Studio '+arrowOut+'</a>')+rows(recent):""}
-    <a class="free-strip" href="#free"><span class="cover dream" aria-hidden="true"></span><span><b>Free Play</b><small>Play with your hands or tap a chord.</small></span>${arrowOut}</a>
-    <button class="link feed-link" data-tab="following">Following ${icon("ChevronRight",15)}</button>`;
-  galleryLife=new AbortController();
-  rewind=carousel($("#spotlight"),featureIndex,i=>{player.stop();featureIndex=i;},galleryLife.signal);
-}
-function create() {
-  main.innerHTML = heading("Create") + `
-    <div class="create-pair">
-      <a class="create-option" href="#explore">${art(templateById("sunday-coffee"),"backdrop")}${icon("ListMusic",30)}<h2>Use a template</h2><p>Pick a song and make it yours.</p></a>
-      <a class="create-option night" href="#free"><span class="cover dream backdrop" aria-hidden="true"></span>${icon("AudioLines",30)}<h2>Free Play</h2><p>Play with your hands or tap a chord.</p></a>
-    </div>
-    <form id="chords" class="panel">${sectionHead("Enter your chords")}
-      <label for="progression">Separate chords with spaces. Start each phrase on a new line.</label>
-      <textarea id="progression" rows="3" spellcheck="false" placeholder="C Am&#10;F G7 C" maxlength="4096">${esc(customText)}</textarea>
-      <p class="error" role="alert"></p><div class="actions"><button class="btn primary">Make Arrangement</button>
-      <button class="link" type="button" data-action="example">Try an example</button></div>
-    </form>${sectionHead("Start with a sound")}${grid(templates.slice(1,5))}`;
-  $("#chords").onsubmit = e => {
-    e.preventDefault();
-    customText = $("#progression").value;
-    try {
-      const t = customTemplate(customText);
-      cacheChords(customText);
-      song = t;
-      lastEditor = "";
-      go("edit/custom");
-    } catch (err) { main.querySelector(".error").textContent = err.message; }
+  main.querySelector(".begin-session").onclick=()=>openSession("perform");
+  main.querySelector("[data-edit-session]").onclick=()=>openSession("edit");
+  for(const btn of main.querySelectorAll("[data-warmup]")) btn.onclick=()=>{
+    const step=opening[Number(btn.dataset.warmup)];
+    player.stop();
+    player.play("opening",[{...step,durationMs:Math.min(1650,step.durationMs/prefs.rate)}],prefs.tone);
   };
+}
+
+// A draft is separate from the arrangement currently in the editor or on
+// stage, including when someone opens an older custom version in My Studio.
+const sketchKey=customKey+".sketch.v1";
+let sketch={text:"",tone:library.profile?.tone || library.freeTone};
+try {
+  const draft=JSON.parse(sessionStorage.getItem(sketchKey));
+  if(typeof draft?.text==="string" && draft.text.length<=4096 && Object.hasOwn(tones,draft.tone))
+    sketch={text:draft.text,tone:draft.tone};
+} catch {}
+function create() {
+  const pads=["C","Dm","Em","F","G","Am","G7","Cmaj7"];
+  main.innerHTML='<div class="create-space">'+heading("Create")+`
+    <form id="chords" class="composer">
+      <section class="sound-bank">
+        <div class="bank-heading"><h2>Chord pads</h2>${select("Pad sound","pad-tone",Object.entries(tones),sketch.tone)}</div>
+        <p>Tap a pad to hear and add a chord.</p>
+        <div class="sound-pads">${pads.map((name,i)=>`<button type="button" data-add-chord="${name}" aria-label="Add ${name}">
+           <span>${name}</span><i aria-hidden="true">${[1,2,3,4,5].map((n)=>`<b style="--bar:${[4,7,12,9,5][(i+n)%5]}px"></b>`).join("")}</i>
+        </button>`).join("")}</div>
+      </section>
+      <section class="composition">
+        <div class="bank-heading"><h2><label for="progression">Your progression</label></h2>
+          <button class="round" type="button" id="undo-chord" aria-label="Undo last edit" title="Undo last edit">${icon("RotateCcw",19)}</button>
+        </div>
+        <p>Use spaces between chords and a new line for each phrase.</p>
+        <textarea id="progression" rows="3" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Add your first chord" maxlength="4096">${esc(sketch.text)}</textarea>
+        <div class="draft-tools"><span id="chord-count" role="status"></span>
+          <button class="link" type="button" id="fill-example">Try C Am F G</button>
+          <button class="link" type="button" id="clear-sketch">Clear</button>
+        </div>
+        <p class="error" role="alert"></p>
+        <div class="actions"><button class="btn primary" id="arrange-draft">Open in Editor ${icon("MoveRight",17)}</button>
+          <button class="btn" type="button" data-draft-play aria-pressed="false">${playIcon()}Preview</button></div>
+      </section>
+    </form>
+    <a class="free-strip jam" href="#free"><span class="cover dream" aria-hidden="true"></span>
+    <span><b>Free Play</b><small>Improvise with hand gestures or on-screen pads.</small></span>${icon("MoveRight",25)}</a></div>`;
+  const input=$("#progression"), tone=$("#pad-tone"), error=main.querySelector(".error");
+  const listen=main.querySelector("[data-draft-play]");
+  const undo=[];
+  function update() {
+    const count=sketch.text.split(/[\s,，→|]+/).filter(Boolean).length;
+    $("#chord-count").textContent=count+" "+(count===1?"chord":"chords");
+    $("#fill-example").hidden=!!sketch.text.trim();
+    $("#clear-sketch").hidden=!sketch.text.trim();
+    $("#undo-chord").disabled=!undo.length;
+    listen.disabled=$("#arrange-draft").disabled=!count;
+    try {sessionStorage.setItem(sketchKey,JSON.stringify(sketch));}catch {}
+  }
+  function setText(value,remember=true) {
+    if(value.length>input.maxLength){error.textContent="Try a shorter section of up to 128 chords.";return;}
+    player.stop();error.textContent="";
+    if(remember && value!==sketch.text){
+      undo.push(sketch.text);
+      if(undo.length>128) undo.shift();
+    }
+    sketch.text=value;
+    if(input.value!==value){input.value=value;input.scrollTop=input.scrollHeight;}
+    update();
+  }
+  input.oninput=()=>setText(input.value);
+  tone.onchange=()=>{player.stop();sketch.tone=tone.value;update();};
+  $("#fill-example").onclick=()=>{setText("C Am F G");input.focus();};
+  $("#undo-chord").onclick=()=>{if(undo.length)setText(undo.pop(),false);};
+  $("#clear-sketch").onclick=()=>{setText("");input.focus();};
+  for(const pad of main.querySelectorAll("[data-add-chord]")) pad.onclick=()=>{
+    const name=pad.dataset.addChord;
+    const next=sketch.text+(!sketch.text || /[\s,，→|]$/.test(sketch.text)?"":" ")+name;
+    if(next.length>4096 || next.split(/[\s,，→|]+/).filter(Boolean).length>128){
+      error.textContent="Try a shorter section of up to 128 chords.";return;
+    }
+    setText(next);
+    let chord;
+    try{chord=arrange(customTemplate(next)).steps.at(-1);}
+    catch{chord=arrange(customTemplate(name)).steps[0];}
+    player.play("pad",[{...chord,durationMs:950}],sketch.tone);
+  };
+  function parse() {
+    error.textContent="";
+    try {return customTemplate(input.value);}
+    catch(err){error.textContent=err.message;input.focus();return null;}
+  }
+  listen.onclick=()=>{
+    const t=parse();
+    if(t)player.play("draft",arrange(t).steps,sketch.tone);
+  };
+  $("#chords").onsubmit=e=>{
+    e.preventDefault();
+    const t=parse();
+    if(!t)return;
+    customText=input.value;cacheChords(customText);
+    song=t;settings={...initial(t),tone:sketch.tone};selected=0;lastEditor=t.id;
+    go("edit/custom");
+  };
+  update();
 }
 function profileSummary(){
   const p=library.profile;
@@ -503,7 +573,6 @@ function perform(free) {
     }
   });
   if (!free) {
-    featureIndex=0;
     const item = itemFor(song,settings);
     library.recent = [item,...library.recent.filter(r=>r.id !== song.id || r.chords !== item.chords)].slice(0,8);
     persist();
@@ -700,7 +769,6 @@ if("scrollRestoration" in history)history.scrollRestoration="manual";
 let origin=null;
 function render() {
   const previous=route, previousId=song.id;
-  galleryLife?.abort();rewind=null;
   routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   player.stop();
@@ -716,16 +784,15 @@ function render() {
     catch { route = "explore"; notify("This template isn’t available. Choose one from Explore."); }
   }
   if (sections.some(([key])=>key===route)) lastSection = route;
-  if(route!=="home") tab="for-you";
-  nav(["take","profile","cloud"].includes(route) ? "studio" : ["edit","perform","free"].includes(route) ? "create" : route);
+  nav(["take","profile","cloud"].includes(route) ? "studio" : route==="free" ? "create" :
+      ["edit","perform"].includes(route) ? (id==="custom" && lastSection==="explore" ? "create" : lastSection) : route);
   const pages = {home,explore,create,studio,messages,profile,cloud:cloudPage,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
   if(route==="edit" && sections.some(([key])=>key===previous)){
-    origin={page:previous,song:id,y:scrollY,index:featureIndex};
+    origin={page:previous,song:id,y:scrollY};
   }
   const returning=previous==="edit" && origin?.page===route && origin.song===previousId;
   const top=returning ? origin.y : 0;
-  if(returning && route==="home")featureIndex=origin.index;
   if(sections.some(([key])=>key===route))origin=null;
   switchPage(previous,route,route==="edit"?id:previousId,()=>{
     document.body.dataset.page=route;
@@ -742,7 +809,7 @@ document.addEventListener("click",e=>{
   const d = el.dataset;
   if (d.action==="search") {
     origin=null;filters=defaults();
-    if(route==="explore"){ explore(); $("#search").focus(); }
+    if(route==="explore"){ player.stop(); explore(); $("#search").focus(); }
     else {
       window.addEventListener("hashchange",()=>$("#search")?.focus(),{once:true});
       go("explore");
@@ -752,21 +819,15 @@ document.addEventListener("click",e=>{
   if(el.matches("a[href]") && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
     const target=el.getAttribute("href");
     if(el.closest("#sidebar"))origin=null;
-    if(target==="#home" && route!=="home"){tab="for-you";featureIndex=0;}
     if(target==="#"+route && sections.some(([key])=>key===route)){
       e.preventDefault();
-      if(route==="home"){
-        player.stop();
-        if(tab!=="for-you"){tab="for-you";featureIndex=0;home();}
-        else rewind?.();
-      }
+      if(route==="home")player.stop();
       if(route==="explore" && Object.values(filters).some(Boolean)){filters=defaults();explore();}
       window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
       return;
     }
   }
   if (d.preview) return preview(d.preview);
-  if (d.tab) { tab = d.tab; player.stop(); home(); window.scrollTo(0,0); main.focus({preventScroll:true}); return; }
   if (d.bookmark) {
     const saved = library.bookmarks.includes(d.bookmark);
     if (saved) library.bookmarks = library.bookmarks.filter(v=>v!==d.bookmark);
@@ -817,7 +878,6 @@ document.addEventListener("click",e=>{
     case "preferences": preferences(); break;
     case "clear-history": clearHistory();break;
     case "close": modal.dismiss(); break;
-    case "example": $("#progression").value="C Am\nF G7 C"; $("#progression").focus(); break;
     case "reset": history.replaceState(null,"");settings=initial(song);selected=0;refreshEditor('[data-action="reset"]');break;
     case "save": editItem(itemFor(song,settings),true); break;
     case "clear-recent": library.recent=[]; persist("History cleared."); studio(); break;
@@ -831,5 +891,6 @@ window.addEventListener("storage",e=>{
   if (e.key !== storageKey || unsaved || sheet.open) return;
   library = readLibrary(storageKey);
   if (route === "studio") {player.stop();studio();}
+  if (route === "home") {player.stop();home();}
 });
 render();
