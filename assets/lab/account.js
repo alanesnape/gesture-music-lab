@@ -4,11 +4,11 @@ import { createCloud } from "./cloud.js";
 import { syncStudio } from "./sync.js";
 import { mediaFor } from "./take-store.js";
 import { readLibrary, escapeHTML as esc, storageKey, tones } from "./library.js";
-import { icon } from "./icons.js";
+import { icon } from "./icons.js?v=studio-ui1";
 
 export function sidebar(account) {
   const label=account?account.email.split("@")[0]:authEnabled()?"Sign In":"Guest";
-  return `<button data-action="preferences" aria-label="${account?"Account settings":authEnabled()?"Sign in or open guest settings":"Guest settings"}"><span class="avatar">${icon("UserRound",21)}</span>
+  return `<button data-action="preferences" aria-label="${account?"Account settings":authEnabled()?"Sign in or open guest settings":"Guest settings"}"><span class="avatar ${account?"member":""}">${account?esc(Array.from(label)[0]?.toUpperCase() || "♪"):icon("UserRound",21)}</span>
     <span class="guest"><b>${esc(label)}</b><small>${account?"Private Studio":authEnabled()?"Guest mode":"On this device"}</small></span>${icon("Settings",19)}</button>`;
 }
 
@@ -18,7 +18,7 @@ export function accountSettings({account,dialog,sheet,freeTone,chooseTone,notify
     "Your music stays in this browser. Anyone using this browser profile can open guest recordings."}</p>
     ${!account && authEnabled()?'<button class="btn primary account-sign" id="sign-in">Sign In</button>':""}
     <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Profile${icon("ChevronRight",17)}</a>
-    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Monitor")}Sync Studio${icon("ChevronRight",17)}</a>`:""}
+    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Sync Studio${icon("ChevronRight",17)}</a>`:""}
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(chooseTone.tones),freeTone)}</label>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a>
       ${account?'<button class="link danger" id="sign-out">Sign Out</button>':""}</div>`);
@@ -47,22 +47,62 @@ function mergeItems(current,incoming) {
 function when(n) {
   return new Date(n).toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 }
+// The five cutouts echo the app mark. The illustration never encodes sync progress.
+function cloudArt() {
+  const lines=Array.from({length:35},(_,n)=>
+    `<path d="M-10 ${140+n*2} C170 ${215-n*4} 223 ${-140+n*9} 389 ${155+n*1.6} S580 ${115-n*6} 810 ${85+n*3}"/>`).join("");
+  return `<svg viewBox="0 0 760 300" fill="none" focusable="false">
+    <defs>
+      <linearGradient id="ribbon" x1="0" x2="1"><stop stop-color="#91ecff" stop-opacity="0"/><stop offset=".36" stop-color="#98ecff"/><stop offset=".75" stop-color="#ebdbff"/><stop offset="1" stop-color="#bddeff"/></linearGradient>
+      <linearGradient id="mist" x2=".24" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#c3e4ff"/></linearGradient>
+      <mask id="mark-cut"><rect width="760" height="300" fill="white"/>
+        <path d="M466 140v12m15-23v34m15-48v62m15-48v34m15-23v12" stroke="black" stroke-linecap="round" stroke-width="8"/>
+      </mask>
+    </defs>
+    <g stroke="url(#ribbon)" stroke-width="1.15" opacity=".54">${lines}</g>
+    <path class="cloud-shape" mask="url(#mark-cut)" fill="url(#mist)" d="M443 205a46 46 0 0 1-3-92 61 61 0 0 1 116 6 43 43 0 0 1-4 86Z"/>
+    </svg>`;
+}
 export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) {
   const $=s=>host.querySelector(s);
   const media=mediaFor(account.id), guestMedia=mediaFor();
-  host.innerHTML=`<div class="back"><a class="link" href="#studio">${icon("ChevronLeft",18)}My Studio</a></div>
+  host.innerHTML=`<div class="studio-cloud">
+    <div class="back"><a class="link" href="#studio">${icon("ChevronLeft",18)}My Studio</a></div>
     <header class="top"><h1>Sync Studio</h1></header>
-    <p class="local account-copy">Signed in as ${esc(account.email)}</p>
-    <div class="sync-grid">
-    <section class="panel"><h2>Private cloud</h2><p>Sync your music preferences, versions, saved templates, recent practice, recordings and finished drafts with this account. Message drafts stay here.</p>
-      <b id="sync-state"></b><div class="actions"><button class="btn primary" id="sync-now">${icon("RotateCcw",18)}Sync Now</button>
-      <a class="link" href="#studio">My Studio</a></div><p class="muted">Sync from each device to send and receive changes, including deletions.</p></section>
-    <section class="panel"><h2>Guest music</h2><p>Your guest library is separate. Copy it to this account only if it belongs to you. The guest originals will remain on this device.</p>
-      <b id="guest-count">Checking this browser…</b>
-      <div class="actions"><button class="btn" id="import-guest" hidden>${icon("LibraryBig",18)}Copy Guest Music</button>
-      <button class="link" id="skip-guest" hidden>Keep Separate</button></div></section></div>
-    <p id="cloud-result" role="status" aria-live="polite"></p>`;
-  const result=$("#cloud-result");
+    <section class="cloud-banner" aria-labelledby="cloud-title">
+      <div class="cloud-art" aria-hidden="true">${cloudArt()}</div>
+      <div class="cloud-copy">
+        <h2 id="cloud-title">Private cloud</h2>
+        <p class="account-copy">${esc(account.email)}</p>
+        <div class="sync-line">
+          <button class="btn" id="sync-now">${icon("RotateCcw",17)}<span>Sync Now</span></button>
+          <span id="sync-state"></span>
+        </div>
+        <p id="cloud-result" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
+    <div class="cloud-options">
+      <section class="cloud-row guest-files" aria-labelledby="guest-heading">
+        <span class="option-symbol">${icon("LibraryBig",23)}</span>
+        <div><h2 id="guest-heading">Guest music</h2>
+          <p id="guest-count">Checking this browser…</p>
+          <p id="guest-note" hidden>Copy only your own music. The originals stay in this browser.</p>
+          <div class="actions"><button class="btn" id="import-guest" hidden>${icon("Plus",18)}Copy Guest Music</button>
+          <button class="link" id="skip-guest" hidden>Keep Separate</button></div>
+        </div>
+      </section>
+      <details class="sync-help"><summary class="cloud-row"><span class="option-symbol">${icon("Monitor",23)}</span>
+        <span><strong>Sync across devices</strong><span>Use Sync Now on each device to share changes, including deletions.</span></span>
+        ${icon("ChevronDown",20)}</summary>
+        <div class="sync-details"><p>After making changes, sync here first. Then sign in to the same account on your other device and sync again.</p>
+        <p>Your recordings, finished drafts, saved templates, versions, practice history and music preferences sync privately. Message drafts stay on this device.</p></div>
+      </details>
+    </div></div>`;
+  const result=$("#cloud-result"), banner=$(".cloud-banner");
+  function feedback(state,message) {
+    banner.dataset.state=state;
+    result.textContent=message;
+  }
   const accountId=account.id;
   const freshToken=async()=>{
     const session=await currentSession();
@@ -81,21 +121,24 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
   let busy=false;
   function lock(active) {
     busy=active;
+    $("#sync-now").setAttribute("aria-busy",String(active && banner.dataset.state==="syncing"));
+    $("#sync-now span").textContent=active && banner.dataset.state==="syncing"?"Syncing…":"Sync Now";
     for(const b of host.querySelectorAll("button")) b.disabled=active;
   }
   async function sync(resolve,expectedRevision) {
     if (busy || signal.aborted) return;
-    lock(true);result.textContent="Syncing your private Studio…";
+    feedback("syncing","");lock(true);
     try {
       const r=await syncStudio({cloud,userId:accountId,key,media,signal,resolve,expectedRevision});
       if(signal.aborted) return;
       refresh();$("#sync-state").textContent=lastSync();
-      result.textContent=`Synced. ${r.uploaded} recordings uploaded · ${r.downloaded} downloaded.`+
-        (r.pending?" Some unused files couldn’t be removed. Sync again to retry.":"");
+      const transfers=[r.uploaded && r.uploaded+" uploaded", r.downloaded && r.downloaded+" downloaded"].filter(Boolean);
+      const message=transfers.length ? "Recordings · "+transfers.join(" · ")+".":"Sync complete. No recordings to transfer.";
+      feedback(r.pending?"warning":"success",message+(r.pending?" Sync again to finish removing unused files.":""));
     } catch(e) {
       if(signal.aborted) return;
       if (e.code==="conflict" && e.conflicts?.length) {
-        result.textContent="Sync paused for review.";
+        feedback("warning","Sync paused for review.");
         dialog("Review changes",`<p>Both copies changed. Choose which edits to keep for the following items. Other changes will be combined.</p>
           <p class="muted conflict-copy">${e.conflicts.map(esc).join(" · ")}</p><div class="actions">
           <button id="resolve-local" class="btn">Keep This Device</button><button class="btn" id="resolve-cloud">Use Cloud</button>
@@ -103,7 +146,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
         for(const side of ["local","cloud"]) sheet.querySelector("#resolve-"+side).onclick=()=>{
           sheet.close();sync(side,e.revision);
         };
-      } else result.textContent=e.code && typeof e.code==="string" ? e.message : "Couldn’t sync. Keep your local copy and try again.";
+      } else feedback("error",e.code && typeof e.code==="string" ? e.message : "Couldn’t sync. Keep your local copy and try again.");
     } finally {if(!signal.aborted) lock(false);}
   }
   $("#sync-now").onclick=()=>sync();
@@ -122,7 +165,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
     counts.textContent="No guest music on this device.";return;
   }
   counts.textContent=`${music} library items · ${rows.length} recordings and drafts${changes.profile?" · Music Profile":""}${changes.freeTone?" · Free Play sound":""}`;
-  copy.hidden=skip.hidden=false;
+  copy.hidden=skip.hidden=$("#guest-note").hidden=false;
   skip.onclick=()=>{location.hash="studio";};
   copy.onclick=()=>{
     dialog("Copy guest music?",`<p>Copy the guest library to ${esc(account.email)} on this device. Your guest originals will stay here. Use Sync Now afterwards to upload.</p>
@@ -139,7 +182,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
     confirm.onclick=async()=>{
       if(busy || signal.aborted) return;
       const takes=checked("takes"), music=checked("music"), prefs=checked("profile");
-      sheet.close();lock(true);result.textContent="Copying guest music…";
+      sheet.close();lock(true);feedback("copying","Copying guest music…");
       try {
         if(takes) {
           const current=await media.listTakes(), seen=new Set(current.map(t=>t.id));
@@ -162,8 +205,8 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
         if(prefs) Object.assign(next,changes);
         localStorage.setItem(key,JSON.stringify(next));
         refresh();
-        result.textContent="Copied to this account on this device. Select Sync Now to upload.";
-      } catch {result.textContent="Couldn’t copy every item. Your guest originals are still here. Check browser storage and retry.";}
+        feedback("success","Copied to this account on this device. Select Sync Now to upload.");
+      } catch {feedback("error","Couldn’t copy every item. Your guest originals are still here. Check browser storage and retry.");}
       finally {if(!signal.aborted) lock(false);}
     };
   };

@@ -20,7 +20,7 @@ The [production site](https://alanesnape.github.io/gesture-music-lab/) uses a [s
 
 ## Try the development build
 
-Start in **Explore**. Preview a template or choose **Use Template** to change pitch, sound and accompaniment register. Select a chord to hear it and see the hands. **Start Playing** opens self-paced practice. **Save Version** keeps the arrangement in this browser. **Create** also accepts a chord chart and opens Free Play. The first collection contains eight original studies and the supplied simplified Remember Me accompaniment, pending rights review. Its preview pulse is not a song timeline.
+Start in **Home** to play a recommendation or continue your most recent arrangement. **Explore** remembers your grid or list preference. Preview a template or choose **Use Template** to change pitch, sound and accompaniment register. Select a chord to hear it and see the hands. **Start Playing** opens self-paced practice. **Save Version** keeps the arrangement in this browser. **Create** also accepts a chord chart and opens Free Play. The first collection contains eight original studies and the supplied simplified Remember Me accompaniment, pending rights review. Its preview pulse is not a song timeline.
 
 Follow the dashed hand guides in **Self-paced**, or try **Guided** on Blue Hour. Choose **Free** to turn the hints off. Record Starfield, Camera or Audio only. Press **Record** and play with your hands or tap individual chords without a camera. Microphone input is opt-in. Preview, trim, save a private copy, export or retake. Important recordings should also be downloaded. Clearing site data removes local drafts and saved recordings.
 
