@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Gesture Lab">
-  <rect width="32" height="32" fill="#f5f2eb"/>
-  <g fill="none" stroke="#151515" stroke-width="2.4">
-    <path d="M0 17H5C10 17 8 5 14 5S16 27 22 27C27 27 24 15 32 15"/>
-    <path d="M0 21H5C11 21 9 9 14 9S16 31 22 31C27 31 25 19 32 19"/>
-    <path d="M0 13H5C10 13 8 1 14 1S16 23 22 23C27 23 24 11 32 11"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#218bff"/><stop offset="1" stop-color="#0061e8"/></linearGradient></defs>
+  <rect width="40" height="40" rx="11" fill="url(#blue)"/>
+  <path d="M8 18v5m6-10v14m6-20v26m6-20v14m6-10v5" stroke="white" stroke-linecap="round" stroke-width="3.3"/>
 </svg>

@@ -10,7 +10,8 @@ const ui = Object.fromEntries([
 ].map(id => [id, document.getElementById(id)]));
 const bars = [...document.querySelectorAll(".vol-bar")];
 const sequenceSteps = [...document.querySelectorAll("#progressionSteps [data-step]")];
-const synth = new SynthEngine();
+let synth = new SynthEngine();
+let observeManualFrame = null;
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 let stabilizer = new PoseStabilizer();
@@ -165,30 +166,36 @@ function stopPreview() {
   delete ui.previewChord.dataset.playing;
   writeButton(ui.previewChord, "Preview chord");
 }
-ui.previewChord.addEventListener("click", async () => {
-  if (changingAudio || ui.previewChord.disabled) return;
+ui.previewChord.addEventListener("click", () => auditionPose());
+export async function auditionPose(target) {
+  // Immediately after camera denial, a new tap may supersede the 60 ms
+  // fade-out of the combined start attempt. changeAudio cancels the stale mute.
+  if ((changingAudio && !fadingOut) || ui.previewChord.disabled) return;
   if (previewTimer) {
     stopPreview();
-    return;
+    if (!target) return;
   }
   previewRequested = true;
-  if (!await changeAudio(true) || synth.ctx.state !== "running" || !previewRequested || document.hidden) return;
-  const tonic = ui.keySelect.selectedOptions[0].dataset.note;
-  const pose = { degree: 1, major: true, voicing: 1 };
+  if (!await changeAudio(true) || synth.ctx?.state !== "running" || !previewRequested || document.hidden) return;
+  const key = ui.keySelect.selectedOptions[0].dataset.note;
+  const pose = target || { degree: 1, major: true, voicing: 1 };
+  const tonic = MAJOR_SCALE[key][pose.degree - 1];
+  const chord = target?.chord || tonic;
   synth.updateFilterSweep(0);
   synth.playNotes(chordNotes(pose, Number(ui.keySelect.value)));
   showPitches(tonic);
   synth.setVolume(0.22);
   write(ui.noteDisplay, tonic);
-  write(ui.chordDisplay, tonic + " (I)");
-  write(ui.qualityDisplay, "Root position");
+  write(ui.chordDisplay, chord + " (" + numeral(pose) + ")");
+  write(ui.qualityDisplay, VOICINGS[pose.major ? "major" : "minor"][pose.voicing]);
   ui.previewChord.dataset.playing = "true";
   writeButton(ui.previewChord, "Stop preview");
   previewTimer = setTimeout(stopPreview, 1500);
   document.dispatchEvent(new CustomEvent("gesturelab:preview", {
     detail: { chord: ui.chordDisplay.textContent, degree: pose.degree, voicing: pose.voicing }
   }));
-});
+  return true;
+}
 
 function updateProgressionLabels() {
   const notes = MAJOR_SCALE[ui.keySelect.selectedOptions[0].dataset.note];
@@ -214,7 +221,7 @@ ui.displaySelect.addEventListener("change", () => {
   if (!animation) drawIdle();
 });
 
-async function loadDetector() {
+export async function loadDetector() {
   const { FilesetResolver, HandLandmarker } = await import(VISION + "/vision_bundle.mjs");
   const fileset = await FilesetResolver.forVisionTasks(VISION + "/wasm");
   const options = { baseOptions: { modelAssetPath: MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2 };
@@ -285,6 +292,22 @@ function resetMusic() {
   write(ui.distortionDisplay, "Filter: 0%");
   setHandLevel(0);
 }
+// A capture can only tap the current stage's post-limiter signal. Library
+// previews own a separate audio context and are never routed into this node.
+export async function recordingSource(signal) {
+  signal.throwIfAborted();
+  stopPreview();
+  const current = synth;
+  if (current.ctx?.state !== "running" || fadingOut) {
+    if (!await changeAudio(true)) throw new Error("Enable instrument audio and try again.");
+  }
+  signal.throwIfAborted();
+  if (current !== synth || !current.waveShaper || current.ctx.state !== "running") {
+    throw new Error("The instrument is no longer active.");
+  }
+  return current.waveShaper;
+}
+
 function stopCamera() {
   stopPreview();
   generation++;
@@ -551,6 +574,18 @@ function updateInstrument(now) {
   updatePlayHint(nextPlayHint(pose, sequence, trigger, gain), now);
   const manualChord = sounding && !sequence && left && right ? synth.currentKey : "";
   const manualIsAudible = Boolean(manualChord && gain >= MIN_PLAY_LEVEL);
+  // The practice controller checks fresh detector frames against the actual
+  // oscillator output. A preview, latched progression or stale frame never counts.
+  if (now === lastVideoFrameAt) {
+    const matchesPose = manualIsAudible && stabilizer.same(raw, playing);
+    const played = matchesPose ? {
+      ...playing, rightIndexUp: right[8].y < right[6].y,
+      frequencies: synth.voices.map(voice => voice.oscillators[0].osc.frequency.value),
+      transpose: synth.getPreset().transpose
+    } : null;
+    observeManualFrame?.(played, now, left, right);
+    document.dispatchEvent(new CustomEvent("gesturelab:hands", { detail: { left, right, played, now } }));
+  }
   const lessonFeedback = firstChordFeedback(raw, playing, manualIsAudible, trigger, rightFingers);
   // A small dead band prevents wrist jitter from repeatedly announcing the same chord.
   if (!manualChord || gain < MIN_PLAY_LEVEL / 2) {
@@ -585,8 +620,9 @@ function frame(now) {
       readHands(detector.detectForVideo(video, now));
       lastVideoTime = video.currentTime;
       lastVideoFrameAt = now;
-    } else if (now - lastVideoFrameAt > 500) {
+    } else if (now - lastVideoFrameAt > 500 && (left || right)) {
       left = right = null;
+      document.dispatchEvent(new CustomEvent("gesturelab:hands", { detail: { left, right, played:null, now } }));
     }
     updateInstrument(now);
     animation = requestAnimationFrame(frame);
@@ -595,20 +631,48 @@ function frame(now) {
     cameraError("Tracking stopped. Retry the camera to start a new session.", "Off", "Error");
   }
 }
-document.addEventListener("visibilitychange", () => {
+function visibilityChanged() {
   stopPreview();
   if (animation) cancelAnimationFrame(animation);
   animation = 0;
   resetMusic();
   if (!document.hidden && detector) animation = requestAnimationFrame(frame);
-});
-window.addEventListener("pagehide", stopCamera);
+}
 function resize() {
   resizeView();
   if (!animation) drawIdle();
 }
-new ResizeObserver(resize).observe(ui.overlay);
-resize();
+const observer = new ResizeObserver(resize);
+export function attachInstrument(onFrame) {
+  observeManualFrame = onFrame;
+  document.addEventListener("visibilitychange", visibilityChanged);
+  window.addEventListener("pagehide", stopCamera);
+  observer.observe(ui.overlay);
+  resize();
+  updateProgressionLabels();
+  synth.setTone(ui.toneSelect.value);
+  audioState();
+}
+export function releaseInstrument() {
+  observeManualFrame = null;
+  document.removeEventListener("visibilitychange", visibilityChanged);
+  window.removeEventListener("pagehide", stopCamera);
+  observer.disconnect();
+  startingSession = null;
+  audioRequest++;
+  changingAudio = fadingOut = false;
+  audioMessage = "";
+  ui.audioToggle.removeAttribute("aria-disabled");
+  ui.previewChord.removeAttribute("aria-disabled");
+  stopCamera();
+  if (synth.ctx) {
+    synth.ctx.onstatechange = null;
+    void synth.ctx.close().catch(() => {});
+  }
+  synth = new SynthEngine();
+  audioState();
+}
+if (!ui.stage.hasAttribute("data-mounted-stage")) attachInstrument(null);
 updateProgressionLabels();
 cameraState("off", "Off", "Enable camera");
 write(ui.trackingStatus, "Off");
