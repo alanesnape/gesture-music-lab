@@ -6,29 +6,60 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Explore music templates, personalize your sound and play chords with your hands.">
+  <meta name="theme-color" media="(prefers-color-scheme:light)" content="#f7f7f9">
+  <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#101012">
+  <link rel="preload" href="./assets/lab/art/moon.webp" as="image" fetchpriority="high">
   <title>Gesture Music Lab</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script>
+    // Resolve the device preference before the first paint.
+    (() => {
+      const root = document.documentElement;
+      const dark = matchMedia("(prefers-color-scheme: dark)");
+      function apply(){
+        let mode = "auto";
+        try { mode = localStorage.getItem("gml.appearance") || mode; } catch {}
+        if(!["auto","light","dark"].includes(mode)) mode="auto";
+        root.dataset.appearance = mode;
+        root.dataset.scheme = mode==="auto" ? (dark.matches?"dark":"light") : mode;
+        const shade = root.dataset.scheme==="dark" ? "#101012" : "#f7f7f9";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(meta=>meta.content=shade);
+      }
+      apply();
+      dark.addEventListener("change",apply);
+      window.addEventListener("storage",e=>{if(e.key==="gml.appearance")apply();});
+      window.addEventListener("appearancechange",apply);
+    })();
+  </script>
+  <link rel="icon" href="./favicon.svg?v=coda" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/lab/base.css?v=studio-ui1">
-  <link rel="stylesheet" href="./assets/lab/library.css?v=studio-ui1">
+  <link rel="stylesheet" href="./assets/lab/library.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/stage.css">
   <link rel="stylesheet" href="./assets/lab/recording.css">
   <link rel="stylesheet" href="./assets/lab/takes.css">
   <link rel="stylesheet" href="./assets/lab/auth.css">
-  <link rel="stylesheet" href="./assets/lab/personal.css?v=studio-ui1">
-  <script type="module" src="./assets/lab/app.js?v=studio-ui1"></script>
+  <link rel="stylesheet" href="./assets/lab/personal.css?v=apple-coda">
+  <link rel="stylesheet" href="./assets/lab/apple.css?v=apple-coda">
+  <link rel="stylesheet" href="./assets/lab/apple-editor.css?v=apple-coda">
+  <link rel="stylesheet" href="./assets/lab/apple-stage.css?v=apple-coda">
+  <script type="module" src="./assets/lab/app.js?v=apple-coda"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <aside id="sidebar">
-    <a class="brand" href="./"><img src="./favicon.svg" width="34" height="34" alt="">Gesture Music Lab</a>
-    <nav aria-label="Main"></nav>
-    <div id="account"></div>
-  </aside>
-  <div id="shell">
-    <main id="content" tabindex="-1">
-      <noscript>Turn on JavaScript to play this browser instrument.</noscript>
-    </main>
-    <footer>Fanqi Zhu · Adapted from Eric Wei’s Gesture Synth <a href="./LICENSE" target="_blank" rel="noopener">License</a></footer>
+  <header id="sidebar">
+    <a class="brand" href="#home"><img src="./favicon.svg?v=coda" width="42" height="42" alt=""><span>Gesture Music Lab</span></a>
+    <nav aria-label="Main"><span class="selection" aria-hidden="true"></span></nav>
+    <div class="user-tools">
+      <button class="round" data-action="search" title="Search templates" aria-label="Search templates"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="10" cy="10" r="7.25"/><path d="m15.25 15.25 6 6"/></svg></button>
+      <div id="account"></div>
+    </div>
+  </header>
+  <div class="page-window">
+    <div id="shell">
+      <main id="content" tabindex="-1">
+        <noscript>Turn on JavaScript to play this browser instrument.</noscript>
+      </main>
+      <footer><span>Fanqi Zhu · Adapted from Eric Wei’s Gesture Synth</span> <a href="./LICENSE" target="_blank" rel="noopener">License</a></footer>
+    </div>
   </div>
   <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
   <div id="notice" role="status" hidden></div>

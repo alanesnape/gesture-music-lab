@@ -1,4 +1,16 @@
-# Gesture Music Lab
+# Gesture Music Lab · Apple Design edition
+
+This local interface for [Gesture Music Lab](https://github.com/alanesnape/gesture-music-lab/tree/ad8aa92180f423b03c48476a9707cc44106b3fc6) uses system fonts and [locally stored cover art](docs/ARTWORK.md). It follows your device appearance by default. Open the account button in the upper right to choose **Automatic**, **Light** or **Dark** under **Appearance**.
+
+From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open [Gesture Music Lab locally](http://127.0.0.1:8768/). No build step is required. Use the same browser, hostname and port to return to your locally saved takes. Camera hand tracking needs internet access to load its model.
+
+- The [vector mark](favicon.svg) combines a handwritten G with a musical note. Select the mark to return home without a page reload.
+- Opening a visible cover in the grid moves its artwork to the editor. Use the editor’s back link to return to the same place in the grid.
+- Browse the featured arrangements by dragging the cover, using the arrow controls or focusing the carousel and pressing the left and right arrow keys.
+- On phones you can drag a panel down from its handle or title. The close button and Escape also dismiss it.
+- The design respects the device’s reduced motion preference. Browsers with reduced transparency and increased contrast support also adjust the surfaces and controls.
+
+## Original project
 
 [Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)
 

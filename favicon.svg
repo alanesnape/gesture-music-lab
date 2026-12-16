@@ -1,5 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#218bff"/><stop offset="1" stop-color="#0061e8"/></linearGradient></defs>
-  <rect width="40" height="40" rx="11" fill="url(#blue)"/>
-  <path d="M8 18v5m6-10v14m6-20v26m6-20v14m6-10v5" stroke="white" stroke-linecap="round" stroke-width="3.3"/>
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <title>Gesture Music Lab</title>
+  <defs>
+    <linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="10" y1="71" x2="61" y2="5">
+      <stop stop-color="#d60c5d"/><stop offset=".4" stop-color="#ff1650"/><stop offset=".77" stop-color="#ff4c44"/><stop offset="1" stop-color="#ff9b63"/>
+    </linearGradient>
+    <linearGradient id="turn" gradientUnits="userSpaceOnUse" x1="65" y1="9" x2="38" y2="89">
+      <stop stop-color="#ff9059"/><stop offset=".23" stop-color="#ff304c"/><stop offset=".65" stop-color="#f20951"/><stop offset="1" stop-color="#b00955"/>
+    </linearGradient>
+    <linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="10" y1="93" x2="93" y2="43">
+      <stop stop-color="#ac064d"/><stop offset=".44" stop-color="#ff0b51"/><stop offset=".85" stop-color="#ff574c"/><stop offset="1" stop-color="#ff9672"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rise)" d="M4 63C4 35 36 4 62 4c14 0 23 8 24 21C71 7 23 45 23 78L16 84Q4 77 4 63Z"/>
+  <path fill="url(#turn)" d="M4 63C4 91 54 74 83 44L98 31C89 64 60 94 32 94 15 94 4 82 4 63Z"/>
+  <path fill="url(#arc)" d="M56 41C66 29 78 28 98 31 79 37 73 57 53 61 27 67 35 40 56 41Z"/>
 </svg>

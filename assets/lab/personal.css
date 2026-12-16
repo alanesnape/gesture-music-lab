@@ -24,8 +24,8 @@
 .voice{display:flex;flex-direction:column}
 .pitch-display{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:156px;flex:auto;color:white;background:radial-gradient(ellipse at 75% 125%,#6f76df,transparent 62%),linear-gradient(120deg,#0a2147,#154984 72%,#184c8e);border-radius:18px}
 .pitch-display svg{position:absolute;inset:0;margin:auto;width:100%;height:100%;z-index:-1;fill:#89cdff;opacity:.35}
-#voice-display{font-size:clamp(1.55rem,2.45vw,2.6rem);font-weight:650;letter-spacing:-.045em;line-height:1.2;max-width:98%;text-align:center;text-shadow:0 2px 12px #1025509e}
-#voice-caption{font-size:.855rem;color:#f3f6ff;margin-top:8px}
+:is(#voice-display,[data-exit="voice-display"]){font-size:clamp(1.55rem,2.45vw,2.6rem);font-weight:650;letter-spacing:-.045em;line-height:1.2;max-width:98%;text-align:center;text-shadow:0 2px 12px #1025509e}
+:is(#voice-caption,[data-exit="voice-caption"]){font-size:.855rem;color:#f3f6ff;margin-top:8px}
 .voice-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:17px 0}
 .voice-pair>div{min-width:0}
 .voice-pair .rule{display:grid;gap:7px;border:none;font-size:.82rem;padding:0 0 10px;min-width:0}
@@ -34,7 +34,7 @@
 .voice-pair .btn{font-size:.9rem;min-width:0;flex:1;background:var(--tint);color:var(--accent-text);padding:8px 10px}
 .voice-pair .btn[aria-pressed=true]{background:#b5233b;color:#fff}
 .voice-pair .round{background:var(--bg);color:var(--accent-text)}
-#mp-status{font-size:.845rem;min-height:2.88em}
+:is(#mp-status,[data-exit="mp-status"]){font-size:.845rem;min-height:2.88em}
 .play-prefs{display:flex;flex-direction:column}
 .play-prefs .rule{min-height:69px;flex:auto}
 .play-prefs .rule .picker{max-width:60%}
@@ -50,8 +50,8 @@
 .quick-picks button{display:inline-flex;align-items:center;gap:7px;padding:0 16px;min-height:44px;border-radius:99px;background:var(--bg-grouped);font-size:.92rem;font-weight:560}
 .quick-picks .icon{color:var(--accent-text)}
 .quick-picks .link{font-size:.895rem;padding:0 8px}
-#ask-arranger{background:var(--tint);color:var(--accent-text)}
-#change-notice:not(:empty){margin:12px 0}
+:is(#ask-arranger,[data-exit="ask-arranger"]){background:var(--tint);color:var(--accent-text)}
+:is(#change-notice,[data-exit="change-notice"]):not(:empty){margin:12px 0}
 #sheet:has(.variant),#sheet:has(.version-list){width:min(525px,94vw)}
 #sheet:has(.variant) .dialog-head{margin-bottom:3px}
 .variant{display:flex;align-items:center;gap:14px;padding:17px 0;border-bottom:1px solid var(--line);justify-content:space-between}

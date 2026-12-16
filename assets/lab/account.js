@@ -19,10 +19,23 @@ export function accountSettings({account,dialog,sheet,freeTone,chooseTone,notify
     ${!account && authEnabled()?'<button class="btn primary account-sign" id="sign-in">Sign In</button>':""}
     <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Profile${icon("ChevronRight",17)}</a>
     ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Sync Studio${icon("ChevronRight",17)}</a>`:""}
+    <label class="rule">Appearance${select("Appearance","appearance",[["auto","Automatic"],["light","Light"],["dark","Dark"]],document.documentElement.dataset.appearance)}</label>
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(chooseTone.tones),freeTone)}</label>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a>
       ${account?'<button class="link danger" id="sign-out">Sign Out</button>':""}</div>`);
-  $("#prefs-save").onclick=()=>{chooseTone.save($("#preferred-tone").value);sheet.close();};
+  $("#appearance").onchange=e=>{
+    try{
+      localStorage.setItem("gml.appearance",e.target.value);
+      window.dispatchEvent(new Event("appearancechange"));
+    }catch{
+      e.target.value=document.documentElement.dataset.appearance;
+      notify("Could not save your appearance preference.");
+    }
+  };
+  $("#prefs-save").onclick=()=>{
+    if($("#preferred-tone").value!==freeTone)chooseTone.save($("#preferred-tone").value);
+    sheet.close();
+  };
   if($("#sign-in")) $("#sign-in").onclick=()=>{sheet.close();showSignIn();};
   if($("#sign-out")) $("#sign-out").onclick=async event=>{
     const button=event.currentTarget;button.disabled=true;
