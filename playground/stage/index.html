@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance stage · Gesture Music Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./stage.css">
+  <script type="module" src="./stage.js"></script>
+</head>
+<body>
+  <header><div class="wrap nav">
+    <div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#bbabff" stroke="none"/><path d="M8 19v-2m5 7V12m5 17V7m5 17V12m5 7v-2" stroke="#1c1934" stroke-width="3.2"/></svg>
+      <b>Gesture Music Lab</b><span>/</span>Stage</div>
+    <div class="row">
+      <button id="library"><svg viewBox="0 0 24 24"><path d="M3 5v14m5-14v14M13 5v14m3-13 5 12"/></svg>My takes</button>
+      <button id="camera"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></svg><span>Start camera</span></button>
+      <button id="panic" title="Silence all notes (Escape)" aria-label="Silence all notes"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l6 6m0-6-6 6"/></svg></button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div id="notice" role="status" hidden></div>
+    <div class="left">
+      <div id="view">
+        <video muted playsinline id="feed" aria-hidden="true"></video>
+        <canvas id="scene" aria-label="Live performance"></canvas>
+        <canvas id="guide" aria-label="Ghost Gesture demonstration"></canvas>
+        <div class="monitor"><span id="input">Simulated hands</span><span id="clock">00:00</span></div>
+        <div class="monitor bottom">
+          <span id="note">Ready to play</span><span id="meter" aria-label="Output level"></span>
+        </div>
+      </div>
+      <div class="rack">
+        <div class="spread">
+          <div class="row"><h2>Play</h2><select id="sound" aria-label="Instrument"></select></div>
+          <button id="simulate" title="Hold Space to simulate"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><path d="m5 13 4 7h6l4-7"/></svg>Hold to pinch</button>
+        </div>
+        <div id="pads"></div>
+      </div>
+      <section class="themes">
+        <div class="spread"><h2>Visual theme</h2><label><input id="reduce" type="checkbox"> Reduce motion</label></div>
+        <div id="themes"></div>
+      </section>
+    </div>
+    <aside>
+      <section class="card training">
+        <div class="spread"><h2>Ghost Gesture</h2><button class="icon" id="import" title="Load a practice template" aria-label="Load practice template"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></svg></button></div>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+        <div id="modes" class="seg" aria-label="Guide style"><button aria-pressed="true">Guided</button><button>Assisted</button><button>Freestyle</button></div>
+        <div id="practice">
+          <select id="lesson" aria-label="Exercise"><option value="pinch">Pinch practice</option><option value="poses">Mixed hand poses</option></select>
+          <div class="now">
+            <div class="spread"><span id="step">1 / 4</span><span id="accuracy">Waiting for camera</span></div>
+            <div class="queue"><b id="goal"></b><span id="move"></span><span id="next"></span></div>
+            <div id="progress"><i></i></div><p id="hint"></p>
+          </div>
+          <div class="spread"><select id="timing" aria-label="Practice timing"><option value="free">Self-paced</option><option value="beat">On the beat</option></select>
+          <select id="speed" aria-label="Practice and replay speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
+          <div class="spread"><label><input type="checkbox" id="left">Left-handed</label><span id="tempo">90 BPM</span></div>
+          <div class="row"><button id="start">Start practice</button><button class="icon" id="restart" title="Reset practice" aria-label="Reset practice"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 2 8"/></svg></button></div>
+        </div>
+        <p id="free" hidden>Play without prompts. Hold a pad or use number keys. Your hand can replay the selected chord.</p>
+      </section>
+      <section class="card capture">
+        <div class="spread"><h2>Recording</h2><span class="private">Local only</span></div>
+        <div class="seg" id="formats" aria-label="Recording format"><button aria-pressed="true" data-value="visualizer">Visualizer</button><button data-value="camera">Camera</button><button data-value="audio">Audio</button></div>
+        <div class="spread" id="format-row"><span>Frame</span>
+          <div class="row" id="ratios"><button aria-pressed="true">16:9</button><button>9:16</button><button>1:1</button></div></div>
+        <div class="spread"><label><input type="checkbox" id="mic"> Microphone</label><span id="mic-state">Off</span></div>
+        <details><summary>Mix &amp; gesture data</summary>
+          <label>Instrument<input type="range" id="musicGain" min="0" max="1" step="0.01" value="0.9"></label>
+          <label>Microphone<input type="range" id="micGain" min="0" max="1" step="0.01" value="0.7"></label>
+          <label><input type="checkbox" id="details"> Include all 21 points per hand</label>
+          <small>Music and compact gesture events are kept separately. No raw images in event data.</small>
+        </details>
+        <button id="record"><i></i><span>Record take</span></button>
+        <p id="exclusion">Guidance and controls stay out of recordings.</p>
+      </section>
+    </aside>
+    <section id="review" class="card" hidden>
+      <div class="spread"><h2>Review take</h2><button id="dismiss">Close</button></div>
+      <div class="review-body">
+        <div class="player"><video id="preview" playsinline controls></video></div>
+        <div class="options">
+          <div class="spread"><input type="text" id="title" maxlength="64" aria-label="Take name"><button id="save">Save</button></div>
+          <p id="summary"></p>
+          <div class="row"><button id="retake">Retake</button><a class="button" id="export">Export media</a><button id="json">Events</button></div>
+          <div class="spread"><h3>Play from events</h3><select id="rate" aria-label="Replay speed"></select></div>
+          <select id="arrangement" aria-label="Replay arrangement"><option value="original">Recorded sounds and themes</option><option value="selected">Selected instrument and theme</option></select>
+          <p>Choose an instrument and theme above to reinterpret this take. Camera and microphone tracks stay in the original media.</p>
+          <div class="row"><button id="replay">Replay</button><button id="render">Render new video</button></div>
+          <div class="row"><button id="use">Practice this take</button><button id="template">Export template</button></div>
+        </div>
+      </div>
+    </section>
+    <footer><span>1–9 &nbsp; Play chords &nbsp; · &nbsp; Space &nbsp; Simulate pinch &nbsp; · &nbsp; Esc &nbsp; Silence</span><span>Only live gestures count toward practice.</span></footer>
+  </main>
+  <dialog id="saved"><div class="spread"><h2>My takes</h2><button id="close">Close</button></div><p>Saved on this browser at this address. Export a copy before clearing site data.</p><div id="titles"></div></dialog>
+</body>
+</html>

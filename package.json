@@ -8,13 +8,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test tests/engine/*.test.mjs tests/music/*.test.mjs",
+    "test": "node --test tests/engine/*.test.mjs tests/music/*.test.mjs tests/stage/*.test.mjs",
     "test:music": "node --test tests/music/*.test.mjs",
     "test:audio": "node tests/music/browser.mjs",
     "instrument": "node tools/gestures-serve.mjs instrument",
     "model": "node tools/gestures-model.mjs",
     "playground": "node tools/gestures-serve.mjs",
-    "test:browser": "node tests/engine/browser.mjs"
+    "test:browser": "node tests/engine/browser.mjs",
+    "stage": "node tools/gestures-serve.mjs stage",
+    "test:stage": "node --test tests/stage/*.test.mjs",
+    "test:recording": "node tests/stage/browser.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.35"
