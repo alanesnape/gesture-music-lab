@@ -4,13 +4,46 @@ import { SynthEngine } from "../music.js";
 import { ensemble } from "./ensemble.js";
 export function createPreview(update,fail) {
   const synth=new SynthEngine();
-  let generation=0, active=null, band=null, timer=0, highlighter=0, hold=false;
+  let generation=0, active=null, band=null, hold=false, idle=0;
+  let paused=false, toggleId=0, volume=1, gain=.36;
   let current=0, future=0, takeOver=null, startBeat=0, pulse=.4, voice="", recent=[];
+  // Keep callbacks in audio time. Suspending the context freezes scheduled
+  // notes, but by itself would leave the UI and lookahead timers running.
+  const jobs=new Set();
+  function arm(job){
+    job.timer=setTimeout(()=>{
+      if(paused || !jobs.delete(job))return;
+      job.invoke();
+    },Math.max(1,(job.at-synth.ctx.currentTime)*1000));
+  }
+  function at(time,invoke){
+    const job={at:time,invoke};
+    jobs.add(job);
+    arm(job);
+  }
+  async function togglePause(){
+    if(!active?.startsWith("preview:") || !synth.ctx)return;
+    const change=++toggleId;
+    paused=!paused;
+    for(const job of jobs)clearTimeout(job.timer);
+    update(active);
+    try{
+      if(paused)await synth.ctx.suspend();
+      else {
+        await synth.ctx.resume();
+        if(change===toggleId)for(const job of jobs)arm(job);
+      }
+    }catch{if(change===toggleId)unavailable();}
+  }
   function stop() {
-    generation++;
-    clearTimeout(timer);clearTimeout(highlighter);
+    generation++;toggleId++;paused=false;
+    clearTimeout(idle);
+    for(const job of jobs)clearTimeout(job.timer);
+    jobs.clear();
     band?.stop();synth.stop();recent=[];
     active=null;hold=false;takeOver=null;future=0;
+    // Give releases time to fade. Reuse this same context on the next play.
+    if(synth.ctx)idle=setTimeout(()=>synth.ctx.suspend().catch(()=>{}),650);
     update(null);
   }
   function ensure(){
@@ -46,11 +79,12 @@ export function createPreview(update,fail) {
     const same=active===key;
     stop();
     if((same&&!opts.restart)||!steps.length)return;
+    clearTimeout(idle);
     const run=generation;
     active=key;current=opts.index||0;hold=!!opts.hold;
     try{
       const ctx=ensure();
-      if(ctx.state!=="running")await ctx.resume();
+      await ctx.resume();
       if(run!==generation)return;
       if(document.hidden){stop();return;}
       if(ctx.state!=="running")throw Error("Audio unavailable");
@@ -59,9 +93,10 @@ export function createPreview(update,fail) {
       let loop=!!opts.loop;
       const rich=!!steps[0].colour;
       voice=steps[0].colour?.id;
-      synth.setVolume(rich?.36:.26);
+      gain=rich?.36:.26;
+      synth.setVolume(gain*(key.startsWith("preview:")?volume:1));
       // Take over the written melody without replaying the current chord.
-      if(rich && steps.length>1 && !key.startsWith("compare"))takeOver=()=>{
+      if(rich && steps.length>1 && !key.startsWith("compare") && !key.startsWith("preview:"))takeOver=()=>{
         if(run!==generation)return false;
         loop=true;active="jam";band.dropLead();
         update(active,steps[current],current+1,steps.length);
@@ -73,7 +108,7 @@ export function createPreview(update,fail) {
           if(loop)i=0;
           else {
             takeOver=null;
-            timer=setTimeout(()=>{if(run===generation)stop();},Math.max(0,(when-ctx.currentTime)*1000)+(rich?430:0));
+            at(when+(rich?.43:0),stop);
             return;
           }
         }
@@ -81,7 +116,7 @@ export function createPreview(update,fail) {
         const idx=i;
         if(when<ctx.currentTime-.08)when=ctx.currentTime+.005;
         const onset=when;
-        if(rich)band.chord(step,tone,onset,length,{solo:loop,level:loop?.85:1});
+        if(rich)band.chord(step,tone,onset,length,{solo:active==="jam",level:active==="jam"?.85:1});
         else {
           synth.releaseVoices();synth.currentKey=null;
           synth.playNotes(step.notes);
@@ -92,21 +127,28 @@ export function createPreview(update,fail) {
           update(active,step,idx+1,steps.length);
         };
         const delay=(onset-ctx.currentTime)*1000;
-        if(delay<=10)show();else highlighter=setTimeout(show,delay);
+        if(delay<=10)show();else at(onset,show);
         when+=length;
         future=when;
-        timer=setTimeout(()=>{
+        at(when-(rich?.085:0),()=>{
           if(run!==generation)return;
           i=hold?current:idx+1;
           schedule();
-        },Math.max(1,(when-ctx.currentTime)*1000-(rich?85:0)));
+        });
       }
       schedule();
     } catch(err){if(run===generation){console.error(err);unavailable();}}
   }
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
   window.addEventListener("pagehide",stop);
-  return {play,stop,hit,waitPulse,join(){return takeOver?.()||false;},
+  return {play,stop,hit,waitPulse,togglePause,join(){return takeOver?.()||false;},
+    get paused(){return paused;},get volume(){return volume;},
+    setVolume(value){
+      if(!Number.isFinite(value))return;
+      volume=Math.max(0,Math.min(1,value));
+      if(active?.startsWith("preview:"))synth.setVolume(gain*volume);
+    },
+    get elapsed(){return Math.max(0,(synth.ctx?.currentTime||0)-startBeat);},
     get active(){return active;},get current(){return current;},
     setHold(value){hold=!!value;},get remaining(){return Math.max(0,future-(synth.ctx?.currentTime||0));}};
 }

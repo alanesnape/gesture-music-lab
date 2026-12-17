@@ -1,0 +1,166 @@
+import { templates } from "./catalog.js";
+import { arrange } from "./arrange.js";
+import { drawPreview } from "./ghost.js";
+import { icon } from "./icons.js?v=studio-ui1";
+import { art, subnav, select, empty } from "./components.js";
+import { escapeHTML as esc, tones, matches, templateById } from "./library.js";
+import { mountPerformances } from "./performances.js";
+
+const moods={
+  sunroom:"Peaceful","blue-hour":"Dreamy","night-drive":"Late Night","after-rain":"Cinematic",
+  "sunday-coffee":"Nostalgic","paper-moons":"Romantic","tidal-glass":"Melancholic","electric-bloom":"Energetic"
+};
+export const mood=song=>moods[song.id]||song.mood||song.style;
+const seconds=s=>Math.round(60*s.beats.flat().reduce((a,b)=>a+b,0)/s.bpm);
+const length=s=>seconds(s)<12?"Under 12s":seconds(s)<16?"12–15s":"16s or more";
+const facets={Mood:mood,Genre:s=>s.style,Instrument:s=>tones[s.tone],Difficulty:s=>s.difficulty,Duration:length};
+export const filters={query:"",Mood:"",Genre:"",Instrument:"",Difficulty:"",Duration:"",layout:"grid"};
+try {if(localStorage.getItem("gml.collection.view")==="list")filters.layout="list";} catch {}
+function filterBy(facet,value){
+  for(const k of ["query",...Object.keys(facets)])filters[k]=k===facet?value:"";
+}
+
+function actions(p,ctx,detail=false){
+  const key=esc(p.uid), saved=ctx.saved(p);
+  return `<button class="btn primary" data-start="${key}">${icon("Play",16)}Play This</button>
+    <button class="btn" data-listen="${key}" aria-pressed="false">Preview</button>
+    <button class="btn" data-remix="${key}">Remix</button>
+    ${detail?`<button class="btn" data-favorite="${key}" aria-pressed="${saved}">${saved?"Saved":"Save"}</button><button class="btn" data-send="${key}">${icon("Share2",16)}Share</button>`:""}`;
+}
+function card(p,ctx){
+  const s=p.song,k=esc(p.uid),title=esc(p.name);
+  return `<article class="album-card">
+    <div class="album-image">
+      <button data-info="${k}" aria-label="About ${title}">${art(s)}</button>
+      <button data-listen="${k}" class="listen-circle" aria-pressed="false" aria-label="Preview ${title}">${icon("Play")}</button>
+    </div>
+    <div class="album-copy"><h3><button data-info="${k}">${title}</button></h3>
+      <p>${esc(s.style)} · ${esc(tones[p.settings.tone])}</p>
+      <p>${esc(s.difficulty)} · ${Math.round(seconds(s)/p.settings.rate)}s</p></div>
+    <div class="album-ctas"><button class="link" data-start="${k}">Play This</button>
+      <button data-remix="${k}">Remix</button>
+      <button data-favorite="${k}" aria-pressed="${ctx.saved(p)}" aria-label="Save ${title}" title="Save to My Studio">${icon("Bookmark",18)}</button></div>
+  </article>`;
+}
+function group(title,html,link=""){
+  return `<section class="collection-group"><div class="section-head"><h2>${title}</h2>${link}</div>${html}</section>`;
+}
+const albums=(items,ctx)=>`<div class="album-grid">${items.map(p=>card(p,ctx)).join("")}</div>`;
+function feature(p,ctx,score){
+  const s=p.song;
+  return `<section class="overture" aria-label="Featured arrangement">
+    <div class="overture-copy">
+      <div class="overline">${icon("AudioLines",18)} GestureLab Original</div>
+      <h1>Your hands are<br>the instrument.</h1>
+      <p>Turn simple gestures into music.</p>
+      <h2>${esc(p.name)} <span>· ${esc(s.style)} · ${esc(s.difficulty)}</span></h2>
+      <div class="album-actions">${actions(p,ctx)}</div>
+    </div>
+    <div class="pose-demo">
+      <canvas id="featured-pose" role="img"></canvas>
+      <div class="pose-keys" aria-label="Play a chord">${score.steps.slice(0,4).map((step,i)=>
+        `<button data-demo="${i}" aria-pressed="false">${esc(step.colour?.label||step.chord)}</button>`).join("")}</div>
+      <small>Interactive demo · Tap a chord</small>
+    </div>
+  </section>`;
+}
+function resume(projects){
+  return `<div class="resume-tracks">${projects.map(p=>`<button data-resume="${esc(p.uid)}">${art(p.song,"thumb")}<span><b>${esc(p.name)}</b><small>${esc(tones[p.settings.tone])} · ${Math.round(p.song.bpm*p.settings.rate)} BPM</small></span>${icon("ChevronRight",18)}</button>`).join("")}</div>`;
+}
+export function mountDiscovery(ctx,tab=""){
+  const {main,sheet,signal,player,mini,projects}=ctx;
+  const list=templates.map(ctx.template);
+  const featured=list.find(p=>p.uid==="blue-hour");
+  const score=arrange(featured.song);
+  const lineup=new Map(list.map(p=>[p.uid,p]));
+  const get=k=>lineup.get(k);
+  document.title="Explore · GestureLab";
+  main.innerHTML=subnav("explore",tab,tab?"Explore":"")+'<div id="discover"></div>';
+  const host=main.querySelector("#discover");
+  if(tab==="performances")return mountPerformances(host,ctx);
+  if(!tab){
+    const recent=projects.list().filter(p=>p.kind!=="version").slice(0,3);
+    const versions=ctx.library.versions.slice(0,3-recent.length).map(ctx.legacy);
+    const continuing=recent.concat(versions.filter(p=>!recent.some(q=>p.uid===q.uid)));
+    continuing.forEach(p=>lineup.set(p.uid,p));
+    const easy=list.filter(p=>p.song.difficulty==="Easy" && p!==featured);
+    const more=list.filter(p=>!easy.includes(p));
+    host.innerHTML=feature(featured,ctx,score)+
+      (continuing.length?group("Continue Creating",resume(continuing),'<a class="link" href="#studio">My Studio</a>'):"")+
+      group("Easy to Play",albums(easy,ctx),'<a class="link" href="#explore/templates" data-easy>See All</a>')+
+      group("Featured Templates",albums(more,ctx),'<a class="link" href="#explore/templates" data-all>All Templates</a>')+
+      group("Discover by Mood",`<div class="mood-rail">${Object.values(moods).map(m=>`<button class="btn" data-mood="${m}">${m}</button>`).join("")}</div>`);
+  }else{
+    host.innerHTML=`<div class="find-songs">
+      <div class="search-box">${icon("Search",19)}<input type="search" aria-label="Search templates" placeholder="Search songs, sounds or chords" value="${esc(filters.query)}" id="search"></div>
+      <button class="round" id="view-mode"></button></div>
+      <div class="facets">${Object.entries(facets).map(([label,f])=>select(label,"facet-"+label,[["",label],...[...new Set(templates.map(f))].map(value=>[value,value])],filters[label])).join("")}
+      <button class="link" id="reset-filters">Reset</button></div>
+      <div id="album-count" role="status"></div><div id="results"></div>`;
+    const search=host.querySelector("#search"),toggle=host.querySelector("#view-mode");
+    function paint(){
+      const items=list.filter(({song})=>matches(song,filters.query,"","") &&
+        Object.entries(facets).every(([key,read])=>!filters[key]||read(song)===filters[key]));
+      toggle.innerHTML=icon(filters.layout==="grid"?"List":"LayoutGrid");
+      toggle.setAttribute("aria-label",filters.layout==="grid"?"Show list":"Show grid");
+      host.querySelector("#album-count").textContent=items.length+" template"+(items.length===1?"":"s");
+      host.querySelector("#results").className=filters.layout==="list"?"as-tracks":"";
+      host.querySelector("#results").innerHTML=items.length?albums(items,ctx):empty("No matches","Try another sound or reset the filters.");
+      update();
+    }
+    search.oninput=()=>{filters.query=search.value;paint();};
+    for(const key in facets)host.querySelector("#facet-"+key).onchange=e=>{filters[key]=e.target.value;paint();};
+    host.querySelector("#reset-filters").onclick=()=>{
+      filterBy();search.value="";for(const s of host.querySelectorAll("select"))s.value="";paint();search.focus();
+    };
+    toggle.onclick=()=>{filters.layout=filters.layout==="grid"?"list":"grid";
+      try{localStorage.setItem("gml.collection.view",filters.layout);}catch{}paint();};
+    paint();
+  }
+  function update(){
+    const now=mini.project?.uid;
+    for(const b of document.querySelectorAll("[data-listen]")){
+      const active=now===b.dataset.listen&&!mini.paused, label=active?"Pause":"Preview";
+      const short=b.classList.contains("listen-circle");
+      if(b.dataset.label!==label)b.innerHTML=icon(active?"Pause":short?"Play":"Headphones",short?19:16)+(short?"":label);
+      b.dataset.label=label;b.setAttribute("aria-pressed",active);
+      b.setAttribute("aria-label",label+" "+get(b.dataset.listen)?.name);
+    }
+    const canvas=host.querySelector("#featured-pose");
+    if(canvas){
+      const step=now===featured.uid?score.steps[player.current]:player.active==="sample"?score.steps[Number(host.dataset.note)]:null;
+      drawPreview(canvas,step||score.steps[0],null,"next");
+      for(const b of host.querySelectorAll("[data-demo]"))b.setAttribute("aria-pressed",Number(b.dataset.demo)===step?.index);
+    }
+  }
+  function action(e){
+    const button=e.target.closest("button,a");
+    if(!button)return;
+    const d=button.dataset;
+    if(d.info){
+      const p=get(d.info),s=p.song;
+      ctx.dialog(p.name,`<div class="track-detail">${art(s)}<p>${esc(s.description)}</p>
+      <p class="muted">${esc(s.style)} · ${esc(tones[p.settings.tone])} · ${esc(s.difficulty)} · ${s.bpm} BPM</p>
+      <div class="album-actions">${actions(p,ctx,true)}</div><small>${esc(s.source)}</small></div>`);
+      update();
+    }else if(d.listen)ctx.preview(get(d.listen));
+    else if(d.start)ctx.play(get(d.start));
+    else if(d.remix)ctx.remix(get(d.remix));
+    else if(d.send)ctx.share(get(d.send));
+    else if(d.resume)ctx.edit(get(d.resume));
+    else if(d.favorite)ctx.save(get(d.favorite),button);
+    else if(d.demo!==undefined){
+      const step=score.steps[Number(d.demo)];
+      host.dataset.note=d.demo;
+      player.play("sample",[step],featured.settings.tone,1,{restart:true});
+    }else if(d.mood){filterBy("Mood",d.mood);ctx.go("explore/templates");}
+    else if(d.easy!==undefined)filterBy("Difficulty","Easy");
+    else if(d.all!==undefined)filterBy();
+  }
+  host.addEventListener("click",action,{signal});
+  sheet.addEventListener("click",action,{signal});
+  document.addEventListener("gml-preview",update,{signal});
+  update();
+}
+export function searchAll(){filterBy();}
+
