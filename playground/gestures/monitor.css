@@ -1,0 +1,117 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2227;
+  --soft: #60696e;
+  --border: #dfe2e2;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 15px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #f6f7f7;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, pre, ol { margin: 0 }
+[hidden] { display: none !important }
+.wrap { width: min(1210px, 92%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--border) }
+.mast, .buttons, .toolbar, .split, .range, h2, button, .overlay, .legend { display: flex; align-items: center }
+.mast { gap: 12px; height: 72px; font-size: 14px; color: var(--soft) }
+.brand { width: 33px; color: var(--ink) }
+.mast strong { font-size: 17px; color: var(--ink); letter-spacing: -.04em }
+.crumb { padding: 0 4px; color: #a9b0b3 }
+.version { margin-left: auto; font: 11px var(--mono); letter-spacing: .09em }
+.toolbar, .split, .overlay, .legend { justify-content: space-between; gap: 12px }
+.toolbar { margin: 34px 0 24px; flex-wrap: wrap }
+h1 { font-size: clamp(30px,3.3vw,44px); line-height: 1.15; letter-spacing: -.052em; font-weight: 650 }
+h2 { font-size: 17px; letter-spacing: -.035em; gap: 10px; font-weight: 640 }
+p { font-size: 14px; color: var(--soft); margin-top: 7px }
+.buttons { gap: 8px; flex-wrap: wrap }
+button, select {
+  line-height: 1.3;
+  font-family: inherit; font-weight: 550; font-size: 14px;
+  border: 1px solid #d6dbdc; border-radius: 11px;
+  min-height: 41px; padding: 7px 15px; background: white; color: var(--ink);
+  cursor: pointer; justify-content: center; gap: 8px;
+}
+button svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round }
+select { max-width: 202px; text-overflow: ellipsis }
+button:hover, select:hover { border-color: #899192 }
+button:disabled { opacity: .52; cursor: default }
+.primary, #poses button[aria-pressed=true] { color: white; background: var(--ink); border-color: var(--ink) }
+.primary:hover, #poses button[aria-pressed=true]:hover { background: #393f43 }
+:focus-visible { outline: 3px solid #448ec6; outline-offset: 3px }
+.layout { display: grid; grid-template-columns: minmax(0,1.85fr) minmax(332px,1fr); gap: 18px; align-items: start }
+.card { border-radius: 20px; background: white; border: 1px solid var(--border); box-shadow: 0 3px 8px #14342e04; min-width: 0 }
+.view { overflow: hidden; align-self: stretch; display: flex; flex-direction: column }
+.viewport { position: relative; aspect-ratio: 1.65; background: #101618; flex: 1; min-height: 360px; width: 100% }
+#video { position: absolute; width: 1px; height: 1px; opacity: 0 }
+#plot { width: 100%; height: 100%; position: absolute; inset: 0; display: block }
+.overlay, .legend { position: absolute; inset: 18px 20px auto; color: #f3f6f8; font-size: 12px }
+.legend { top: auto; bottom: 18px; font: 11px var(--mono); color: #c6ccce; text-shadow: 0 1px 3px black }
+.tag, #mirror { background: #1c252ad9; border: 1px solid #ffffff28; border-radius: 30px; min-height: 31px; padding: 5px 12px; color: #f3f6f8; font-size: 12px; font-weight: 500 }
+.tag { display: flex; align-items: center; gap: 8px }
+.tag::before { content: ""; border-radius: 50%; background: #80eed1; width: 7px; height: 7px }
+#mirror svg { width: 14px }
+#mirror[aria-pressed=true] { background: #eff6f4; color: #162227 }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); padding: 20px 4px }
+.stats div { padding-left: clamp(12px,2vw,28px); border-left: 1px solid var(--border) }
+.stats div:first-child { border: 0 }
+.stats span { display: block; font-size: 12px; color: var(--soft); margin-bottom: 4px }
+.stats strong { font: 530 clamp(17px,1.6vw,24px) var(--mono); letter-spacing: -.06em }
+#readouts { display: grid; gap: 16px; align-self: stretch }
+.hand, .control, .events { padding: 21px 23px }
+.hand { --accent: #008269; --pale: #e5f7f2 }
+.hand.right { --accent: #ae491d; --pale: #fff0e7 }
+.hand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent) }
+.pose { background: var(--pale); color: var(--accent); padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600 }
+.metrics, .pairs, summary { font-size: 13px; color: var(--soft) }
+.metrics { margin-top: 13px }
+.metrics b, .pairs b { font: 500 13px var(--mono); color: var(--ink); margin-left: 4px }
+meter { appearance: none; border: 0; width: 100%; height: 6px; display: block; background: #edf0f0; margin-top: 6px; border-radius: 10px; overflow: hidden }
+meter::-webkit-meter-bar { background: #edf0f0; border: none }
+meter::-webkit-meter-optimum-value { background: var(--accent) }
+meter::-moz-meter-bar { background: var(--accent) }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin: 16px 0 }
+.pairs div { display: flex; justify-content: space-between }
+.pairs b { white-space: nowrap }
+details { border-top: 1px solid #ebeded; padding-top: 12px }
+summary { cursor: pointer }
+pre { font: 12px/1.6 var(--mono); white-space: pre-wrap; margin-top: 10px }
+.control, .events { align-self: stretch }
+.control p, footer { font-size: 13px; line-height: 1.6; color: var(--soft) }
+#poses { margin: 16px 0 }
+#poses button { font-size: 13px; min-height: 35px; padding: 6px 13px }
+.range { gap: 14px; font-size: 13px }
+.range input { flex: 1; min-width: 50px; accent-color: #b04c23; cursor: pointer }
+output { width: 40px; text-align: right; font: 13px var(--mono) }
+#clear { border: 0; padding: 0; min-height: 26px; color: var(--soft); font-size: 13px }
+ol { list-style: none; padding: 9px 0 0; font: 12px/2.3 var(--mono) }
+li { display: flex; gap: 13px; border-top: 1px solid #eff0f0 }
+li span:first-child { color: var(--soft) }
+li span:last-child { margin-left: auto }
+footer { padding: 20px 0 32px }
+@media(max-width:940px) {
+  .layout { grid-template-columns: 1fr }
+  #readouts { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .viewport { flex: none; min-height: 0 }
+  .toolbar { margin-top: 24px }
+}
+@media(max-width:700px) {
+  .mast { gap: 8px; height: 60px }
+  .mast strong { font-size: 15px }
+  .version { display: none }
+  .toolbar { margin: 20px 0 }
+  .layout, #readouts { gap: 12px; grid-template-columns: minmax(0,1fr) }
+  .hand, .control, .events { padding: 16px }
+  .overlay, .legend { inset-inline: 12px }
+  .overlay { top: 10px }
+  .legend { bottom: 10px; font-size: 10px }
+  .tag, #mirror { min-height: 26px; font-size: 11px; padding: 5px 10px }
+  .viewport { aspect-ratio: 1.27 }
+  .stats { grid-template-columns: 1fr 1fr; gap: 14px 0; padding: 15px 0 }
+  .stats div:nth-child(3) { border: 0 }
+  .stats div { padding-left: 18px }
+  .stats span { font-size: 11px }
+  select { max-width: min(44vw,170px) }
+  .toolbar .buttons { gap: 6px }
+  .toolbar button, select { padding-inline: 10px; font-size: 13px }
+}

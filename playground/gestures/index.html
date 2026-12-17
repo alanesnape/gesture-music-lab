@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hand tracking · Gesture Music Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./monitor.css">
+  <script type="module" src="./monitor.js"></script>
+</head>
+<body>
+  <header><div class="wrap mast">
+    <svg class="brand" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect width="36" height="36" rx="11" fill="currentColor"/>
+      <path d="M8 16v4m5-10v16m5-20v24m5-18v12m5-10v6" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+    <strong>Gesture Music Lab</strong><span class="crumb">/</span><span>Playground</span>
+    <span class="version">ENGINE &nbsp; 0.1</span>
+  </div></header>
+  <main class="wrap">
+    <div class="toolbar">
+      <div>
+        <h1>Hand tracking</h1>
+        <p id="status" role="status">Synthetic hands are active. Camera access is off.</p>
+      </div>
+      <div class="buttons">
+        <select id="camera" aria-label="Choose a camera"><option value="">Default camera</option></select>
+        <button id="start" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" rx="3" width="14" height="12"/><path d="m16 10 6-3v10l-6-3"/></svg>
+          <span>Start camera</span>
+        </button>
+        <button id="pause" hidden>Pause</button>
+        <button id="stop" hidden>Stop</button>
+      </div>
+    </div>
+    <div class="layout">
+      <section aria-label="Live landmark view" class="view card">
+        <div class="viewport">
+          <video id="video" muted playsinline aria-hidden="true"></video>
+          <canvas id="plot" width="1200" height="750" aria-label="Hand landmarks and distance between palms"></canvas>
+          <div class="overlay">
+            <span class="tag" id="source">Synthetic</span>
+            <button id="mirror" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M8 5v14H2zM16 5v14h6z"/></svg>
+              Mirror
+            </button>
+          </div>
+          <div class="legend"><span id="driver">Synthetic landmarks</span><span id="count">0 / 2 hands</span></div>
+        </div>
+        <div class="stats">
+          <div><span id="fps-title">Input FPS</span><strong id="fps">—</strong></div>
+          <div><span>Inference</span><strong id="latency">—</strong></div>
+          <div><span>Latency p95</span><strong id="p95">—</strong></div>
+          <div><span>Hand distance</span><strong id="gap">—</strong></div>
+        </div>
+      </section>
+      <aside id="readouts" aria-label="Current hand measurements"></aside>
+      <section class="card control">
+        <div id="sim">
+          <h2>Simulate a gesture</h2>
+          <div id="poses" class="buttons">
+            <button data-pose="auto" aria-pressed="true">Auto</button>
+            <button data-pose="open">Open palm</button>
+            <button data-pose="pinch">Pinch</button>
+            <button data-pose="fist">Fist</button>
+            <button data-pose="loss">Tracking loss</button>
+          </div>
+          <label class="range">Right pinch <input id="strength" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label>
+          <p>Release before pinching again. Tracking loss hides one hand for 0.6 seconds.</p>
+        </div>
+        <div id="live" hidden>
+          <h2>Camera session</h2>
+          <p>Face your palms toward the camera. Open your hand first, then bring the index finger and thumb together. Pausing releases the camera.</p>
+          <p id="timing"></p>
+        </div>
+      </section>
+      <section class="card events">
+        <div class="split"><h2>Recent events</h2><button id="clear">Clear</button></div>
+        <ol id="log"></ol>
+      </section>
+    </div>
+    <footer>Local processing only. No recording or frame uploads. Distance and speed use image widths. Directions follow the sensor, even with Mirror on.</footer>
+  </main>
+  <template id="readout">
+    <section class="card hand">
+      <div class="split"><h2><i></i><span></span></h2><b class="pose">Waiting</b></div>
+      <div class="split metrics"><span>Fingers <b class="digits">—</b></span><span>Confidence <b class="confidence">—</b></span></div>
+      <div class="split metrics"><span>Pinch strength</span><b class="pinch">—</b></div>
+      <meter min="0" max="1" value="0" aria-label="Pinch strength"></meter>
+      <div class="pairs">
+        <div>Wrist roll <b class="roll">—</b></div><div>Palm <b class="facing">—</b></div>
+        <div>Speed <b class="speed">—</b></div><div>Travel <b class="motion">—</b></div>
+      </div>
+      <details><summary>Joint &amp; motion data</summary><pre></pre></details>
+    </section>
+  </template>
+</body>
+</html>

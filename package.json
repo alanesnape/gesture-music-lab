@@ -1,0 +1,22 @@
+{
+  "name": "gesture-music-lab-engine-dev",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent hand gesture engine and local playground",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/engine/*.test.mjs",
+    "model": "node tools/gestures-model.mjs",
+    "playground": "node tools/gestures-serve.mjs",
+    "test:browser": "node tests/engine/browser.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.35"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
