@@ -1,6 +1,7 @@
 // Gesture Music Lab, adapted from Gesture Synth by Eric Wei. See ../LICENSE.
-import { MAJOR_SCALE, PROGRESSION, PoseStabilizer, Progression, SynthEngine, chordNotes, describePitches, horns, numeral, raisedCount, readPose, wristTilt, wristVolume } from "./music.js?v=studio-1";
-import { renderView, resizeView } from "./visuals.js?v=museum-1";
+import { ensemble } from "./lab/ensemble.js?v=hold2";
+import { MAJOR_SCALE, PROGRESSION, PoseStabilizer, Progression, SynthEngine, chordNotes, describePitches, horns, numeral, raisedCount, readPose, wristTilt, wristVolume } from "./music.js?v=next1";
+import { renderView, resizeView } from "./visuals.js?v=next1";
 
 const ui = Object.fromEntries([
   "stage", "webcam", "overlay", "cameraToggle", "audioToggle", "cameraStatus", "audioStatus",
@@ -11,7 +12,16 @@ const ui = Object.fromEntries([
 const bars = [...document.querySelectorAll(".vol-bar")];
 const sequenceSteps = [...document.querySelectorAll("#progressionSteps [data-step]")];
 let synth = new SynthEngine();
-let observeManualFrame = null;
+let observeManualFrame = null, isShape=null;
+let band=null,accompaniment=null,goal=null,timing=null,lessonRate=1;
+// The four measured oscillators remain the actual notes controlled by the hands.
+// Authored bass, inner parts and ornaments share the same recorded output.
+function withBand(step,seconds,gesture=false,elapsed=0) {
+  accompaniment?.cut();
+  if (!step?.colour) {accompaniment=null;return;}
+  band ||= ensemble(synth.ctx,synth.filter);
+  accompaniment=band.chord(step,synth.preset,synth.ctx.currentTime,seconds,{solo:gesture,level:gesture?.61:.91,elapsed});
+}
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 let stabilizer = new PoseStabilizer();
@@ -19,10 +29,28 @@ let progression = new Progression();
 let generation = 0;
 let detector = null;
 let animation = 0;
+let visualSample = null;
 let left = null;
 let right = null;
 let lastVideoTime = -1;
-let lastVideoFrameAt = 0;
+let lastVideoFrameAt = -Infinity, lastGoodAt = -Infinity;
+let waitingVideo=0,unread=false;
+// A camera may run at 24 or 30 fps while the display runs at 60 or 120.
+// Decode each available set of landmarks once. Keep the music and the
+// animation clock independent from the camera cadence.
+function watchFrames(){
+  if(!ui.webcam.requestVideoFrameCallback||waitingVideo)return;
+  waitingVideo=ui.webcam.requestVideoFrameCallback(()=>{
+    waitingVideo=0;
+    if(!detector||document.hidden)return;
+    unread=true;watchFrames();
+  });
+}
+function unwatchFrames(){
+  if(waitingVideo)ui.webcam.cancelVideoFrameCallback?.(waitingVideo);
+  waitingVideo=0;unread=false;
+  lastVideoFrameAt=lastGoodAt=-Infinity;
+}
 let cameraMessage = "";
 let audioMessage = "";
 let changingAudio = false;
@@ -167,7 +195,15 @@ function stopPreview() {
   writeButton(ui.previewChord, "Preview chord");
 }
 ui.previewChord.addEventListener("click", () => auditionPose());
-export async function auditionPose(target) {
+// End the current chord without dropping the tracked hands between bars.
+export function releaseGuide(){
+  lastGoodAt=-Infinity;
+  stopPreview();
+  band?.stop();accompaniment=null;
+  if(synth.currentKey)synth.stop();
+  lastManualChord="";
+}
+export async function auditionPose(target,rate=1,guide=null) {
   // Immediately after camera denial, a new tap may supersede the 60 ms
   // fade-out of the combined start attempt. changeAudio cancels the stale mute.
   if ((changingAudio && !fadingOut) || ui.previewChord.disabled) return;
@@ -182,15 +218,18 @@ export async function auditionPose(target) {
   const tonic = MAJOR_SCALE[key][pose.degree - 1];
   const chord = target?.chord || tonic;
   synth.updateFilterSweep(0);
-  synth.playNotes(chordNotes(pose, Number(ui.keySelect.value)));
+  const seconds=guide?guide.beats*60/guide.bpm:target?.colour?Math.max(.5,Math.min(5,target.durationMs/(rate*1000))):1.5;
+  synth.playNotes(chordNotes(pose, Number(ui.keySelect.value)),target?.colour?.id ? .16 : 1);
+  const elapsed=guide?guide.within*60/guide.bpm:0;
+  withBand(target,seconds,false,elapsed);
   showPitches(tonic);
-  synth.setVolume(0.22);
+  synth.setVolume(target?.colour?.id ? .34 : .22);
   write(ui.noteDisplay, tonic);
   write(ui.chordDisplay, chord + " (" + numeral(pose) + ")");
   write(ui.qualityDisplay, VOICINGS[pose.major ? "major" : "minor"][pose.voicing]);
   ui.previewChord.dataset.playing = "true";
   writeButton(ui.previewChord, "Stop preview");
-  previewTimer = setTimeout(stopPreview, 1500);
+  previewTimer = setTimeout(stopPreview,(seconds-elapsed)*1000+(guide?0:target?.colour?160:0));
   document.dispatchEvent(new CustomEvent("gesturelab:preview", {
     detail: { chord: ui.chordDisplay.textContent, degree: pose.degree, voicing: pose.voicing }
   }));
@@ -210,6 +249,7 @@ ui.keySelect.addEventListener("change", () => {
 });
 ui.toneSelect.addEventListener("change", () => {
   stopPreview();
+  band?.stop();accompaniment=null;
   synth.setTone(ui.toneSelect.value);
 });
 synth.setTone(ui.toneSelect.value);
@@ -271,6 +311,9 @@ function setHandLevel(volume) {
   bars.forEach(bar => bar.classList.toggle("lit", Number(bar.dataset.index) >= bars.length - lit));
 }
 function resetMusic() {
+  visualSample=null;
+  lastGoodAt=-Infinity;
+  band?.stop();accompaniment=null;
   lastManualChord = "";
   pendingHint = null;
   stabilizer = new PoseStabilizer();
@@ -315,6 +358,7 @@ function stopCamera() {
   animation = 0;
   ui.webcam.srcObject?.getTracks().forEach(track => track.stop());
   ui.webcam.srcObject = null;
+  unwatchFrames();
   detector?.close();
   detector = null;
   lastVideoTime = -1;
@@ -372,6 +416,7 @@ async function startCamera() {
       return;
     }
     detector = loaded;
+    unread=true;watchFrames();
     write(ui.trackingStatus, "Looking");
     publishSession();
     animation = requestAnimationFrame(frame);
@@ -531,20 +576,35 @@ function updatePlayHint(hint, now) {
 }
 function updateInstrument(now) {
   const raw = readPose(left, right);
-  const pose = stabilizer.update(raw, now);
+  const guide=timing?.();
+  // In the rhythm score there is only one eligible shape. An exact match
+  // can sound on this frame. Arbitrary poses still get a short noise filter.
+  const fresh=now-lastVideoFrameAt<=110;
+  const exact=fresh && guide?.step && stabilizer.same(raw,guide.step.pose)
+    && isShape?.(guide.step,left,right);
+  const pose=stabilizer.update(raw,now,exact?0:46);
   const volume = wristVolume(right);
   const tilt = right ? wristTilt(right, "Right") : 0;
   const trigger = horns(right);
-  const sequence = progression.update(trigger, now, volume);
+  const timed=guide && guide.phase!=="ready";
+  const sequence = timed ? null : progression.update(trigger, now, volume);
   const selected = sequence || pose;
   const playing = sequence || (right && !trigger && pose?.voicing > 0 ? pose : null);
   const gain = sequence ? progression.volume : volume;
   const keyName = ui.keySelect.selectedOptions[0].dataset.note;
   const root = selected ? MAJOR_SCALE[keyName][selected.degree - 1] : "";
   const roman = selected ? numeral(selected) : null;
-  const sounding = Boolean(playing && synth.ctx?.state === "running" && !fadingOut);
+  const onCue=!timed || guide.phase==="playing" && exact && volume>=MIN_PLAY_LEVEL;
+  const sounding = Boolean(playing && onCue && synth.ctx?.state === "running" && !fadingOut);
+  // A lost frame must not cut and re-attack a chord. Never feed this
+  // audio tail back as a hand match, nor carry it across a bar boundary.
+  if(sounding&&now===lastVideoFrameAt&&gain>=MIN_PLAY_LEVEL&&stabilizer.same(raw,playing))lastGoodAt=now;
+  const earned=guide?.phase==="playing"&&guide.held>=.7&&guide.source==="hand";
+  const bridge=now-lastGoodAt<=110 && (!timed||guide.phase==="playing");
+  const ringing=synth.currentKey && !sounding && (earned||bridge) &&
+    synth.ctx?.state==="running" && !fadingOut;
   const audible = sounding && gain > 0;
-  write(ui.noteDisplay, root || "—");
+  if(!ringing)write(ui.noteDisplay, root || "—");
   const rightFingers = right ? raisedCount(right) : 0;
   updateHandStatuses(raw, pose, trigger, keyName, rightFingers);
   write(ui.trackingStatus, left && right ? "2 hands" : left ? "Left hand" : right ? "Right hand" : "Looking");
@@ -557,19 +617,28 @@ function updateInstrument(now) {
     if (audible) chord = root + suffix + " (" + roman + ")";
     voicing = VOICINGS[mode][playing.voicing] + (playing.lowOctave ? " · octave down" : "");
   }
-  write(ui.chordDisplay, chord);
-  write(ui.qualityDisplay, voicing);
+  if(!ringing){
+    write(ui.chordDisplay, chord);
+    write(ui.qualityDisplay, voicing);
+  }
   const percent = Math.round(100 * tilt);
   write(ui.distortionDisplay, "Filter: " + (percent > 0 ? "+" : "") + percent + "%");
   setHandLevel(volume);
-  if (sounding) {
+  if (sounding && !ringing) {
     if (right) synth.updateFilterSweep(tilt);
-    synth.playNotes(chordNotes(playing, Number(ui.keySelect.value)));
-    synth.setVolume(gain);
-  } else if (synth.currentKey) {
+    const before=synth.currentKey, target=!sequence&&goal?.();
+    const match=target?.colour && stabilizer.same(target.pose,playing);
+    synth.playNotes(chordNotes(playing, Number(ui.keySelect.value)),match ? .36 : 1,true);
+    if(before!==synth.currentKey){
+      if(timed)withBand(target,guide.beats*60/guide.bpm,false,guide.within*60/guide.bpm);
+      else withBand(match?target:null,match?target.durationMs/(lessonRate*1000):0,true);
+    }
+    synth.setVolume(gain,true);
+  } else if (synth.currentKey && !ringing) {
+    band?.stop();accompaniment=null;
     synth.stop();
   }
-  showPitches(audible ? root : "");
+  if(!ringing)showPitches(audible ? root : "");
   trackPhrase(sequence, audible, keyName);
   updatePlayHint(nextPlayHint(pose, sequence, trigger, gain), now);
   const manualChord = sounding && !sequence && left && right ? synth.currentKey : "";
@@ -610,17 +679,24 @@ function updateInstrument(now) {
       }
     }));
   }
-  renderView(ui.displaySelect.value, left, right, gain, tilt, roman, selected?.voicing || 0, now);
+  // A single missed wrist should not make the light and the hand vanish.
+  // The cached image is for display only and never reaches the score.
+  if(left&&right&&now===lastVideoFrameAt)visualSample={left,right,gain,tilt,roman,voicing:selected?.voicing,now};
+  const last=visualSample&&now-visualSample.now<=110?visualSample:null;
+  renderView(ui.displaySelect.value,left||last?.left||null,right||last?.right||null,
+    right?gain:last?.gain??0,right?tilt:last?.tilt??0,roman??last?.roman??null,selected?.voicing??last?.voicing??0,now);
 }
 function frame(now) {
   if (!detector || document.hidden) return;
   try {
     const video = ui.webcam;
-    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    const canSample=unread||!waitingVideo||now-lastVideoFrameAt>100;
+    if (video.readyState >= 2 && canSample && video.currentTime !== lastVideoTime) {
+      unread=false;
       readHands(detector.detectForVideo(video, now));
       lastVideoTime = video.currentTime;
       lastVideoFrameAt = now;
-    } else if (now - lastVideoFrameAt > 500 && (left || right)) {
+    } else if (now - lastVideoFrameAt > 140 && (left || right)) {
       left = right = null;
       document.dispatchEvent(new CustomEvent("gesturelab:hands", { detail: { left, right, played:null, now } }));
     }
@@ -636,14 +712,18 @@ function visibilityChanged() {
   if (animation) cancelAnimationFrame(animation);
   animation = 0;
   resetMusic();
-  if (!document.hidden && detector) animation = requestAnimationFrame(frame);
+  unwatchFrames();
+  if (!document.hidden && detector){unread=true;watchFrames();animation=requestAnimationFrame(frame);}
 }
 function resize() {
   resizeView();
   if (!animation) drawIdle();
 }
 const observer = new ResizeObserver(resize);
-export function attachInstrument(onFrame) {
+export function attachInstrument(onFrame,currentGoal,rate=1,getTiming=null,checkShape=null) {
+  isShape=checkShape;
+  timing=getTiming;
+  goal=currentGoal;lessonRate=rate;
   observeManualFrame = onFrame;
   document.addEventListener("visibilitychange", visibilityChanged);
   window.addEventListener("pagehide", stopCamera);
@@ -654,7 +734,8 @@ export function attachInstrument(onFrame) {
   audioState();
 }
 export function releaseInstrument() {
-  observeManualFrame = null;
+  band?.stop();band=null;goal=null;accompaniment=null;timing=null;
+  observeManualFrame = null;isShape=null;
   document.removeEventListener("visibilitychange", visibilityChanged);
   window.removeEventListener("pagehide", stopCamera);
   observer.disconnect();

@@ -23,6 +23,9 @@
 .mix-line meter::-webkit-meter-optimum-value{background:#17884d}
 #capture-slot .rec-info{font-size:.865rem;color:var(--gs-muted);margin:8px 0 0;line-height:1.43}
 #capture-slot .rec-error{color:#a52529;font-weight:530}
+#capture-slot #rec-use-camera{background:var(--tint);color:var(--accent-text);min-height:44px;margin-top:7px;padding-inline:16px}
+#capture-slot #rec-use-camera[hidden]{display:none}
+#capture-slot .rec-options select{font-size:.94rem}
 #instrument[data-recording="true"] #sessionToggle{display:none}
 .gml-stage #capture-slot :disabled{opacity:.65}
 @media (prefers-color-scheme:dark){
@@ -34,6 +37,7 @@
   .rec-bar{gap:6px;justify-content:space-between}
   .rec-options{order:3;flex:1 0 100%;gap:8px}
   .rec-options .gs-select,.rec-options select{flex:1;min-width:0}
+  #capture-slot .rec-options .gs-select:has(#rec-aspect){flex:0 0 5rem}
   .rec-input{gap:0}
   #capture-slot :is(#rec-mic,#rec-mix){padding-inline:8px;gap:4px;font-size:.88rem}
   #rec-toggle{padding-inline:11px;font-size:.91rem}
@@ -41,9 +45,10 @@
   #capture-slot .rec-info{font-size:.825rem}
 }
 @container instrument (max-width:365px){
-  #capture-slot #rec-mix{padding-inline:6px}
-  #capture-slot #rec-mix svg{display:none}
-  #capture-slot[data-state="recording"] #rec-mic svg{display:none}
+  #capture-slot #rec-toggle{gap:6px;padding-inline:7px;font-size:.86rem}
+  #capture-slot :is(#rec-mix,#rec-mic){padding-inline:5px;min-width:44px}
+  #capture-slot :is(#rec-mix,#rec-mic) svg{display:none}
+  #capture-slot .rec-options select{padding-left:10px;padding-right:26px;font-size:.88rem}
   #capture-slot[data-state="recording"] #rec-toggle{gap:5px}
   .rec-options select{font-size:.94rem}
 }

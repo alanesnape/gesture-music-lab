@@ -53,14 +53,14 @@ export class PoseStabilizer {
   seen = 0;
   changed = 0;
 
-  update(pose, now) {
+  update(pose, now, holdMs=100) {
     if (pose) this.seen = now;
     const next = pose || (now - this.seen < 50 ? this.candidate : null);
     if (!this.same(next, this.candidate)) {
       this.candidate = next;
       this.changed = now;
     }
-    if (now - this.changed >= 100) this.stable = this.candidate;
+    if (now - this.changed >= holdMs) this.stable = this.candidate;
     return this.stable;
   }
 
@@ -253,7 +253,7 @@ export class SynthEngine {
 
   ensureContext() {
     if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:"interactive"});
 
     this.waveShaper = this.ctx.createWaveShaper();
     this.waveShaper.curve = peakCurve();
@@ -285,10 +285,23 @@ export class SynthEngine {
     this.filter.Q.setTargetAtTime(preset.baseQ, this.ctx.currentTime, 0.04);
   }
 
-  setVolume(volume01) {
+  setVolume(volume01,live=false) {
     if (!this.ctx) return;
     const clamped = Math.max(0, Math.min(1, volume01));
-    this.masterGain.gain.linearRampToValueAtTime(clamped / LIMITER_RANGE, this.ctx.currentTime + 0.05);
+    const gain=this.masterGain.gain,now=this.ctx.currentTime;
+    if(live){
+      // A short ramp follows the wrist without a backlog of 50 ms ramps.
+      if(this.liveLevel===clamped)return;
+      this.liveLevel=clamped;
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(clamped/LIMITER_RANGE,now,.006);
+    }else{
+      this.liveLevel=null;
+      const level=gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(level,now);
+      gain.linearRampToValueAtTime(clamped/LIMITER_RANGE,now+.035);
+    }
   }
 
   updateFilterSweep(tiltFactor) {
@@ -314,7 +327,7 @@ export class SynthEngine {
     this.filter.Q.setTargetAtTime(targetQ, now, 0.04);
   }
 
-  playNotes(freqs) {
+  playNotes(freqs,level=1,live=false) {
     if (!this.ctx || freqs.length === 0) return;
 
 
@@ -325,14 +338,14 @@ export class SynthEngine {
     this.releaseVoices();
 
     const now = this.ctx.currentTime;
-    const noteLevel = preset.sustain / Math.sqrt(freqs.length);
+    const noteLevel = level * preset.sustain / Math.sqrt(freqs.length);
 
     this.voices = freqs.map((sourceFrequency) => {
       const voiceGain = this.ctx.createGain();
       voiceGain.gain.setValueAtTime(0.0001, now);
       voiceGain.gain.exponentialRampToValueAtTime(
         Math.max(0.0001, noteLevel),
-        now + preset.attack
+        now + (live ? Math.min(preset.attack,this.preset==="cello"?.055:.014) : preset.attack)
       );
 
       if (preset.decay) {

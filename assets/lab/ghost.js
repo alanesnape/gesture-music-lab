@@ -33,7 +33,10 @@ export function locateHand(hand, frame, previous) {
   const breadth = Math.hypot(index.x - pinky.x, index.y - pinky.y);
   const span = Math.min(height*.82, width*.68);
   const size = clamp(length*1.55 + breadth*.72, Math.min(span,65), span);
-  const smooth = (key, v) => previous ? previous[key]*.58 + .42*v : v;
+  // Dampen jitter at rest, but catch up quickly on a deliberate move.
+  const travel=previous?Math.hypot(wrist.x-previous.x,wrist.y-previous.y):0;
+  const weight=clamp(.43+travel/Math.max(1,size),.43,.94);
+  const smooth=(key,v)=>previous?previous[key]+(v-previous[key])*(key==="size"?.42:weight):v;
   return { x:smooth("x",wrist.x), y:smooth("y",wrist.y), size:smooth("size",size) };
 }
 
@@ -82,7 +85,7 @@ function draw(ctx, side, step, pos, feedback, small = false) {
   const key = raised.join(".");
   if (!silhouettes.has(key)) silhouettes.set(key, silhouette(raised));
   const outline = silhouettes.get(key);
-  const hue = feedback?.match ? "88, 239, 190" : "114, 195, 255";
+  const hue = feedback?.hint ? "255, 201, 110" : feedback?.match ? "88, 239, 190" : "114, 195, 255";
   const line = (color, size) => { ctx.strokeStyle = color; ctx.lineWidth = size; };
   ctx.save();
   ctx.translate(pos.x, pos.y);
@@ -130,7 +133,7 @@ function draw(ctx, side, step, pos, feedback, small = false) {
   const dash = clamp(scale,.6,1.2);
   if (!small) ctx.setLineDash([6.7*dash/scale,5*dash/scale]);
   line("#071a30b8",(small?2.1:3.6)/scale); ctx.stroke(outline);
-  line(feedback?.match ? "#abffe7" : "#e8f6ff",(small?1.35:1.9)/scale); ctx.stroke(outline);
+  line(feedback?.hint ? "#ffdc93" : feedback?.match ? "#abffe7" : "#e8f6ff",(small?1.35:1.9)/scale); ctx.stroke(outline);
   ctx.setLineDash([]);
   if (!small) {
     const tips = [...fingers.map(([name,,,u,v,r])=>[name,u,v+r]), ["thumb",166,98]];
@@ -170,10 +173,27 @@ function brush(canvas, w, h) {
   return ctx;
 }
 
+// The hand which changes is highlighted. Leave the other hand visible
+// so that a player can prepare both positions without reading the text.
+export function drawPreview(canvas,step,old,tint){
+  const ctx=brush(canvas,136,72);
+  for(const side of sides){
+    const changed=!old || (side==="left"
+      ? old.degree!==step.degree || old.major!==step.major
+      : old.voicing!==step.voicing);
+    ctx.globalAlpha=changed||tint==="ready"?1:.57;
+    draw(ctx,side,step,{x:side==="left"?35:102,y:66,size:65},
+      {hint:changed&&tint==="next",match:tint==="ready"},true);
+  }
+  ctx.globalAlpha=1;
+  canvas.setAttribute("aria-label",step.chord+". Left "+step.left+". Right "+step.right+".");
+}
+
 export function ghostLayer(station, signal) {
   const $ = id => station.querySelector("#"+id);
   const layer=$("ghost-layer"), video=$("webcam"), stage=$("stage");
   let step, positions = {}, latest, pending = 0;
+  const lastSeen={left:0,right:0};
   function render() {
     if (!step || signal.aborted) return;
     const w=layer.clientWidth, h=layer.clientHeight;
@@ -235,33 +255,17 @@ export function ghostLayer(station, signal) {
     },
     update(frameData) {
       if (!step || stage.dataset.camera !== "live") return;
-      latest=frameData;
+      // Hold the visual outline over a single missing sample. These
+      // positions are never read by the judge or the instrument.
       const frame=fitFrame(layer.clientWidth,layer.clientHeight,video.videoWidth,video.videoHeight);
-      for (const side of sides) positions[side]=locateHand(latest[side],frame,positions[side]);
+      latest ||= {};
+      for (const side of sides){
+        if(frameData[side])lastSeen[side]=frameData.now;
+        else if(frameData.now-lastSeen[side]<110)continue;
+        latest[side]=frameData[side];
+        positions[side]=locateHand(latest[side],frame,positions[side]);
+      }
       render();
-    }
-  };
-}
-
-// Advance prompts from the authored beat grid. This clock never plays notes,
-// calls the practice-complete callback or turns elapsed time into a match.
-export function cueClock(score, rate = 1) {
-  if (score?.timing !== "authored" || !score.steps?.length ||
-      !score.steps.every(s=>Number.isFinite(s.durationMs) && s.durationMs>0) ||
-      !Number.isFinite(rate) || rate <= 0) return null;
-  let length=0, elapsed=0, anchor=null;
-  const ends=score.steps.map(step=>length+=step.durationMs/rate);
-  const position = now => Math.min(length,elapsed+(anchor===null ? 0 : Math.max(0,now-anchor)));
-  return {
-    start(now) { if (anchor===null) { if(elapsed===length) elapsed=0; anchor=now; } },
-    pause(now) { elapsed=position(now); anchor=null; },
-    reset() { elapsed=0;anchor=null; },
-    get running(){ return anchor!==null; },
-    read(now) {
-      const t = position(now);
-      const index=ends.findIndex(end=>t<end);
-      if(index===-1) { elapsed=length;anchor=null; }
-      return {index:index===-1?ends.length:index, fraction:t/length, finished:index===-1};
     }
   };
 }

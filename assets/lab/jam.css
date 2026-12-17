@@ -1,0 +1,132 @@
+/* Six independent notes over a compact chord timeline. No fonts or pictures
+   are fetched when the instrument starts. */
+.practice-cover:has(+.improv){min-height:clamp(18.5rem,25vw,25.5rem);padding-block:2.7rem}
+.practice-cover:has(+.improv) h1{font-size:clamp(3.1rem,5vw,5.5rem);margin:.5rem 0}
+.practice-cover:has(+.improv) .actions{margin-top:1.4rem}
+.improv{position:relative;isolation:isolate;margin:1.4rem 0 1.5rem;padding:1.45rem 1.6rem 1.6rem;
+ background:var(--bg-grouped);border-radius:var(--radius);box-shadow:0 0 0 1px var(--line),0 3px 18px #080e2905}
+.jam-head,.jam-heading,.jam-tools,.jam-tools button,.jam-chords,.melody{display:flex;align-items:center}
+.jam-head{justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.jam-heading{gap:.7rem}
+.jam-heading h2{font-size:clamp(1.42rem,1.9vw,1.91rem);letter-spacing:-.033em}
+.jam-current{font-size:1.05rem;color:var(--accent-text);font-weight:630;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.jam-help{font-size:.94rem;color:var(--label-2);margin-top:.2rem;line-height:1.4}
+.jam-tools{gap:.6rem}
+.jam-tools button{min-height:44px;min-width:44px;padding:.55rem 1.08rem;justify-content:center;gap:.42rem;border-radius:10rem;font-size:.915rem;letter-spacing:-.01em;font-weight:590;background:var(--surface);color:var(--label)}
+.jam-tools button[aria-pressed=true]{background:var(--tint);color:var(--accent-text)}
+.jam-tools button[data-jam-play]{background:var(--accent-fill);color:white;min-width:6.2rem}
+.jam-tools button[data-jam-play] svg{fill:currentColor;stroke-width:1.6}
+.jam-chords{margin:1rem 0 .95rem;gap:.5rem;position:relative;overflow:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+.jam-chords::-webkit-scrollbar{display:none}
+.jam-chords button{
+ position:relative;flex:1 0 auto;min-width:4.4rem;min-height:44px;display:grid;place-items:center;gap:.34rem;
+ color:var(--label-2);font-size:1rem;font-weight:550;scroll-snap-align:center;line-height:1.4;
+ letter-spacing:-.015em;font-variant-numeric:tabular-nums;padding:0 .3rem .48rem;border-radius:.5rem}
+.jam-chords button[aria-current]{font-weight:670;color:var(--accent-text)}
+.jam-chords button:focus-visible{outline-offset:-3px}
+.jam-chords button::after,.jam-chords button i{position:absolute;content:"";inset:auto 0 .16rem;height:4px;border-radius:4px;background:var(--surface)}
+.jam-chords button[aria-current]::after{background:var(--tint)}
+.jam-chords button i{z-index:1;transform-origin:left;transform:scaleX(0);background:var(--accent-fill)}
+.jam-chords button[aria-current] i{transform:scaleX(1)}
+.melody{position:relative;gap:clamp(.36rem,1vw,1rem);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.melody button{
+ --ink:#394b87;--wash:#d8dff8;isolation:isolate;overflow:hidden;
+ flex:1;position:relative;min-width:0;min-height:clamp(7.5rem,10.1vw,10.6rem);display:grid;align-content:center;justify-items:center;gap:.38rem;border-radius:1.05rem;
+ background:linear-gradient(162deg,color-mix(in srgb,var(--wash),white 57%),var(--wash));color:var(--ink);
+ box-shadow:inset 0 1px #fff9,inset 0 0 0 1px #0609380c,0 2.5px color-mix(in srgb,var(--wash),#122042 18%);
+ transition:transform .12s,box-shadow .12s,background .17s;touch-action:none;
+}
+.melody button:nth-child(2){--ink:#354986;--wash:#cddff9}
+.melody button:nth-child(3){--ink:#205067;--wash:#c1e4ee}
+.melody button:nth-child(4){--ink:#1f5358;--wash:#c0e7df}
+.melody button:nth-child(5){--ink:#624481;--wash:#e1d5f5}
+.melody button:nth-child(6){--ink:#80415e;--wash:#f2d6e4}
+.melody b{font-size:clamp(1.48rem,2.2vw,2.25rem);font-weight:650;letter-spacing:-.035em;line-height:1.15}
+.melody kbd{padding:.13rem .41rem;border:1px solid color-mix(in srgb,currentColor 26%,transparent);border-radius:.38rem;font:.875rem/1.2 var(--body);font-weight:580;letter-spacing:.04em}
+.melody i{position:absolute;top:9%;left:12%;right:12%;margin:auto;pointer-events:none;opacity:.64;
+  background:currentColor;height:3px;width:1.12rem;border-radius:3rem}
+.melody button::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 80%,#ffffff90,transparent 68%);opacity:0}
+.melody button.pressed{transform:translateY(2px) scale(.98);box-shadow:inset 0 0 0 2.5px var(--ink);background:var(--wash)}
+.melody button.pressed i{width:47%;opacity:1}
+.melody button.pressed::after{opacity:1}
+@media(hover:hover){.jam-chords button:hover{color:var(--accent-text)}.melody button:hover::after{opacity:.6}}
+:root[data-scheme=dark] .melody button{
+  background:linear-gradient(160deg,color-mix(in srgb,var(--ink),#18202f 18%),color-mix(in srgb,var(--ink),#0d111f 61%));
+  box-shadow:inset 0 1px 1px #fff3,inset 0 0 0 1px #fff1,0 3px #0c1021;color:#fff}
+:root[data-scheme=dark] .melody button.pressed{box-shadow:inset 0 0 0 2px var(--wash)}
+:root[data-scheme=dark] .melody button::after{background:radial-gradient(ellipse at 50% 80%,#fff3,transparent 78%)}
+@media(max-width:53rem){
+ .improv{padding:1.18rem;margin:1.1rem 0}
+ .jam-chords{gap:.36rem;margin:.74rem 0}
+ .jam-chords button{font-size:.93rem;min-width:3.8rem}
+ .melody button{border-radius:.8rem;min-height:7.4rem}
+}
+.jam-mobile{display:none}
+@media(max-width:40.625rem){
+ .jam-desktop{display:none}
+ .jam-mobile{display:inline}
+ .practice-cover:has(+.improv){min-height:clamp(16.4rem,36svh,22.5rem);padding:1.2rem 1.2rem 2.1rem}
+ .practice-cover:has(+.improv) .moon-art{background-size:auto 93%;background-position:84% -5%}
+ .practice-cover:has(+.improv) .sky::after{background:linear-gradient(180deg,#0000 16%,#030b2277 42%,#071125e6 84%),linear-gradient(40deg,#030b225e,transparent 64%)}
+ .practice-cover:has(+.improv) h1{font-size:clamp(2.1rem,9.4vw,3rem);margin:.32rem 0 .48rem}
+ .practice-cover:has(+.improv) .actions{margin-top:1rem}
+ .practice-cover:has(+.improv) .btn{padding-inline:.93rem}
+ .practice-cover:has(+.improv) .play-strip{top:calc(100% + .3rem)}
+ .improv{padding:1.05rem .91rem 1.16rem;margin:1.12rem 0 1.3rem}
+ .jam-heading{gap:.45rem;flex-wrap:wrap}
+ .jam-heading h2{font-size:1.28rem}
+ .jam-current{font-size:.9rem}
+ .jam-tools{gap:.38rem}
+ .jam-tools button{font-size:.84rem;gap:.25rem;padding:.6rem .75rem}
+ .jam-tools button[data-jam-play]{min-width:4.78rem}
+ .jam-tools [data-hold] svg{display:none}
+ .jam-help{font-size:.885rem;margin:.38rem 0 0}
+ .jam-chords{margin:.65rem 0 .8rem;gap:.3rem}
+ .jam-chords button{min-width:3.6rem;padding-inline:.15rem;font-size:.9rem}
+ .jam-chords button i,.jam-chords button::after{height:3px}
+ .melody{gap:.32rem}
+ .melody button{border-radius:.66rem;min-height:clamp(6.6rem,14.2svh,9.25rem)}
+ .melody b{font-size:1.23rem}
+ .melody i{height:2px;width:.72rem;top:13%}
+ .melody kbd{display:none}
+ .improv+.warmup{margin-top:.8rem}
+}
+@media(max-width:23.5rem){
+ .practice-cover:has(+.improv){padding-inline:.82rem}
+ .practice-cover:has(+.improv) .btn{padding-inline:.59rem}
+ .improv{padding:.82rem .65rem 1.04rem}
+ .jam-head{gap:.3rem}
+ .jam-heading h2{font-size:1.1rem}
+ .jam-heading .jam-current{display:none}
+ .jam-tools button{font-size:.805rem;padding:.5rem .6rem}
+ .melody b{font-size:1.04rem}
+ .melody{gap:.22rem}
+ .melody button{min-width:0}
+}
+@media(max-width:21rem){
+ .melody{gap:.18rem}
+ .melody button{padding-inline:0;min-height:5.5rem}
+ .practice-cover:has(+.improv) .lead .btn{font-size:.8rem;padding-inline:.57rem}
+}
+@media(prefers-contrast:more){.melody button,.jam-tools button{outline:1px solid currentColor}.jam-chords button[aria-current]{text-decoration:underline}}
+.melody button.held i{height:5px;width:48%;opacity:1}
+@media(max-width:53rem){
+ .jam-chords{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:.25rem;overflow:visible}
+ .jam-chords button{min-width:0;font-size:clamp(.78rem,2.35vw,1rem);padding-inline:0}
+}
+@media(max-width:31rem){
+ .jam-chords:has(button:nth-child(6):last-child){--columns:3!important}
+ .jam-chords button{font-size:.875rem}
+}
+@media(max-width:24rem){
+ .jam-chords{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(max-width:40.625rem) and (max-height:50rem) {
+ .practice-cover:has(+.improv){min-height:clamp(11rem,calc(80svh - 22rem),17rem);padding-block:.78rem 1.64rem}
+ .practice-cover:has(+.improv) .actions{margin-top:.65rem}
+ .practice-cover:has(+.improv) .moon-art{background-size:auto 116%;background-position:72% center}
+ .improv{margin-top:.8rem;padding-block:.72rem .82rem}
+ .jam-chords{margin:.45rem 0 .62rem}
+ .melody button{min-height:clamp(4.42rem,calc(24svh - 5.25rem),6.75rem)}
+}

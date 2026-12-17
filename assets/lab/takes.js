@@ -5,7 +5,8 @@ import { canEdit, decodeAudio, renderEdit } from "./trim.js";
 
 export { createDraft, appendChunk, finishDraft, getTake, listTakes, deleteTake } from "./take-store.js";
 
-const modeLabel = m => m === "camera" ? "Live Camera" : m === "starfield" ? "Starfield" : "Audio";
+const rhythm = t => t.rhythm===true || t.session?.rhythm===true;
+const modeLabel = t => rhythm(t) ? "Rhythm game" : t.mode === "camera" ? "Camera video" : t.mode === "starfield" ? "Starfield video" : "Audio";
 const typeOf = take => String(take.mime || take.mimeType || take.blob?.type || "").split(";")[0];
 const suffix = t => ({"audio/mp4":"m4a","video/mp4":"mp4","audio/wav":"wav","audio/ogg":"ogg"})[typeOf(t)] || "webm";
 const filename = t => (t.title || "Recording").replace(/[\/\\:*?"<>|\x00-\x1f]/g, "_") + "." + suffix(t);
@@ -19,7 +20,7 @@ function time(seconds, fine=false) {
   return Math.floor(d/600)+":"+String(Math.floor(d/10)%60).padStart(2,"0")+(fine?"."+d%10:"");
 }
 function summary(t) {
-  return [modeLabel(t.mode),t.mode!=="audio" && t.aspect,t.durationMs>0 && time(t.durationMs/1000,true),
+  return [modeLabel(t),t.mode!=="audio" && t.aspect,t.durationMs>0 && time(t.durationMs/1000,true),
     suffix(t).toUpperCase(),size(t.bytes || t.blob?.size)].filter(Boolean).join(" · ");
 }
 
@@ -47,7 +48,7 @@ export function mountTakes(host, {signal:parent} = {}) {
         return `<section class="tk-list">
           <div class="section-head"><h2>${status==="saved"?"Recordings":"Recording Drafts"}</h2></div>
           <div class="rows">${items.map(t=>`<a class="row" href="#take/${encodeURIComponent(t.id)}">
-            <span class="tk-mark" aria-hidden="true">${icon(t.mode==="audio"?"AudioLines":t.mode==="starfield"?"Sparkles":"Play",24)}</span>
+            <span class="tk-mark" aria-hidden="true">${icon(rhythm(t)?"Keyboard":t.mode==="audio"?"AudioLines":t.mode==="starfield"?"Sparkles":"Play",24)}</span>
             <span class="tk-copy"><b>${esc(t.title)}</b><small>${esc(summary(t))}</small></span>
             <small class="tk-date">${prettyDate(t)}</small>${icon("ChevronRight",18)}
           </a>`).join("")}</div>
@@ -129,12 +130,97 @@ async function waveform(host, t, media, signal) {
   } catch { /* The player exposes its own error state for unreadable files. */ }
 }
 
+function moviePlayer() {
+  return `<div class="tk-screen">
+    <video controls preload="auto" playsinline aria-label="Recording preview"></video>
+    <button type="button" id="take-cover" tabindex="-1" aria-label="Play video">${icon("Play",29)}</button>
+    </div>
+    <div class="tk-transport" role="group" aria-label="Video playback">
+      <button type="button" id="take-play" aria-label="Play video">${icon("Play",20)}</button>
+      <input id="take-seek" type="range" aria-label="Video position" value="0" min="0" max="1" step="0.01">
+      <span id="take-time">0:00 / 0:00</span>
+      <button type="button" id="take-mute" aria-label="Mute video" aria-pressed="false">${icon("Volume2",19)}</button>
+      <button type="button" id="take-full" aria-label="Fullscreen" hidden><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>`;
+}
+
+// Embedded browsers can hide the native playback controls completely. Keep
+// an explicit transport below the picture even while the movie is playing.
+function installMovie(host,t,media,signal,warn){
+  const $=s=>host.querySelector(s);
+  const panel=$(".tk-preview"), play=$("#take-play"), cover=$("#take-cover");
+  const seek=$("#take-seek"), clock=$("#take-time"), mute=$("#take-mute"), expand=$("#take-full");
+  const duration=()=> Number.isFinite(media.duration)&&media.duration>0 ? media.duration : t.durationMs/1000 || 0;
+  function position(){
+    const end=duration(), current=media.currentTime;
+    cover.hidden=!media.paused || current>0 || Boolean(media.error);
+    seek.max=String(end||1);
+    seek.value=String(media.ended?end:current);
+    clock.textContent=time(current)+" / "+time(end);
+    seek.setAttribute("aria-valuetext",time(current,true)+" of "+time(end,true));
+  }
+  function status(){
+    const active=!media.paused&&!media.ended;
+    const title=active?"Pause video":media.ended?"Replay video":"Play video";
+    play.innerHTML=icon(active?"Pause":media.ended?"RotateCcw":"Play",20);
+    play.title=title;
+    play.setAttribute("aria-label",title);
+    if(media.error)for(const control of [play,seek,mute,expand])control.disabled=true;
+    cover.setAttribute("aria-label",title);
+    position();
+  }
+  async function toggle(){
+    if(media.error || play.disabled)return;
+    if(!media.paused && !media.ended){ media.pause();return; }
+    try{
+      if(media.ended)media.currentTime=0;
+      await media.play();
+    }catch(e){
+      if(signal.aborted || e.name==="AbortError")return;
+      warn("This video couldn’t play here. Choose Export to open the recording in another player.");
+      status();
+    }
+  }
+  media.controls=false;
+  play.onclick=cover.onclick=media.onclick=toggle;
+  seek.oninput=()=>{
+    if(media.readyState<1 || !duration())return;
+    try{media.currentTime=Number(seek.value);position();}
+    catch{warn("This browser can’t seek in this video. Export the file to play it on your device.");}
+  };
+  mute.onclick=()=>{
+    media.muted=!media.muted;
+    mute.setAttribute("aria-pressed",String(media.muted));
+    mute.title=media.muted?"Unmute video":"Mute video";
+  };
+  if((document.fullscreenEnabled&&panel.requestFullscreen)||media.webkitEnterFullscreen){
+    expand.hidden=false;
+    expand.onclick=async()=>{
+      try{
+        if(document.fullscreenElement===panel) await document.exitFullscreen();
+        else if(document.fullscreenEnabled&&panel.requestFullscreen)await panel.requestFullscreen();
+        else media.webkitEnterFullscreen();
+      }catch{warn("Fullscreen isn’t available. You can keep watching here.");}
+    };
+    document.addEventListener("fullscreenchange",()=>{
+      expand.setAttribute("aria-label",document.fullscreenElement===panel?"Exit fullscreen":"Fullscreen");
+    },{signal});
+  }
+  for(const evt of ["playing","play","pause","ended","error"])media.addEventListener(evt,status,{signal});
+  for(const evt of ["timeupdate","loadedmetadata","durationchange","seeked"])media.addEventListener(evt,position,{signal});
+  media.addEventListener("loadeddata",()=>{
+    if(!media.videoWidth)warn("The browser only loaded the sound. Export this recording to try another video player.");
+  },{once:true,signal});
+  status();
+}
+
 function show(host,t,options,signal,stored) {
   const audio = t.mode==="audio";
   const sharing = shareable(t);
   const tag = audio?"audio":"video";
   const isSaved = t.status==="saved";
   const hasEdit = stored && canEdit(t);
+  const stars = t.mode==="starfield" && !rhythm(t);
   const alerts = [
     !stored && "Storage is unavailable. Export this recording before leaving or it may be lost.",
     t.silent && "No sound was detected. Check the instrument and microphone levels before another take.",
@@ -148,14 +234,18 @@ function show(host,t,options,signal,stored) {
     </div>
     <p class="tk-detail">${esc(summary(t))}</p>
     <div class="tk-layout">
-      <div class="tk-preview">
-        ${audio?`<span class="tk-audio-icon">${icon("AudioLines",80)}</span><canvas class="tk-wave" hidden aria-label="Recording waveform"></canvas>`:""}
-        <${tag} controls preload="auto" playsinline aria-label="Recording preview"></${tag}>
+      <div class="tk-media">
+        <div class="tk-preview">
+          ${audio?`<span class="tk-audio-icon">${icon("AudioLines",80)}</span><canvas class="tk-wave" hidden aria-label="Recording waveform"></canvas>
+          <audio controls preload="auto" aria-label="Recording preview"></audio>`:moviePlayer()}
+        </div>
+        <p class="tk-warning" id="take-error" role="alert" hidden></p>
+        ${stars?`<div class="tk-origin">This video shows the stars. No camera picture was recorded.
+          ${options.onRetake && t.session?'<button type="button" class="link" id="take-camera">Retake with camera</button>':""}</div>`:""}
       </div>
       <div class="tk-info">
         <div class="tk-state" role="status">${stored?(isSaved?savedText:draftText):"Temporary preview"}</div>
         ${alerts}
-        <p class="tk-warning" id="take-error" role="alert" hidden></p>
         <div class="tk-commands">
           ${stored && !isSaved?`<button class="btn primary" id="take-save">${icon("Save",18)}Save to My Studio</button>`:""}
           <a class="btn ${stored&&!isSaved?"":"primary"}" id="take-export">${icon("Download",18)}Export</a>
@@ -192,6 +282,21 @@ function show(host,t,options,signal,stored) {
     warn("This file couldn’t play here. You can still export it to your device.");
     if ($("#take-trim")) $("#take-trim").hidden=true;
   };
+  // The recorder's wall clock includes any delay before its first encoded
+  // frame. Prefer the duration the player actually found in the file.
+  const refreshDuration=()=>{
+    if(!Number.isFinite(media.duration) || media.duration<=0)return;
+    $(".tk-detail").textContent=summary({...t,durationMs:media.duration*1000});
+  };
+  media.addEventListener("durationchange",refreshDuration,{signal});
+  media.addEventListener("loadedmetadata",refreshDuration,{signal});
+  media.addEventListener("loadeddata",()=>{
+    const actual=media.duration*1000;
+    if(Number.isFinite(actual) && actual>0 && t.durationMs-actual>Math.max(1200,t.durationMs*.1)){
+      warn("Playback is shorter than the recording timer. Check the beginning and end before leaving.");
+    }
+  },{signal,once:true});
+  if (!audio) installMovie(host,t,media,signal,warn);
   if (hasEdit) installEditor(host,t,media,signal,warn);
   media.src = url;
   if (audio) waveform(host,t,media,signal);
@@ -204,6 +309,10 @@ function show(host,t,options,signal,stored) {
   if ($("#take-retake")) $("#take-retake").onclick = ()=>{
     media.pause();
     options.onRetake(t.session);
+  };
+  if ($("#take-camera")) $("#take-camera").onclick = ()=>{
+    media.pause();
+    options.onRetake({...t.session,record:{...t.session.record,mode:"camera"}});
   };
   if (!stored) return;
   if ($("#take-save")) $("#take-save").onclick = async e=>{
@@ -360,7 +469,7 @@ function installEditor(host,t,media,signal,warn) {
       media.pause();
       stopPreview();
       task = new AbortController();
-      const controls = host.querySelectorAll(".tk-review button:not(#take-cancel),.tk-ranges input");
+      const controls = host.querySelectorAll(".tk-review button:not(#take-cancel),.tk-ranges input,#take-seek");
       for (const control of controls) control.disabled=true;
       cancel.hidden=false;
       status.textContent="Preparing edit…";

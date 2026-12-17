@@ -1,0 +1,227 @@
+/* The same stage contains the camera, hand targets and timing rail. */
+.gml-stage #stage[data-performance-mode=guided] {
+  padding:clamp(12px,1.65cqi,20px);gap:12px;
+}
+.gml-stage #stage[data-performance-mode=guided] .gs-cue {padding:0;min-height:168px}
+.gml-stage #stage[data-performance-mode=guided] .ghost-anchor {height:clamp(86px,14cqi,138px);margin-bottom:2px}
+.gml-stage #stage[data-performance-mode=guided] .gs-target strong {font-size:clamp(2.5rem,8cqi,5rem);line-height:1.05}
+.gml-stage #stage[data-performance-mode=guided] .gs-target strong[data-long] {font-size:clamp(1.7rem,5cqi,3.2rem)}
+.gml-stage #stage[data-performance-mode=guided] #gsNext {font-weight:550}
+.gml-stage #stage[data-performance-mode=guided] #stagePrompt {display:none}
+.gml-stage #stage[data-performance-mode=guided] #gsLiveTarget {font-variant-numeric:tabular-nums}
+.gml-stage #stage[data-performance-mode=guided] .gs-actions {gap:8px}
+.gml-stage #stage[data-performance-mode=guided] #sessionToggle,
+.gml-stage #holdControls {
+  border-radius:24px;background:#111728c9;border:1px solid #ffffff42;color:white;
+}
+.gml-stage #stage[data-performance-mode=guided] #sessionToggle {font-size:.94rem;padding-inline:18px}
+.gml-stage #holdControls {display:flex;align-items:center;padding:2px;flex:none}
+.gml-stage #holdSpeed {padding:0 1px 0 8px;width:76px;min-height:40px;color:white;font-variant-numeric:tabular-nums}
+.gml-stage #holdSpeed:disabled {opacity:.82}
+.gml-stage #holdSpeed option {background:#20293e}
+.gml-stage #holdClick {min-width:40px;min-height:40px;padding:0}
+.gml-stage #holdClick[aria-pressed=true] {background:#fbfdff;color:#111b30}
+.gml-stage #holdClick[aria-pressed=false] {color:#e5ecff;position:relative}
+.gml-stage #holdClick[aria-pressed=false]::after {content:"";position:absolute;width:23px;height:2px;background:currentColor;transform:rotate(45deg)}
+.gml-stage #holdPad {min-width:110px;min-height:48px;color:#132236;background:#a6d7ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gml-stage #holdPad.is-held {background:#81f4d2;opacity:1;box-shadow:0 0 22px #81f4d259}
+.gml-stage #gsRhythm {
+  position:relative;z-index:1;display:grid;align-self:center;gap:3px;
+  width:min(100%,900px);min-width:0;grid-template-columns:minmax(0,1fr);
+  padding:11px 17px 12px;border-radius:18px;font-variant-numeric:tabular-nums;
+  color:#f6f8ff;border:1px solid #d9e8ff40;
+  background:linear-gradient(110deg,#101c34ed,#16182feb);
+  box-shadow:0 6px 20px #02091a2e; --pulse:#a9ccff;
+}
+.gml-stage .hold-status {
+  display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:6px;
+  font-size:1rem;font-weight:530;line-height:1.25;
+}
+.gml-stage #holdCue {font-size:1.13rem;font-weight:650}
+.gml-stage #holdTime {text-align:center;color:#f5f7ff}
+.gml-stage #holdCombo {text-align:right;color:#c5d9fd;font-weight:580;font-size:.91rem}
+.gml-stage #holdRail {display:block;width:100%;height:56px}
+.gml-stage .hold-foot {display:flex;gap:16px;align-items:center;min-height:20px;font-size:.91rem;color:#e3ebff}
+.gml-stage #holdMarks {flex:1 1 30%;display:flex;max-width:48%;gap:4px}
+.gml-stage #holdMarks:empty {display:none}
+.gml-stage #holdMarks i {height:7px;border-radius:4px;background:#ffffff30;position:relative;overflow:hidden}
+.gml-stage #holdMarks i::after {
+  content:"";position:absolute;inset:0;background:var(--pulse);transform-origin:left;
+  transform:scaleX(var(--fraction,0));border-radius:inherit;
+}
+.gml-stage #holdMarks i.pulsing {background:#c1d9ff6b;box-shadow:0 0 9px #bdd2ff40}
+.gml-stage #holdMessage {margin-left:auto;text-align:right;text-wrap:balance}
+.gml-stage #holdMarks:empty + #holdMessage {margin:auto;text-align:center}
+.gml-stage [data-matching=true] #gsRhythm {--pulse:#81f4d2;border-color:#81f4d2a0}
+.gml-stage [data-matching=true] #holdCue,.gml-stage [data-matching=true] #gsGoal {color:#81f4d2}
+.gml-stage [data-prepare=true] :is(#gsNext,#holdMessage,#gsLiveChord) {color:#ffdb96;font-weight:660}
+.gml-stage [data-prepare=true] :is(#gsUpcoming,#gsLiveUpcoming) {filter:drop-shadow(0 0 5px #ffd37480)}
+.gml-stage #gsPads button[data-beats] {flex-direction:column;gap:0;padding:8px 12px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gml-stage #gsPads button[data-beats]::after {content:attr(data-beats);font-size:.77rem;font-weight:500}
+.gml-stage #gsPads button.gs-done[data-beats] {background:#acf3da;color:#103f38}
+.gml-stage #gsPads button.gs-missed {outline:1px dashed var(--gs-muted);outline-offset:-2px}
+.gml-stage [data-performance-mode=guided][data-phase=playing][data-camera=off] .gs-privacy {display:none}
+@container instrument (max-width:680px){
+  .gml-stage #stage[data-performance-mode=guided] {gap:9px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-cue {min-height:148px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-hand {gap:1px}
+  .gml-stage #stage[data-performance-mode=guided] #gsUpcoming {width:76px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-hand b {font-size:.87rem}
+  .gml-stage #stage[data-performance-mode=guided] #gsLiveTarget {padding:5px 12px}
+  .gml-stage #gsRhythm {padding:9px 11px;gap:2px;border-radius:15px}
+  .gml-stage .hold-status {font-size:.86rem;grid-template-columns:auto 1fr auto;gap:4px}
+  .gml-stage #holdCue {font-size:.93rem}
+  .gml-stage #holdCombo {font-size:.79rem}
+  .gml-stage #holdRail {height:49px}
+  .gml-stage .hold-foot {font-size:.79rem;gap:9px}
+  .gml-stage #holdMessage {flex-shrink:0;max-width:73%}
+  .gml-stage #holdMarks:empty + #holdMessage {max-width:none}
+  .gml-stage #holdMarks {gap:2px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-actions {gap:6px}
+  .gml-stage #stage[data-performance-mode=guided] #holdClick {padding:0;min-height:38px;min-width:38px}
+  .gml-stage #holdSpeed {width:68px;font-size:.88rem;min-height:38px;padding-left:4px}
+  .gml-stage #stage[data-performance-mode=guided] #holdPad {min-width:85px}
+  .gml-stage #stage[data-performance-mode=guided] #sessionToggle {padding-inline:12px;font-size:.875rem}
+  .gml-stage #stage[data-performance-mode=guided] .gs-privacy {font-size:.78rem}
+}
+@container instrument (max-width:475px){
+  .gml-stage #stage[data-performance-mode=guided] .gs-tools {gap:5px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-segment button {min-height:36px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-actions {width:100%}
+  .gml-stage #stage[data-performance-mode=guided] #sessionToggle {flex-basis:100%;min-height:41px}
+  .gml-stage #stage[data-performance-mode=guided] .gs-transport {gap:4px}
+  .gml-stage #stage[data-performance-mode=guided] .ghost-anchor {height:clamp(74px,23cqi,105px)}
+  .gml-stage #stage[data-performance-mode=guided] #gsLiveTips div {font-size:.77rem}
+  .gml-stage #gsRhythm {padding-inline:9px}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:210px}
+}
+@container instrument (max-width:344px){
+  .gml-stage #stage[data-performance-mode=guided] {padding:9px}
+  .gml-stage #stage[data-performance-mode=guided] :is(#holdCue,#holdTime,#holdCombo) {font-size:.77rem}
+  .gml-stage #stage[data-performance-mode=guided] .gs-actions:has(#holdPad:not([hidden])) #holdControls {order:3}
+  .gml-stage #stage[data-performance-mode=guided] .gs-actions:has(#holdPad:not([hidden])) #holdSpeed {display:none}
+}
+.gml-stage #holdCredit {font-size:.84rem;font-weight:570;color:#ceddff;min-width:67px}
+.gml-stage #holdCredit[data-pass=true] {color:#81f4d2}
+.gml-stage #stage[data-performance-mode=guided]:is([data-camera=off],[data-camera=error])[data-phase=ready] #sessionToggle {
+  color:#121d31;background:white;
+}
+.gml-stage #stage[data-performance-mode=guided]:is([data-camera=off],[data-camera=error])[data-phase=ready] #gsClock {
+  background:#111728c9;border:1px solid #ffffff42;color:white;
+}
+.gml-stage #stage[data-performance-mode=guided]:is([data-camera=off],[data-camera=error]):is([data-phase=count],[data-phase=playing]) #sessionToggle {display:none}
+.gml-stage #stage[data-performance-mode=guided]:not([data-tracking-ready=true]) #stagePrompt {display:block}
+.gml-stage #stage[data-performance-mode=guided] #gsLiveTips {width:100%;justify-content:space-between}
+.gml-stage #stage[data-performance-mode=guided] #gsLiveTips div {font-size:.84rem;padding:6px 10px}
+.gml-stage [data-phase=ready] #holdMarks {max-width:32%}
+@container instrument (max-width:610px){
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:232px}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer){top:-15px}
+  .gml-stage #stage[data-performance-mode=guided] #gsLiveTips div {padding:4px 6px;font-size:.76rem}
+  .gml-stage .hold-foot {gap:6px}
+  .gml-stage #holdCredit {font-size:.74rem;min-width:56px}
+  .gml-stage #holdMessage {font-size:.77rem}
+  .gml-stage #stage[data-phase=playing] #holdMessage {max-width:54%}
+  .gml-stage #stage[data-phase=count] .gs-privacy {display:none}
+}
+@container instrument (max-width:350px){
+  .gml-stage #stage[data-phase=ready] #gsClock {font-size:.8rem;padding-inline:8px}
+  .gml-stage #stage[data-phase=ready] #holdControls :is(button,select) {min-height:35px}
+  .gml-stage #stage[data-phase=ready] #holdSpeed {width:60px}
+}
+
+.gml-stage #stage[data-performance-mode=guided] {scroll-margin-top:clamp(6px,7vh,66px)}
+@container instrument (max-width:959px){
+  .gml-stage:has([data-performance-mode=guided]) #capture-slot {order:-4;border-top:none;margin-top:0;padding-top:0}
+}
+
+/* Two hand positions ahead. The leading circle counts beats before the
+   indicated change, while the lower rail measures the current chord. */
+.gml-stage #stage[data-performance-mode=guided] :is(#gsNext,#gsUpcoming,#gsLiveTarget){display:none}
+.gml-stage #changeCue {
+  --cue:#c2ddff;
+  display:flex; position:relative;z-index:1;align-items:center;align-self:center;
+  width:min(100%,618px);gap:14px;min-height:88px;padding:6px 16px;
+  color:#fff;border:1px solid #c1d6ff42;border-radius:19px;
+  background:linear-gradient(112deg,#121e37f7,#151827ef);
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+.gml-stage #changeCue[data-state=soon] {
+  --cue:#ffda8c;border-color:#ffce7191;
+  background:linear-gradient(110deg,#382b1df5,#191e32f5 75%);
+}
+.gml-stage #changeCue[data-state=ready] {
+  --cue:#87f6d5;border-color:#87f6d5cc;
+  background:linear-gradient(110deg,#12382ef7,#102339f5 75%);
+}
+.gml-stage #stage[data-prepared=true] #holdMessage{color:#87f6d5}
+.gml-stage #changeCue[data-end=true] {max-width:455px}
+.gml-stage .change-ring{position:relative;flex:none;width:57px;height:57px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--cue);line-height:1}
+.gml-stage .change-ring svg {position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.gml-stage .change-ring circle {fill:none;stroke:#ffffff24;stroke-width:3}
+.gml-stage .change-ring #changeArc {stroke:var(--cue);stroke-linecap:round;stroke-dasharray:1}
+.gml-stage #changeNumber{font-size:1.35rem;font-weight:650;letter-spacing:-.03em}
+.gml-stage #changeUnit {font-size:.68rem;padding-top:2px}
+.gml-stage #changePair, .gml-stage #thenPair {aspect-ratio:136/72;display:block;flex:none;width:128px;height:auto}
+.gml-stage .change-copy{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;line-height:1.17}
+.gml-stage .change-copy>div {display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+.gml-stage #changeLabel {color:var(--cue);font-size:.91rem;font-weight:630}
+.gml-stage #changeName {font-size:1.42rem;font-weight:660;letter-spacing:-.02em}
+.gml-stage #changeBeats {font-size:.87rem;color:#c7d3e9}
+.gml-stage #changeAction {font-size:.96rem;text-wrap:balance}
+.gml-stage #changeThen {border-left:1px solid #ffffff35;padding-left:14px;display:grid;justify-items:center;align-content:center;gap:1px;color:#ccd6ef;line-height:1.15;font-size:.82rem}
+.gml-stage #thenName {color:white;font-weight:620}
+.gml-stage #thenPair {width:80px}
+.gml-stage #stage[data-performance-mode=guided] .gs-cue {min-height:138px}
+.gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:clamp(206px,20cqi,280px)}
+.gml-stage #stage[data-performance-mode=guided] #gsLiveTips {margin-top:auto}
+@media (prefers-reduced-motion:no-preference) {
+  .gml-stage #changeCue {transition:background-color .12s,border-color .12s}
+  .gml-stage #changeCue[data-last=true] .change-ring {filter:drop-shadow(0 0 7px #ffcf7055)}
+}
+@container instrument (max-width:680px){
+  .gml-stage #changeCue {min-height:76px;gap:8px;padding:6px 10px;border-radius:15px}
+  .gml-stage .change-ring {width:47px;height:47px}
+  .gml-stage #changePair {width:102px}
+  .gml-stage #changeThen {font-size:.76rem;padding-left:8px}
+  .gml-stage #thenPair {width:65px}
+  .gml-stage #changeAction {font-size:.84rem}
+  .gml-stage #changeName {font-size:1.14rem}
+  .gml-stage #changeLabel,.gml-stage #changeBeats {font-size:.79rem}
+  .gml-stage .change-copy>div {gap:5px}
+}
+@container instrument (max-width:505px){
+  .gml-stage #changeCue {min-height:76px;gap:5px;padding:6px}
+  .gml-stage .change-ring {width:40px;height:40px}
+  .gml-stage #changeNumber {font-size:1rem}
+  .gml-stage #changeUnit {font-size:.56rem}
+  .gml-stage #changePair {width:clamp(70px,23cqi,90px)}
+  .gml-stage #changeThen {font-size:.68rem;padding-left:5px}
+  .gml-stage #thenPair {width:51px}
+  .gml-stage #changeName {font-size:1.04rem}
+  .gml-stage #changeAction {font-size:.775rem;line-height:1.2}
+  .gml-stage #changeLabel,.gml-stage #changeBeats {font-size:.72rem}
+  .gml-stage #changeBeats {display:none}
+  .gml-stage .change-copy {gap:3px}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:189px}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer) {top:0}
+  .gml-stage #stage[data-performance-mode=guided] .gs-hand span {line-height:1.22}
+}
+@container instrument (max-width:335px){
+  .gml-stage #changeCue {gap:4px;min-height:70px}
+  .gml-stage #changeThen {font-size:.65rem}
+  .gml-stage #thenPair {width:40px}
+  .gml-stage #changeNumber {font-size:.97rem}
+  .gml-stage #changeAction {font-size:.73rem}
+  .gml-stage #changePair {width:60px}
+  .gml-stage .change-ring {width:36px;height:36px}
+}
+/* Keep the fingertips below the look-ahead strip. The live camera and the
+   mirrored gesture drawing must share the same fit rectangle. */
+@container instrument (min-width:611px){
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] {background:#111}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer) {
+    top:58px;height:calc(100% - 58px)
+  }
+}

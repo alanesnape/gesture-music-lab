@@ -62,6 +62,10 @@ function sessionFor(value) {
         ![-1,0,1].includes(octave) || !speeds.includes(rate) || typeof simplify!=="boolean" ||
         typeof optimize!=="boolean") fail("invalid");
     Object.assign(result,{songId,chords,settings:{shift,tone,octave,rate,simplify,optimize}});
+    if(value.rhythm===true && songId!=="custom" && record.mode==="starfield"){
+      Object.assign(result,{rhythm:true,level:value.level==="melody"?"melody":"beat",
+        speed:speeds.includes(value.speed)?value.speed:1,metronome:value.metronome!==false});
+    }
   }
   return result;
 }

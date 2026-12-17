@@ -68,6 +68,25 @@ const CHORD_LIGHT_HUES = {
   VII: 190
 };
 
+// Stamps are local to the drawing layer. Reuse the soft light around each
+// star instead of asking the browser to blur 64–190 shapes on every frame.
+const starHalos = new Map();
+function starHalo(hue) {
+  if (starHalos.has(hue)) return starHalos.get(hue);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 80;
+  const light = tile.getContext("2d");
+  const fade = light.createRadialGradient(40,40,0,40,40,40);
+  for (let i=0; i<=12; i++) {
+    const radius = i/12;
+    fade.addColorStop(radius, `hsla(${hue+18},100%,68%,${Math.exp(-8*radius*radius)})`);
+  }
+  light.fillStyle=fade;
+  light.fillRect(0,0,80,80);
+  starHalos.set(hue,tile);
+  return tile;
+}
+
 class OpticalParticleField {
   constructor(canvas) {
     this.canvas = canvas;
@@ -213,6 +232,11 @@ class OpticalParticleField {
     ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
 
+    const glow = starHalo(hue);
+    const blur = 8 + volume * 18;
+    const extent = 2 * blur;
+    const damping = Math.pow(0.982, dt);
+    const maxSpeed = 1.3 + volume * 3.8;
     for (let index = 0; index < this.particles.length; index++) {
       const particle = this.particles[index];
       const flowAngle =
@@ -247,10 +271,8 @@ class OpticalParticleField {
         }
       });
 
-      const damping = Math.pow(0.982, dt);
       particle.vx *= damping;
       particle.vy *= damping;
-      const maxSpeed = 1.3 + volume * 3.8;
       const speed = Math.hypot(particle.vx, particle.vy);
       if (speed > maxSpeed) {
         particle.vx = (particle.vx / speed) * maxSpeed;
@@ -267,15 +289,21 @@ class OpticalParticleField {
       if (particle.y > this.canvas.height + margin) particle.y = -margin;
 
       const shimmer = 0.72 + Math.sin(timestamp * 0.002 + particle.phase) * 0.28;
-      const size = particle.size * (0.8 + volume * 0.9) * shimmer;
+      const size = Math.max(0.5, particle.size * (0.8 + volume * 0.9) * shimmer);
+      const alpha = particle.alpha * (0.28 + volume * 0.5);
+      // A tiny disc blurred with sigma=blur/2 spreads its light over a
+      // Gaussian with peak alpha * disc area / (2*pi*sigma^2).
+      ctx.globalAlpha = alpha * 2 * size * size / (blur * blur);
+      ctx.drawImage(glow,particle.x-extent,particle.y-extent,2*extent,2*extent);
+      ctx.globalAlpha = 1;
       ctx.beginPath();
-      ctx.arc(particle.x, particle.y, Math.max(0.5, size), 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hue + (index % 5) * 7}, 95%, 72%, ${particle.alpha * (0.28 + volume * 0.5)})`;
-      ctx.shadowBlur = 8 + volume * 18;
-      ctx.shadowColor = `hsl(${hue + 18}, 100%, 68%)`;
+      ctx.arc(particle.x, particle.y, size, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${hue + (index % 5) * 7}, 95%, 72%, ${alpha})`;
       ctx.fill();
     }
 
+    ctx.shadowBlur = blur;
+    ctx.shadowColor = `hsl(${hue + 18}, 100%, 68%)`;
     attractors.forEach((point, index) => {
       const radius = 32 + volume * 68 + state.qualityIndex * 5;
       const halo = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius);
@@ -353,11 +381,6 @@ function drawHandContour(ctx, points, hue, energy, hueShift = 0) {
   ctx.shadowColor = `hsl(${activeHue}, 100%, 62%)`;
   ctx.stroke();
 
-  ctx.beginPath();
-  HAND_CONNECTIONS.forEach(([from, to]) => {
-    ctx.moveTo(points[from].x, points[from].y);
-    ctx.lineTo(points[to].x, points[to].y);
-  });
   ctx.strokeStyle = `hsla(${activeHue + 8}, 100%, 84%, ${0.58 + glowStrength * 0.3})`;
   ctx.lineWidth = 1.4 + energy * 1.6;
   ctx.shadowBlur = 13 + energy * 18;

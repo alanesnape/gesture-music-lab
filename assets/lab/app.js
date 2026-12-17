@@ -1,18 +1,19 @@
+import {jamView,mountJam} from "./jam.js?v=beat2";
 import {navigation, sheetMotion, pageMotion} from "./fluid.js?v=coda";
 import { config } from "./config.js";
 import { initAuth, currentSession } from "./auth.js";
 import { sidebar, accountSettings, cloudView } from "./account.js?v=studio-ui1";
 import { selectMediaOwner } from "./take-store.js";
 import { musicProfile } from "./profile.js";
-import { belongs, labels, changeFor, sameSettings, noteName } from "./preferences.js";
+import { belongs, labels, changeFor, sameSettings, noteName, speeds } from "./preferences.js";
 import { verifyProposal } from "./intent.js";
 import { templates } from "./catalog.js";
-import { arrange, customTemplate } from "./arrange.js";
-import { createPreview } from "./preview.js";
-import { mountStage } from "./stage.js";
+import { arrange, customTemplate } from "./arrange.js?v=beat2";
+import { createPreview } from "./preview.js?v=beat2";
+import { mountStage } from "./stage.js?v=next1";
 import { icon } from "./icons.js?v=studio-ui1";
-import { mountRecording } from "./recording.js";
-import { mountTake, mountTakes, mountUnsaved } from "./takes.js";
+import { mountRecording } from "./recording.js?v=next1";
+import { mountTake, mountTakes, mountUnsaved } from "./takes.js?v=hold1";
 import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
   restoreSong, readLibrary, itemFor, matches } from "./library.js";
 
@@ -47,6 +48,15 @@ let dispose, noticeTimer, customText = "", route = "", lastSection = "explore";
 let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
 let unmountList = null;
 const player = createPreview(playState, notify);
+let jamLife,updateJam;
+function clearJam(){
+  jamLife?.abort();jamLife=null;updateJam=null;
+}
+function bindJam(score,prefs){
+  clearJam();
+  jamLife=new AbortController();
+  updateJam=mountJam(main.querySelector(".improv"),score,prefs,player,jamLife.signal);
+}
 
 function notify(message) {
   clearTimeout(noticeTimer);
@@ -96,6 +106,7 @@ function playButton(t, type = "tile", key = t.id) {
   return `<button class="${type === "tile" ? "disc" : "btn audition"}" data-preview="${key}" data-title="${esc(t.title)}" aria-label="${active ? "Stop" : "Preview"} ${esc(t.title)}" aria-pressed="${active}">${playIcon(active)}${type === "tile" ? "" : `<span>${active ? "Stop" : "Preview"}</span>`}</button>`;
 }
 function playState(key, step) {
+  updateJam?.(key,step);
   for(const button of sheet.querySelectorAll("[data-audition]")) {
     const playing=key==="compare"+button.dataset.audition;
     button.setAttribute("aria-pressed",String(playing));
@@ -108,7 +119,7 @@ function playState(key, step) {
     b.setAttribute("aria-label", (active ? "Stop " : "Preview ") + b.dataset.title);
     b.innerHTML = playIcon(active) + (b.classList.contains("disc") ? "" : `<span>${active ? "Stop" : "Preview"}</span>`);
   }
-  if (key === "editor" && step) {
+  if ((key === "editor" || (key==="jam" && route==="edit")) && step) {
     selected = step.index;
     showPose();
   }
@@ -129,17 +140,17 @@ function playState(key, step) {
   for (const target of main.querySelectorAll("[data-chord-cue]")) {
     const t=templateById(target.dataset.chordCue);
     target.hidden = !step || key!==t.id;
-    if(!target.hidden) target.textContent=step.chord;
+    if(!target.hidden) target.textContent=step.colour?.label || step.chord;
   }
   for(const strip of main.querySelectorAll(".play-strip")) {
     strip.hidden=!(step && key===strip.dataset.key);
     if(!strip.hidden) {
-      strip.querySelector("b").textContent=step.chord;
+      strip.querySelector("b").textContent=step.colour?.label || step.chord;
       for (const bar of strip.querySelectorAll("i")) bar.classList.toggle("heard",Number(bar.dataset.beat)<=step.index);
     }
   }
   const readout = $("#preview-status");
-  if (readout) readout.textContent = key && step ? "Playing " + step.chord : "";
+  if (readout) readout.textContent = key && step ? "Playing " + (step.colour?.label || step.chord) : "";
 }
 function saveControl(t) {
   const saved = library.bookmarks.includes(t.id);
@@ -211,7 +222,7 @@ function home() {
   const score=arrange(track,prefs);
   const opening=score.phrases[0].slice(0,4);
   const title=item?.name || track.title;
-  const tempo=track.timing==="authored" ? Math.round(track.bpm*prefs.rate)+" BPM" : "Self-paced";
+  const tempo=Math.round(track.bpm*prefs.rate)+" BPM";
   const previewKey=item ? "resume" : track.id;
   const label=item ? "Last played" : "Your first song";
   const credits=[track.style,tones[prefs.tone],tempo];
@@ -223,15 +234,16 @@ function home() {
         <h1 id="practice-name" class="${title.length>10?"long":""}">${esc(title)}</h1>
         <p class="credits">${credits.map(esc).join("<i></i>")}</p>
         <div class="actions">
-          <button type="button" class="btn begin-session">${icon("Hand",19)}${item?"Play Again":"Start Playing"}</button>
+          <button type="button" class="btn begin-session">${icon("Hand",19)}Gesture Rhythm</button>
           ${playButton(track,"lead",previewKey)}
         </div>
         <div class="play-strip" hidden data-key="${previewKey}" style="--beats:${score.steps.length}"><b></b><span>${score.steps.map(s=>`<i data-beat="${s.index}" style="flex:${s.beats}"></i>`).join("")}</span></div>
       </div>
     </section>
+    ${jamView(score)}
     <section class="warmup" aria-labelledby="warm-heading">
       <div class="section-head"><h2 id="warm-heading">Try the opening</h2><button class="link" data-edit-session>Edit arrangement ${icon("ChevronRight",16)}</button></div>
-      <p>Tap a chord to hear it. Copy the hand shapes when you play.</p>
+      <p>Tap a chord to hear it. When you play, hold each shape for the beats shown.</p>
       <div class="warm-keys" data-size="${opening.length}" style="--count:${opening.length}">
         ${opening.map(step=>`<button class="warm-key" type="button" data-warmup="${step.index}" aria-pressed="false"
           aria-label="Hear ${esc(step.chord)}, ${step.beats} ${step.beats===1?"beat":"beats"}. Left hand, ${esc(step.left)}. Right hand, ${esc(step.right)}.">
@@ -241,6 +253,7 @@ function home() {
         </button>`).join("")}
       </div>
     </section>`;
+  bindJam(score,prefs);
   function openSession(page) {
     song=track;settings={...prefs};selected=0;lastEditor=track.id;
     if (track.id==="custom") {customText=item.chords;cacheChords(customText);}
@@ -476,12 +489,13 @@ function askArranger(){
 function editor() {
   const a = arrange(song, settings);
   const canOptimize = arrange(song,{...settings,optimize:true}).movementCost < arrange(song,{...settings,optimize:false}).movementCost;
-  const timing = song.timing === "preview" ? "Preview rhythm only. Play at your own pace." : "Original tempo · " + song.bpm + " BPM";
+  const timing = (song.timing === "preview" ? "Practice tempo" : "Original tempo") + " · " + song.bpm + " BPM";
   main.innerHTML = `<div class="back"><a class="link" href="#${lastSection}">${icon("ChevronLeft",18)}${sections.find(s=>s[0]===lastSection)?.[2]||"Explore"}</a></div>
     <div class="editor-title">${art(song,"small")}<div><p class="overline">${song.style} · ${song.difficulty}</p><h1>${esc(song.title)}</h1>
       <p>${esc(song.description)}</p></div></div>
-    <div id="preview-status" role="status"></div><div class="edit-actions actions"><a class="btn primary" href="#perform/${song.id}">${icon("Hand",19)}Start Playing</a>
+    <div id="preview-status" role="status"></div><div class="edit-actions actions"><a class="btn primary" href="#perform/${song.id}">${icon("Hand",19)}Gesture Rhythm</a>
       ${playButton(song,"edit","editor")}<button class="btn" data-action="save">${icon("Bookmark",18)}Save Version</button></div>
+    ${jamView(a)}
     ${quickChanges()}
     <div class="workbench">
       <section class="panel control-panel">${sectionHead("Personalize",'<button class="link" data-action="reset">Reset</button>')}
@@ -491,7 +505,7 @@ function editor() {
           <button data-shift="1" aria-label="Higher" ${settings.shift >= 12 ? "disabled":""}>Higher${icon("Plus",16)}</button></div>
           <small>One step changes the pitch by one semitone.</small></div>
         <div class="rule">Sound${select("Sound","tone",Object.entries(tones),settings.tone)}</div>
-        <div class="rule">Preview speed${select("Preview speed","rate",[.5,.75,1,1.25,1.5].map(n=>[n,n+"×"]),settings.rate)}</div>
+        <div class="rule">Practice speed${select("Practice speed","rate",speeds.map(n=>[n,n+"×"]),settings.rate)}</div>
         <div class="rule">Accompaniment${select("Accompaniment","octave",[[-1,"Low"],[0,"Original"],[1,"High"]],settings.octave)}</div>
         ${a.canSimplify ? check("simplify","Simplify seventh chords") : ""}
         ${canOptimize ? check("optimize","Use easier hand shapes") : ""}
@@ -510,6 +524,7 @@ function editor() {
       refreshEditor("#"+k);
     };
   }
+  bindJam(a,settings);
   showPose();
   bindChanges();
   if(tryProfile) {
@@ -531,10 +546,12 @@ function showPose() {
 }
 function refreshEditor(target) {
   const replay = player.active === "editor";
+  const improvising=player.active==="jam", prior=player.current;
   player.stop();
   editor();
   $(target)?.focus({preventScroll:true});
   if (replay) preview("editor");
+  else if(improvising)main.querySelectorAll("[data-jump]")[prior]?.click();
 }
 function preview(key) {
   if(key==="resume" && library.recent[0]) {
@@ -552,9 +569,11 @@ function perform(free) {
   const previous = retake;
   retake = null;
   const score = free ? null : arrange(song,settings);
+  const item = free ? null : itemFor(song,settings);
   dispose = mountStage($("#player"), score, {
     tone:previous?.tone || (free ? library.freeTone : settings.tone),
     rate:free ? 1 : settings.rate, key:previous?.key || "C",
+    onRate:value=>{if(item){settings.rate=item.settings.rate=value;persist();}},
     onComplete:()=>notify("You played every chord."),
     onReady(controller) {
       if (previous?.guideMode) controller.guide.setMode(previous.guideMode);
@@ -573,7 +592,6 @@ function perform(free) {
     }
   });
   if (!free) {
-    const item = itemFor(song,settings);
     library.recent = [item,...library.recent.filter(r=>r.id !== song.id || r.chords !== item.chords)].slice(0,8);
     persist();
     $("#toneSelect").addEventListener("change",e => { settings.tone = e.target.value; item.settings.tone = settings.tone; persist(); },{once:false,signal:routeLife.signal});
@@ -587,6 +605,7 @@ function repeatSession(session) {
         throw new Error("Unknown template version");
       }
       const restored = {...initial(template),...session.settings,tone:session.tone};
+      if (session.rhythm && speeds.includes(session.speed)) restored.rate = session.speed;
       arrange(template,restored);
       song = template; settings = restored; selected = 0; lastEditor = template.id;
       if (song.id === "custom") {customText=session.chords;cacheChords(customText);}
@@ -769,15 +788,20 @@ if("scrollRestoration" in history)history.scrollRestoration="manual";
 let origin=null;
 function render() {
   const previous=route, previousId=song.id;
-  routeLife.abort(); routeLife = new AbortController();
+  clearJam();routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   player.stop();
   dispose?.(); dispose = null;
-  const [page,id] = location.hash.slice(1).split("/");
+  let [page,id] = location.hash.slice(1).split("/");
   route = page || "home";
   if (route === "content") {
     history.replaceState(null,"",location.pathname);
     route = "home";
+  }
+  if (route === "rhythm") {
+    route = "perform";
+    id ||= firstSong.id;
+    history.replaceState(history.state,"","#perform/"+id);
   }
   if (["edit","perform"].includes(route)) {
     try { setSong(id); }
@@ -850,6 +874,7 @@ document.addEventListener("click",e=>{
     refreshEditor('[data-shift="'+d.shift+'"]'); return;
   }
   if (d.stepIndex !== undefined) {
+    player.stop();
     selected = Number(d.stepIndex);
     showPose();
     player.play("chord-"+selected,[{...arrange(song,settings).steps[selected],durationMs:1350}],settings.tone);
