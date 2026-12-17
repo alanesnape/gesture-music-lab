@@ -15,6 +15,10 @@ export function workspace({storageKey,customKey,notify,go,library,persist}){
     try{sessionStorage.setItem(sessionKey(p.uid),JSON.stringify(p));}catch{}
     go(page+"/"+p.uid);
   }
+  function forget(uid){
+    snapshots.delete(uid);
+    try{sessionStorage.removeItem(sessionKey(uid));}catch{}
+  }
   function restore(id){
     const source=templateById(id);
     if(source)return template(source);
@@ -54,6 +58,6 @@ export function workspace({storageKey,customKey,notify,go,library,persist}){
     }
     notify(was?"Removed from Saved.":"Saved to My Studio.");
   }
-  return {projects,template,legacy,restore,remix,save,saved,favorites,
+  return {projects,template,legacy,restore,forget,remix,save,saved,favorites,
     play:p=>open("perform",p),edit:p=>open("edit",p)};
 }

@@ -1,0 +1,81 @@
+/* The browser and recording library share the same compact track row. */
+.st-head,.st-search,.st-privacy,.st-menu :is(a,button),.st-track,.st-open {
+  display:flex; align-items:center; gap:.85rem;
+}
+.st-head {margin-bottom:.55rem}
+.st-search {
+  min-width:0; flex:1; padding-inline:.9rem; border-radius:.82rem; gap:.5rem;
+  background:var(--surface); color:var(--label-2);
+}
+.st-search input {min-width:0; width:100%; min-height:46px; padding:.55rem 0; background:none; color:var(--label)}
+.st-search:focus-within {outline:3px solid var(--focus); outline-offset:2px}
+.st-search input:focus-visible {outline:none}
+.st-head select {text-overflow:ellipsis}
+.st-privacy {font-size:.86rem; color:var(--label-2); flex-wrap:wrap; gap:.25rem 1rem}
+.st-privacy .link,.st-privacy a {min-height:44px; color:var(--accent-text); font-size:.86rem; font-weight:550}
+.st-privacy a {display:inline-flex; align-items:center}
+.st-privacy button {margin-left:auto; gap:.4rem}
+.st-recovery {
+  padding:var(--space); margin-top:1rem; border:1px solid var(--line);
+  background:var(--bg-grouped); border-radius:var(--curve); overflow-wrap:anywhere;
+}
+.st-recovery h2 {font-size:1.12rem; margin-bottom:.5rem}
+.st-recovery p,#st-warning {color:var(--label-2); font-size:.93rem}
+.st-recovery a {margin-right:1rem}
+#st-warning:not(:empty) {margin-block:1rem}
+.st-section {margin-top:1.5rem}
+.st-section :is(h2,summary) {font-size:clamp(1.15rem,1.65vw,1.5rem); font-weight:665; letter-spacing:-.025em; min-height:44px}
+.st-section :is(h2,summary) small {font-weight:510; font-size:.85em; color:var(--label-2); margin-left:.15em}
+.st-section summary {cursor:pointer; padding:.9rem .15rem; font-size:1.08rem}
+details.st-section {border-top:1px solid var(--line); margin-top:1rem}
+details.st-section + details.st-section {margin-top:0}
+.st-track {padding:.95rem 0; border-top:1px solid var(--line); gap:clamp(.8rem,1.7vw,1.65rem)}
+.st-cover,.st-icon {display:grid; flex:none; place-items:center; height:3.9rem; width:3.9rem; border-radius:.72rem}
+.st-cover {position:relative; overflow:hidden}
+.st-cover .cover {width:100%; height:100%; border-radius:inherit}
+.st-cover i {
+  position:absolute; inset:0; color:white; display:grid; place-items:center; background:#08112835;
+  transition:background-color var(--ease);
+}
+.st-cover .icon {fill:currentColor; filter:drop-shadow(0 1px 4px #1118)}
+.st-cover .cover.custom>.icon {display:none}
+.st-cover:hover i,.st-cover[aria-pressed=true] i {background:#06082480}
+.st-open {min-width:0; text-align:left; flex:1; min-height:48px}
+.st-icon {background:var(--tint); color:var(--accent-text)}
+.st-review {gap:clamp(.8rem,1.7vw,1.65rem)}
+.st-copy {display:grid; min-width:0; gap:.18rem}
+.st-copy b,.st-copy small {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.st-copy b {font-size:1.08rem; line-height:1.35; font-weight:630; letter-spacing:-.02em}
+.st-copy small,.st-date {font-size:.86rem; color:var(--label-2)}
+.st-continue {min-width:5rem; font-size:.9rem; font-weight:595}
+.st-track .round {background:var(--surface)}
+.st-menu {display:grid}
+.st-menu :is(button,a) {text-align:left; min-height:49px; font-weight:540; border-top:1px solid var(--line)}
+.st-menu .icon {color:var(--accent-text)}
+.st-menu [data-studio-action=delete] {color:var(--accent-text)}
+#sheet:has(.st-menu) #sheet-title,#st-manage p {overflow-wrap:anywhere}
+#st-manage [role=alert]:not(:empty) {color:var(--accent-text); margin-top:.75rem}
+@media(hover:hover) {
+  .st-track :is(.st-open,.round):hover,.st-menu :is(a,button):hover {color:var(--accent-text)}
+}
+@media(max-width:44rem) {
+  .st-head {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.6rem}
+  .st-head:has(.primary) .st-search {grid-column:1/-1}
+  .st-head select,.st-head .btn {font-size:.86rem; padding-left:.8rem}
+  .st-head .btn {padding-inline:.85rem}
+  .st-privacy,.st-privacy .link,.st-privacy a {font-size:.81rem}
+  .st-privacy {column-gap:.65rem}
+  .st-date,.st-continue {display:none}
+  .st-section {margin-top:1.05rem}
+  .st-track,.st-review {gap:.7rem}
+  .st-track {padding:.75rem 0}
+  .st-icon,.st-cover {height:3.35rem; width:3.35rem}
+  .st-copy b {font-size:1rem}
+  .st-copy small {font-size:.8rem}
+  .st-track .round {background:none; width:44px; height:44px}
+}
+@media(max-width:23rem) {
+  .st-head .btn .icon {display:none}
+  .st-privacy .link {margin:0}
+  .st-track,.st-review {gap:.46rem}
+}

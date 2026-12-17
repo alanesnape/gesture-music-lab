@@ -65,3 +65,9 @@ body:is([data-page=perform],[data-page=free]) #content{padding-top:0}
 .stage-bar #stage-voice.is-live::before{background:#22aa71}
 .stage-bar #stage-voice.is-recording::before{background:var(--accent-fill)}
 @media(max-width:28rem){.stage-bar #stage-voice{max-width:none;font-size:.72rem}}
+#sheet #compose{display:grid;gap:.65rem}
+#sheet #compose :is(textarea,.picker,select){width:100%}
+#sheet #compose :is(label,#attachment){font-size:.9rem;font-weight:600}
+.rule-help{margin:1rem 0;color:var(--label-2)}
+.rule-help summary{min-height:44px;color:var(--label)}
+#sheet [data-pick] small{display:block;font-size:.84rem;color:var(--label-2)}

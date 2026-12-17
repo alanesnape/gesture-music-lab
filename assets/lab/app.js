@@ -11,20 +11,18 @@ import { initAuth } from "./auth.js";
 import { sidebar, accountSettings, cloudView } from "./account.js?v=studio-ui1";
 import { selectMediaOwner } from "./take-store.js";
 import { musicProfile } from "./profile.js";
-import {noteName,speeds} from "./preferences.js";
+import {mountStudio} from "./studio.js";
+import {privateNotes} from "./notes.js";
 import { templates } from "./catalog.js";
-import { arrange, customTemplate } from "./arrange.js?v=beat2";
 import { createPreview } from "./preview.js?v=beat2";
 import {beginPerformance,projectForRetake} from "./performance.js";
 import { icon } from "./icons.js?v=studio-ui1";
-import { mountTake, mountTakes, mountUnsaved } from "./takes.js?v=hold1";
-import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
-  restoreSong, readLibrary, itemFor, matches } from "./library.js";
+import { mountTake, mountUnsaved } from "./takes.js?v=hold1";
+import {tones, templateById, escapeHTML as esc, storageKey as guestKey, readLibrary, itemFor} from "./library.js";
 
 const $ = s => document.querySelector(s);
 const main = $("#content"), sheet = $("#sheet"), notice = $("#notice");
 const router=createRouter();
-
 
 let session = await initAuth(next=>{
   if (next?.user.id===session?.user.id) {session=next;return;}
@@ -41,14 +39,18 @@ selectMediaOwner(account?.id || "");
 let tryProfile=null,activeProject;
 let library=readLibrary(storageKey);
 let dispose, noticeTimer, route = "", lastSection = "explore";
-let unsaved = false, retake = null, unsavedTake = null;
-let unmountList = null;
+let unsaved=false,retake=null,reviewing="";
+const temporary=new Map();
+function protectTab(e){
+  if(!temporary.size)return;
+  e.preventDefault();e.returnValue=true;
+}
 const player = createPreview(playState, notify);
 const work=workspace({storageKey,customKey,notify,go,library:()=>library,persist});
 const mini=createMini({host:$("#mini"),player,play:work.play});
 function context(){
   return {main,sheet,dialog,notify,storageKey,customKey,account,library,signal:routeLife.signal,
-    saveVersion,persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
+    temporary,saveVersion,persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
     share:p=>navigator.share?.({title:p.name,url:location.href.split("#")[0]+"#perform/"+p.song.id})};
 }
 function saveVersion(project,name){
@@ -102,56 +104,18 @@ function go(next) {
   if (location.hash === "#" + next) render();
   else location.hash = next;
 }
-function heading(title, tools = "") {
-  document.title = title + " · Gesture Music Lab";
-  return `<header class="top"><h1>${esc(title)}</h1>${tools}</header>`;
-}
-function sectionHead(title, action = "") {
-  return `<div class="section-head"><h2>${title}</h2>${action}</div>`;
-}
-function playIcon(playing = false) {
-  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${playing ?
-    '<rect x="5" y="5" width="14" height="14" rx="2.6"/>' : '<path d="M5.5 4.9c0-1.7 1.7-2.5 3.1-1.7l12 7.1c1.3.8 1.3 2.6 0 3.4l-12 7.1c-1.4.8-3.1 0-3.1-1.7z"/>'}</svg>`;
-}
-function playButton(t, type = "tile", key = t.id) {
-  const active = player.active === key;
-  return `<button class="${type === "tile" ? "disc" : "btn audition"}" data-preview="${key}" data-title="${esc(t.title)}" aria-label="${active ? "Stop" : "Preview"} ${esc(t.title)}" aria-pressed="${active}">${playIcon(active)}${type === "tile" ? "" : `<span>${active ? "Stop" : "Preview"}</span>`}</button>`;
-}
 function playState(key, step) {
   mini.update(key,step);
   document.dispatchEvent(new CustomEvent("gml-preview",{detail:{key,step}}));
-}
-function saveControl(t) {
-  const saved = library.bookmarks.includes(t.id);
-  const label = (saved ? "Remove bookmark for " : "Bookmark ") + t.title;
-  return `<button class="round save" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${saved}" data-bookmark="${t.id}">${icon("Bookmark",20)}</button>`;
-}
-function card(t) {
-  return `<article class="tile">
-    <div class="sleeve"><a href="#edit/${t.id}" aria-label="Use ${esc(t.title)} template">${art(t)}</a><span class="tile-cue" data-chord-cue="${t.id}" hidden></span>${playButton(t)}</div>
-    <div class="caption"><a href="#edit/${t.id}"><h3>${esc(t.title)}</h3><p>${t.style} · ${tones[t.tone]}</p></a>${saveControl(t)}</div>
-  </article>`;
-}
-const grid = items => `<div class="grid">${items.map(card).join("")}</div>`;
-function profileSummary(){
-  const p=library.profile;
-  return !p?"Your voice, sound and hand preferences":
-    [p.low!==null?noteName(p.low)+" – "+noteName(p.high):"",p.style,tones[p.tone],p.rate+"× practice"].filter(Boolean).join(" · ");
-}
-function historyRows() {
-  const items = library.history.filter((v,i,all)=>all.findIndex(x=>x.id===v.id && x.chords===v.chords)===i);
-  return '<div class="rows">'+items.map(v=>`<button class="row history-link" data-history-item="${v.uid}">${art(restoreSong(v),"thumb")}<span><b>${esc(restoreSong(v).title)}</b>
-    <small>${esc(v.name)} · ${tones[v.settings.tone]} · ${signed(v.settings.shift)} semitones</small></span>${icon("ChevronRight",18)}</button>`).join("")+'</div>';
-}
-function clearHistory() {
-  dialog("Clear arrangement history?",'<p>Saved versions and recordings will stay in My Studio. This removes the automatic comparison history.</p><div class="actions"><button data-action="close" class="btn">Cancel</button><button class="btn destructive" id="delete-history">Clear History</button></div>');
-  $("#delete-history").onclick=()=>{library.history=[];sheet.close();persist("History cleared.");render();};
 }
 function perform(free){
   const previous=retake;
   retake=null;
   dispose=beginPerformance(context(),free?null:activeProject,previous,(media,stored)=>{
-    if(!stored)unsavedTake=media;
+    if(!stored){
+      temporary.set(media.id,media);
+      window.addEventListener("beforeunload",protectTab);
+    }
     go("take/"+media.id);
   });
 }
@@ -164,77 +128,17 @@ function repeatSession(session){
 }
 function review(id) {
   document.title = "Recording · Gesture Music Lab";
-  const opts = {signal:routeLife.signal,onRetake:repeatSession,notify};
-  dispose = unsavedTake?.id === id && unsavedTake ? mountUnsaved(main,unsavedTake,opts) : mountTake(main,id,opts);
-}
-function rows(items, editable = false) {
-  return `<div class="rows">${items.map(r=>{
-    const t = restoreSong(r);
-    return `<div class="row"><button class="open-item" data-open="${r.uid}">${art(t,"thumb")}<span><b>${esc(r.name)}</b>
-      <small>${tones[r.settings.tone]} · ${signed(r.settings.shift)} semitones · ${new Date(r.savedAt).toLocaleDateString("en",{month:"short",day:"numeric"})}</small></span></button>
-      ${editable ? `<button class="round" data-manage="${r.uid}" aria-label="Manage ${esc(r.name)}">${icon("Ellipsis")}</button>` : icon("ChevronRight",18)}</div>`;
-  }).join("")}</div>`;
-}
-function studio() {
-  unmountList?.();
-  main.innerHTML = heading("My Studio",`<a class="btn primary new-arrangement" href="#create">${icon("Plus",18)}Create</a>`) +
-    `<p class="local studio-privacy">${account?"Private to your account. Use Sync Studio on each device.":"Saved in this browser. Export your music before clearing site data."}</p>
-    <div class="studio-tools"><a class="profile-launch" href="#profile"><span class="pref-icon">${icon("AudioLines",25)}</span>
-    <span><b>Music Profile</b><small>${profileSummary()}</small></span>${icon("ChevronRight",18)}</a>
-    ${account?`<a href="#cloud" class="profile-launch"><span class="pref-icon">${icon("Cloud",25)}</span><span><b>Sync Studio</b><small>Sync your music across devices</small></span>${icon("ChevronRight",18)}</a>`:""}</div>
-    <div id="recording-list"></div>` +
-    (library.versions.length ? sectionHead("Saved Versions") + rows(library.versions,true) : "") +
-    (library.history.length ? sectionHead("Arrangement History",'<button class="link" data-action="clear-history">Clear history</button>') + historyRows() : "") +
-    (library.bookmarks.length ? sectionHead("Saved Templates") + grid(library.bookmarks.map(templateById)) : "") +
-    (library.recent.length ? sectionHead("Recently Opened",'<button class="link" data-action="clear-recent">Clear history</button>') + rows(library.recent) : "") +
-    (!library.versions.length && !library.bookmarks.length && !library.history.length ? `<div id="arrangement-empty"><section class="first-take">
-    <div><h2>Make your first version</h2>
-    <p>Pick a template, find your sound, then choose Save Version to keep it here.</p>
-    <a class="btn" href="#explore">Browse Templates ${icon("MoveRight",18)}</a></div>
-    <div class="jacket-stack" aria-hidden="true">${["blue-hour","sunroom","after-rain"].map(id=>art(templateById(id))).join("")}</div>
-    </section>${sectionHead("Templates to try")}${grid(templates.slice(1,5))}</div>` : "");
-  unmountList = mountTakes($("#recording-list"),{notify,signal:routeLife.signal});
+  reviewing=id;
+  const opts={signal:routeLife.signal,onRetake:repeatSession,notify,account,storageKey,
+    back:()=>go("studio/recordings"),onStored(key){
+      temporary.delete(key);
+      if(!temporary.size)window.removeEventListener("beforeunload",protectTab);
+    }};
+  dispose=temporary.has(id)?mountUnsaved(main,temporary.get(id),opts):mountTake(main,id,opts);
 }
 function dialog(title, body) {
   sheet.innerHTML = `<div class="handle" aria-hidden="true"></div><div class="dialog-head"><h2 id="sheet-title">${esc(title)}</h2><button class="round" aria-label="Close" data-action="close">${icon("X")}</button></div>${body}`;
   modal.open();
-}
-function editItem(item, createNew) {
-  dialog(createNew ? "Save to My Studio" : "Manage Version",`
-    <form id="name-form"><label for="name">Version name</label><input required maxlength="72" id="name" value="${esc(item.name)}">
-      <p class="muted">${account?"Private · Sync from My Studio":"Only on this device"} · ${tones[item.settings.tone]} · ${signed(item.settings.shift)} semitones</p>
-      <div class="actions"><button class="btn primary">${createNew?"Save Privately":"Rename"}</button>
-      ${createNew ? "" : '<button type="button" class="btn" data-action="export">Export Chords</button><button type="button" class="link danger" data-action="delete">Delete</button>'}</div>
-    </form>`);
-  $("#name").select();
-  $("#name-form").onsubmit = e=>{
-    e.preventDefault();
-    const value = $("#name").value.trim();
-    if (!value) return $("#name").focus();
-    item.name = value;
-    if (createNew) library.versions.unshift(item);
-    sheet.close();
-    persist(createNew?"Saved privately to My Studio.":"Version renamed.");
-    if (!createNew) studio();
-  };
-  if (createNew) return;
-  $('[data-action="export"]').onclick = ()=>{
-    const a = arrange(restoreSong(item),item.settings);
-    const data = [item.name,tones[item.settings.tone], "Hand map " + a.mappingKey,
-      ...a.phrases.map(p=>p.map(step=>step.chord).join("  ")),restoreSong(item).source].join("\n");
-    const url = URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));
-    const anchor = Object.assign(document.createElement("a"),{href:url,download:"gesture-lab-chords.txt"});
-    anchor.click();
-    setTimeout(()=>URL.revokeObjectURL(url),3000);
-  };
-  $('[data-action="delete"]').onclick = ()=>{
-    dialog("Delete this version?",`<p>${esc(item.name)} will be removed from this browser.</p>
-      <div class="actions"><button class="btn" data-action="close">Cancel</button><button class="btn destructive" id="confirm-delete">Delete Version</button></div>`);
-    $("#confirm-delete").onclick = ()=>{
-      library.versions = library.versions.filter(v=>v.uid !== item.uid);
-      sheet.close(); persist("Version deleted."); studio();
-    };
-  };
 }
 function preferences() {
   accountSettings({account,dialog,sheet,freeTone:library.freeTone,select,notify,
@@ -264,7 +168,7 @@ function profile() {
     }});
 }
 function cloudPage() {
-  if(!account) return studio();
+  if(!account) return mountStudio(context(),"");
   document.title="Sync Studio · Gesture Music Lab";
   void cloudView(main,{account,key:storageKey,signal:routeLife.signal,dialog,sheet,
     refresh(){library=readLibrary(storageKey);}}).catch(()=>{
@@ -278,13 +182,19 @@ const switchPage=pageMotion(main,sections.map(([key])=>key));
 const modal=sheetMotion(sheet);
 let routeLife = new AbortController();
 function render() {
+  if(route==="take" && temporary.has(reviewing) && location.hash!=="#take/"+reviewing &&
+    !confirm("This recording only exists in this tab. You can return through My Studio → Recordings until you close the tab. Leave the preview?")){
+    retake=null;
+    history.replaceState(null,"","#take/"+reviewing);
+    return;
+  }
   const previous=route, previousId=activeProject?.song.id;
   routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   dispose?.(); dispose = null;
   const {page,id,y}=router.read();
   route=page;
-  if(["perform","free"].includes(route))player.release();
+  if(["perform","free","profile"].includes(route))player.release();
   else if(["edit","take"].includes(route)||!mini.project)player.stop();
   if (["edit","perform"].includes(route)) {
     try {
@@ -312,7 +222,7 @@ function render() {
       ["edit","perform"].includes(route) ? (id==="custom" && lastSection==="explore" ? "create" : lastSection) : route);
   const pages = {
     explore:()=>mountDiscovery(context(),page==="explore"?id:""),
-    create:()=>mountCreation(context(),id),studio,profile,cloud:cloudPage,
+    create:()=>mountCreation(context(),id),studio:()=>mountStudio(context(),id),profile,cloud:cloudPage,
     take:()=>review(id),
     edit:()=>{mountEditor(context(),activeProject,tryProfile);tryProfile=null;},
     perform:()=>perform(false),free:()=>perform(true)
@@ -341,40 +251,11 @@ document.addEventListener("click",e=>{
   if(el.matches("a[href]") && el.getAttribute("href")===location.hash && !e.metaKey && !e.ctrlKey){
     e.preventDefault(); scrollTo({top:0}); return;
   }
-  if (d.preview) return mini.preview(work.template(templateById(d.preview)));
-  if (d.bookmark) {
-    const saved = library.bookmarks.includes(d.bookmark);
-    if (saved) library.bookmarks = library.bookmarks.filter(v=>v!==d.bookmark);
-    else library.bookmarks.unshift(d.bookmark);
-    persist(saved?"Removed from My Studio.":"Template saved to My Studio.");
-    if (route === "studio") { player.stop(); studio(); }
-    else {
-      for (const control of main.querySelectorAll('[data-bookmark="'+d.bookmark+'"]')) {
-        const fresh=document.createElement("template");
-        fresh.innerHTML=saveControl(templateById(d.bookmark));
-        const replacement=fresh.content.firstElementChild;
-        control.replaceWith(replacement);
-        if(control===el) replacement.focus({preventScroll:true});
-      }
-    }
-    return;
-  }
-  if(d.historyItem||d.open) {
-    const v=[...library.history,...library.versions,...library.recent].find(i=>i.uid===(d.historyItem||d.open));
-    if(v)work.edit(work.legacy(v));
-    return;
-  }
-  if (d.manage) {
-    const item = library.versions.find(v=>v.uid===d.manage);
-    return item ? editItem(item,false) : notify("This version is no longer available.");
-  }
   switch(d.action) {
-
     case "preferences": preferences(); break;
-    case "clear-history": clearHistory();break;
+    case "notes": privateNotes(context());break;
     case "close": modal.dismiss(); break;
     case "picker": picker();break;
-    case "clear-recent": library.recent=[]; persist("History cleared."); studio(); break;
   }
 });
 sheet.addEventListener("close",()=>{if(player.active?.startsWith("compare")) player.stop();});
@@ -382,7 +263,9 @@ window.addEventListener("hashchange",render);
 window.addEventListener("pagehide",()=>{dispose?.();dispose=null;});
 window.addEventListener("pageshow",e=>{if(e.persisted) render();});
 window.addEventListener("storage",e=>{
-  if (e.key !== storageKey || unsaved || sheet.open) return;
+  if(unsaved || sheet.open)return;
+  if(route==="studio" && e.key?.startsWith(storageKey+".")){render();return;}
+  if(e.key!==storageKey)return;
   library = readLibrary(storageKey);
   if(route==="studio") render();
 

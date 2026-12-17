@@ -109,7 +109,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
         <span><strong>Sync across devices</strong><span>Use Sync Now on each device to share changes, including deletions.</span></span>
         ${icon("ChevronDown",20)}</summary>
         <div class="sync-details"><p>After making changes, sync here first. Then sign in to the same account on your other device and sync again.</p>
-        <p>Your recordings, finished drafts, saved templates, versions, practice history and music preferences sync privately. Message drafts stay on this device.</p></div>
+        <p>Private sync includes recordings, saved templates, basic versions, history and music preferences. Project drafts, new arrangement details, playback activity and private notes stay on this device.</p></div>
       </details>
     </div></div>`;
   const result=$("#cloud-result"), banner=$(".cloud-banner");
@@ -182,7 +182,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
   copy.hidden=skip.hidden=$("#guest-note").hidden=false;
   skip.onclick=()=>{location.hash="studio";};
   copy.onclick=()=>{
-    dialog("Copy guest music?",`<p>Copy the guest library to ${esc(account.email)} on this device. Your guest originals will stay here. Use Sync Now afterwards to upload.</p>
+    dialog("Copy guest music?",`<p>Copy guest recordings, saved templates, basic versions and history to ${esc(account.email)} on this device. Your guest originals will stay here. Use Sync Now afterwards to upload.</p>
       <div class="import-choices">
       ${music?'<label><input id="include-music" type="checkbox" checked> Templates, versions and practice</label>':""}
       ${rows.length?'<label><input id="include-takes" type="checkbox"> Recordings and finished drafts</label>':""}

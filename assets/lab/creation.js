@@ -191,6 +191,12 @@ function composer(ctx) {
   const $ = s=>main.querySelector(s);
   const key = customKey+".sketch.v1";
   const draft = read(key);
+  if(typeof draft.text!=="string"){
+    try{
+      const text=sessionStorage.getItem(customKey);
+      if(text && text.length<=4096)draft.text=text;
+    }catch{}
+  }
   let sketch = {
     text: typeof draft.text==="string" && draft.text.length<=4096 ? draft.text : "",
     tone: Object.hasOwn(tones,draft.tone) ? draft.tone : ctx.library.profile?.tone || ctx.library.freeTone || "warmSynth",
