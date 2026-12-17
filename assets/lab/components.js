@@ -3,7 +3,7 @@ import {escapeHTML as esc} from "./library.js";
 
 const tabs={
   explore:[["","For You"],["performances","Performances"],["templates","Templates"]],
-  create:[["","Create"],["free","Free Play"],["composer","Composer"]],
+  create:[["","Generate"],["free","Free Play"],["composer","Composer"]],
   studio:[["","Projects"],["recordings","Recordings"],["published","Published"],["saved","Saved"]]
 };
 export function subnav(page,active="",title="",extra=""){

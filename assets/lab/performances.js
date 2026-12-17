@@ -23,7 +23,7 @@ function recordingProject(take) {
     arrange(song, settings);
     const guide = s.guideMode || s.project?.guide;
     return makeProject(song, settings, {
-      name: take.title, uid: "take:" + take.id, parentId: s.project?.uid,
+      name: take.title, uid: "take-" + take.id, parentId: s.project?.uid,
       guide: ["free","assisted"].includes(guide) ? guide : "guided",
       theme: take.mode === "camera" ? "camera" : s.project?.theme
     });

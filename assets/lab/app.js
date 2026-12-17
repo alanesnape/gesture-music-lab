@@ -2,15 +2,16 @@ import {workspace} from "./workspace.js";
 import {mountDiscovery,searchAll,mood} from "./discovery.js";
 import {createMini} from "./mini-player.js";
 import {sections,createRouter} from "./router.js";
-import {jamView,mountJam} from "./jam.js?v=beat2";
+import {mountCreation} from "./creation.js";
+import {mountEditor} from "./editor.js";
+import {makeProject} from "./projects.js";
+import {select,art} from "./components.js";
 import {navigation, sheetMotion, pageMotion} from "./fluid.js?v=coda";
-import { config } from "./config.js";
-import { initAuth, currentSession } from "./auth.js";
+import { initAuth } from "./auth.js";
 import { sidebar, accountSettings, cloudView } from "./account.js?v=studio-ui1";
 import { selectMediaOwner } from "./take-store.js";
 import { musicProfile } from "./profile.js";
-import { belongs, labels, changeFor, sameSettings, noteName, speeds } from "./preferences.js";
-import { verifyProposal } from "./intent.js";
+import {noteName,speeds} from "./preferences.js";
 import { templates } from "./catalog.js";
 import { arrange, customTemplate } from "./arrange.js?v=beat2";
 import { createPreview } from "./preview.js?v=beat2";
@@ -38,27 +39,39 @@ const account=session?.user || null;
 const storageKey=account ? guestKey+"."+account.id : guestKey;
 const customKey=account ? "gml.chords."+account.id : "gml.chords";
 selectMediaOwner(account?.id || "");
-let tryProfile=null;
-let library = readLibrary(storageKey), song = firstSong, settings = initial(song), selected = 0;
-let dispose, noticeTimer, customText = "", route = "", lastSection = "explore";
-let lastEditor = "", unsaved = false, retake = null, unsavedTake = null;
+let tryProfile=null,activeProject;
+let library = readLibrary(storageKey), song = firstSong, settings = initial(song);
+let dispose, noticeTimer, route = "", lastSection = "explore";
+let unsaved = false, retake = null, unsavedTake = null;
 let unmountList = null;
 const player = createPreview(playState, notify);
 const work=workspace({storageKey,customKey,notify,go,library:()=>library,persist});
 const mini=createMini({host:$("#mini"),player,play:work.play});
 function context(){
   return {main,sheet,dialog,notify,storageKey,customKey,account,library,signal:routeLife.signal,
-    persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
+    saveVersion,persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
     share:p=>navigator.share?.({title:p.name,url:location.href.split("#")[0]+"#perform/"+p.song.id})};
 }
-let jamLife,updateJam;
-function clearJam(){
-  jamLife?.abort();jamLife=null;updateJam=null;
+function saveVersion(project,name){
+  const item=itemFor(project.song,project.settings);
+  item.name=(name.trim()||project.name).slice(0,100);
+  const copy=makeProject(project.song,project.settings,{
+    kind:"version",uid:item.uid,name:item.name,parentId:project.uid,
+    rootId:project.rootId,guide:project.guide,theme:project.theme
+  });
+  const saved=work.projects.put(copy);
+  if(!saved)return null;
+  library.versions.unshift(item);
+  if(!persist())notify("Saved on this device. Sync copy unavailable.");
+  return saved;
 }
-function bindJam(score,prefs){
-  clearJam();
-  jamLife=new AbortController();
-  updateJam=mountJam(main.querySelector(".improv"),score,prefs,player,jamLife.signal);
+function picker(){
+  dialog("Start from a template",'<div class="song-choices">'+templates.map(t=>
+    `<button data-pick="${t.id}">${art(t,"thumb")}<span>${esc(t.title)}<small>${esc(t.style)} · ${t.difficulty}</small></span>${icon("ChevronRight",17)}</button>`
+  ).join("")+"</div>");
+  for(const b of sheet.querySelectorAll("[data-pick]")){
+    b.onclick=()=>{sheet.close();work.remix(work.template(templateById(b.dataset.pick)));};
+  }
 }
 
 function notify(message) {
@@ -69,6 +82,13 @@ function notify(message) {
 }
 function persist(success) {
   try {
+    const raw=localStorage.getItem(storageKey);
+    if(raw && !localStorage.getItem(storageKey+".before-v2")){
+      // Preserve unrecognized v1 fields before the first write by this build.
+      const before=JSON.parse(raw);
+      if(!before||typeof before!=="object"||Array.isArray(before))throw Error("Invalid library");
+      localStorage.setItem(storageKey+".before-v2",raw);
+    }
     localStorage.setItem(storageKey, JSON.stringify(library));
     unsaved = false;
     if (success) notify(success);
@@ -83,22 +103,12 @@ function go(next) {
   if (location.hash === "#" + next) render();
   else location.hash = next;
 }
-function option(value, label, current) {
-  return `<option value="${esc(value)}" ${String(value) === String(current) ? "selected" : ""}>${esc(label)}</option>`;
-}
-function select(label, id, entries, value) {
-  return `<div class="picker"><select aria-label="${label}" id="${id}">${entries.map(([k,v]) => option(k,v,value)).join("")}</select>${icon("ChevronDown",16)}</div>`;
-}
 function heading(title, tools = "") {
   document.title = title + " · Gesture Music Lab";
   return `<header class="top"><h1>${esc(title)}</h1>${tools}</header>`;
 }
 function sectionHead(title, action = "") {
   return `<div class="section-head"><h2>${title}</h2>${action}</div>`;
-}
-function art(t, size = "") {
-  if (t.id === "custom") return `<span class="cover custom ${size}">${icon("Music2",38)}</span>`;
-  return `<span aria-hidden="true" class="cover album ${t.id} ${size}"></span>`;
 }
 function playIcon(playing = false) {
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${playing ?
@@ -111,51 +121,6 @@ function playButton(t, type = "tile", key = t.id) {
 function playState(key, step) {
   mini.update(key,step);
   document.dispatchEvent(new CustomEvent("gml-preview",{detail:{key,step}}));
-  updateJam?.(key,step);
-  for(const button of sheet.querySelectorAll("[data-audition]")) {
-    const playing=key==="compare"+button.dataset.audition;
-    button.setAttribute("aria-pressed",String(playing));
-    button.innerHTML=playIcon(playing)+"<span>"+(playing?"Stop":"Play")+"</span>";
-  }
-  for (const b of main.querySelectorAll("[data-preview]")) {
-    const active = b.dataset.preview === key;
-    if (b.getAttribute("aria-pressed") === String(active)) continue;
-    b.setAttribute("aria-pressed", String(active));
-    b.setAttribute("aria-label", (active ? "Stop " : "Preview ") + b.dataset.title);
-    b.innerHTML = playIcon(active) + (b.classList.contains("disc") ? "" : `<span>${active ? "Stop" : "Preview"}</span>`);
-  }
-  if ((key === "editor" || (key==="jam" && route==="edit")) && step) {
-    selected = step.index;
-    showPose();
-  }
-  for (const pad of main.querySelectorAll("[data-warmup]")) {
-    const on = step?.index === Number(pad.dataset.warmup);
-    pad.classList.toggle("sounding",on);
-    pad.setAttribute("aria-pressed",String(on));
-  }
-  for (const pad of main.querySelectorAll("[data-add-chord]")) {
-    pad.classList.toggle("sounding",pad.dataset.addChord===step?.chord);
-  }
-  const draftPlay = main.querySelector("[data-draft-play]");
-  if (draftPlay) {
-    const active = key==="draft";
-    draftPlay.setAttribute("aria-pressed",String(active));
-    draftPlay.innerHTML=playIcon(active)+(active?"Stop":"Preview");
-  }
-  for (const target of main.querySelectorAll("[data-chord-cue]")) {
-    const t=templateById(target.dataset.chordCue);
-    target.hidden = !step || key!==t.id;
-    if(!target.hidden) target.textContent=step.colour?.label || step.chord;
-  }
-  for(const strip of main.querySelectorAll(".play-strip")) {
-    strip.hidden=!(step && key===strip.dataset.key);
-    if(!strip.hidden) {
-      strip.querySelector("b").textContent=step.colour?.label || step.chord;
-      for (const bar of strip.querySelectorAll("i")) bar.classList.toggle("heard",Number(bar.dataset.beat)<=step.index);
-    }
-  }
-  const readout = $("#preview-status");
-  if (readout) readout.textContent = key && step ? "Playing " + (step.colour?.label || step.chord) : "";
 }
 function saveControl(t) {
   const saved = library.bookmarks.includes(t.id);
@@ -169,100 +134,6 @@ function card(t) {
   </article>`;
 }
 const grid = items => `<div class="grid">${items.map(card).join("")}</div>`;
-const sketchKey=customKey+".sketch.v1";
-let sketch={text:"",tone:library.profile?.tone || library.freeTone};
-try {
-  const draft=JSON.parse(sessionStorage.getItem(sketchKey));
-  if(typeof draft?.text==="string" && draft.text.length<=4096 && Object.hasOwn(tones,draft.tone))
-    sketch={text:draft.text,tone:draft.tone};
-} catch {}
-function create() {
-  const pads=["C","Dm","Em","F","G","Am","G7","Cmaj7"];
-  main.innerHTML='<div class="create-space">'+heading("Create")+`
-    <form id="chords" class="composer">
-      <section class="sound-bank">
-        <div class="bank-heading"><h2>Chord pads</h2>${select("Pad sound","pad-tone",Object.entries(tones),sketch.tone)}</div>
-        <p>Tap a pad to hear and add a chord.</p>
-        <div class="sound-pads">${pads.map((name,i)=>`<button type="button" data-add-chord="${name}" aria-label="Add ${name}">
-           <span>${name}</span><i aria-hidden="true">${[1,2,3,4,5].map((n)=>`<b style="--bar:${[4,7,12,9,5][(i+n)%5]}px"></b>`).join("")}</i>
-        </button>`).join("")}</div>
-      </section>
-      <section class="composition">
-        <div class="bank-heading"><h2><label for="progression">Your progression</label></h2>
-          <button class="round" type="button" id="undo-chord" aria-label="Undo last edit" title="Undo last edit">${icon("RotateCcw",19)}</button>
-        </div>
-        <p>Use spaces between chords and a new line for each phrase.</p>
-        <textarea id="progression" rows="3" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Add your first chord" maxlength="4096">${esc(sketch.text)}</textarea>
-        <div class="draft-tools"><span id="chord-count" role="status"></span>
-          <button class="link" type="button" id="fill-example">Try C Am F G</button>
-          <button class="link" type="button" id="clear-sketch">Clear</button>
-        </div>
-        <p class="error" role="alert"></p>
-        <div class="actions"><button class="btn primary" id="arrange-draft">Open in Editor ${icon("MoveRight",17)}</button>
-          <button class="btn" type="button" data-draft-play aria-pressed="false">${playIcon()}Preview</button></div>
-      </section>
-    </form>
-    <a class="free-strip jam" href="#free"><span class="cover dream" aria-hidden="true"></span>
-    <span><b>Free Play</b><small>Improvise with hand gestures or on-screen pads.</small></span>${icon("MoveRight",25)}</a></div>`;
-  const input=$("#progression"), tone=$("#pad-tone"), error=main.querySelector(".error");
-  const listen=main.querySelector("[data-draft-play]");
-  const undo=[];
-  function update() {
-    const count=sketch.text.split(/[\s,，→|]+/).filter(Boolean).length;
-    $("#chord-count").textContent=count+" "+(count===1?"chord":"chords");
-    $("#fill-example").hidden=!!sketch.text.trim();
-    $("#clear-sketch").hidden=!sketch.text.trim();
-    $("#undo-chord").disabled=!undo.length;
-    listen.disabled=$("#arrange-draft").disabled=!count;
-    try {sessionStorage.setItem(sketchKey,JSON.stringify(sketch));}catch {}
-  }
-  function setText(value,remember=true) {
-    if(value.length>input.maxLength){error.textContent="Try a shorter section of up to 128 chords.";return;}
-    player.stop();error.textContent="";
-    if(remember && value!==sketch.text){
-      undo.push(sketch.text);
-      if(undo.length>128) undo.shift();
-    }
-    sketch.text=value;
-    if(input.value!==value){input.value=value;input.scrollTop=input.scrollHeight;}
-    update();
-  }
-  input.oninput=()=>setText(input.value);
-  tone.onchange=()=>{player.stop();sketch.tone=tone.value;update();};
-  $("#fill-example").onclick=()=>{setText("C Am F G");input.focus();};
-  $("#undo-chord").onclick=()=>{if(undo.length)setText(undo.pop(),false);};
-  $("#clear-sketch").onclick=()=>{setText("");input.focus();};
-  for(const pad of main.querySelectorAll("[data-add-chord]")) pad.onclick=()=>{
-    const name=pad.dataset.addChord;
-    const next=sketch.text+(!sketch.text || /[\s,，→|]$/.test(sketch.text)?"":" ")+name;
-    if(next.length>4096 || next.split(/[\s,，→|]+/).filter(Boolean).length>128){
-      error.textContent="Try a shorter section of up to 128 chords.";return;
-    }
-    setText(next);
-    let chord;
-    try{chord=arrange(customTemplate(next)).steps.at(-1);}
-    catch{chord=arrange(customTemplate(name)).steps[0];}
-    player.play("pad",[{...chord,durationMs:950}],sketch.tone);
-  };
-  function parse() {
-    error.textContent="";
-    try {return customTemplate(input.value);}
-    catch(err){error.textContent=err.message;input.focus();return null;}
-  }
-  listen.onclick=()=>{
-    const t=parse();
-    if(t)player.play("draft",arrange(t).steps,sketch.tone);
-  };
-  $("#chords").onsubmit=e=>{
-    e.preventDefault();
-    const t=parse();
-    if(!t)return;
-    customText=input.value;cacheChords(customText);
-    song=t;settings={...initial(t),tone:sketch.tone};selected=0;lastEditor=t.id;
-    go("edit/custom");
-  };
-  update();
-}
 function profileSummary(){
   const p=library.profile;
   return !p?"Your voice, sound and hand preferences":
@@ -277,193 +148,9 @@ function clearHistory() {
   dialog("Clear arrangement history?",'<p>Saved versions and recordings will stay in My Studio. This removes the automatic comparison history.</p><div class="actions"><button data-action="close" class="btn">Cancel</button><button class="btn destructive" id="delete-history">Clear History</button></div>');
   $("#delete-history").onclick=()=>{library.history=[];sheet.close();persist("History cleared.");render();};
 }
-function historyForSong() {
-  const items=[...library.history,...library.versions].filter(v=>belongs(v,song)).sort((a,b)=>b.savedAt-a.savedAt);
-  return items.filter((v,i)=>!i || !sameSettings(items[i-1].settings,v.settings));
-}
-function rememberSettings(value,name) {
-  const prior=library.history.find(v=>belongs(v,song));
-  if (prior && sameSettings(prior.settings,value)) return prior;
-  const entry=itemFor(song,value);entry.name=name.slice(0,100);
-  library.history.unshift(entry);
-  return entry;
-}
-function quickChanges() {
-  const list=historyForSong();
-  return `<section class="quick" aria-label="Arrangement options">
-    <div class="quick-heading"><b>Quick changes</b>
-    <button type="button" class="link" id="changes-history">${icon("RotateCcw",16)}Version History${list.length?" · "+list.length:""}</button></div>
-    <div class="quick-picks">${Object.entries(labels).filter(([k])=>k!=="profile"||library.profile).map(([k,v])=>
-      `<button type="button" data-edit-preset="${k}">${icon(({soft:"Waves",lower:"ChevronDown",cinema:"Headphones",simple:"Hand",profile:"AudioLines"})[k],17)}${v}</button>`).join("")}
-      ${!library.profile?'<a class="link" href="#profile">Set preferences</a>':""}
-      ${config.aiUrl && account?'<button type="button" id="ask-arranger">'+icon("Sparkles",17)+'Ask AI</button>':""}</div>
-    <div id="change-notice" class="muted" role="status"></div></section>`;
-}
-function showChange(kind,profile=library.profile) {
-  try {compare(changeFor(song,settings,kind,profile),labels[kind]);}
-  catch(e){$("#change-notice").textContent=e.message;}
-}
-function describe(value) {
-  return [tones[value.tone],signed(value.shift)+" semitones",["Low","Original","High"][value.octave+1]+" register",value.rate+"×",value.simplify?"Simplified":"",value.optimize?"Easier shapes":""].filter(Boolean).join(" · ");
-}
-function variant(v,label,i) {
-  const score=arrange(song,v);
-  return `<div class="variant"><div><b>${esc(label)}</b><p>${esc(describe(v))}</p>
-    <small>${score.steps.slice(0,9).map(s=>s.chord).join(" ")}${score.steps.length>9?" …":""}</small></div>
-    <button type="button" class="btn" data-audition="${i}" aria-label="Preview ${esc(label)}" aria-pressed="false">${playIcon()}<span>Play</span></button></div>`;
-}
-function compare(next,name,restoring=false){
-  const original={...settings};
-  player.stop();
-  dialog(restoring?"Restore this version?":"Compare versions",
-    '<p class="muted">'+esc(song.title)+'</p>'+variant(original,"Current",0)+variant(next,name,1)+
-    `<div class="actions"><button class="btn primary" id="apply-change">${restoring?"Restore as New Version":"Apply Changes"}</button><button class="link" data-action="close">Keep Current</button></div>`);
-  for(const button of sheet.querySelectorAll("[data-audition]")) button.onclick=()=>{
-    const i=Number(button.dataset.audition), v=[original,next][i];
-    player.play("compare"+i,arrange(song,v).steps,v.tone,v.rate);
-  };
-  $("#apply-change").onclick=()=>{
-    rememberSettings(original,"Before changes");
-    settings={...next};
-    const applied=rememberSettings(settings,restoring?"Restored version":name);
-    // Keep only an opaque reference on this navigation entry. A new visit still starts fresh.
-    history.replaceState({applied:applied.uid},"");
-    if(restoring) library.versions.unshift({...itemFor(song,settings),name:("Restored · "+song.title).slice(0,72)});
-    sheet.close();selected=0;persist(restoring?"Restored as a new version.":"Applied and saved to history.");refreshEditor("#changes-history");
-  };
-}
-function bindChanges(){
-  for(const b of main.querySelectorAll("[data-edit-preset]")) b.onclick=()=>showChange(b.dataset.editPreset);
-  $("#changes-history").onclick=()=>{
-    player.stop();
-    const list=historyForSong();
-    dialog("Version History",`<p class="muted">${list.length?"Compare a version with your current sound. Restoring keeps the earlier versions.":"Apply a quick change or save a version to start your history."}</p>
-    <div class="version-list">${list.map((v,i)=>`<button data-restore="${i}"><span><b>${esc(v.name)}</b><small>${esc(describe(v.settings))}</small><small>${new Date(v.savedAt).toLocaleString("en",{dateStyle:"medium",timeStyle:"short"})}</small></span>${icon("ChevronRight",17)}</button>`).join("")}</div>
-    ${!list.length?'<div class="actions"><button id="first-version" class="btn primary">Save Version</button></div>':""}`);
-    for(const b of sheet.querySelectorAll("[data-restore]")) b.onclick=()=>{const v=list[Number(b.dataset.restore)];compare(v.settings,v.name,true);};
-    if($("#first-version")) $("#first-version").onclick=()=>editItem(itemFor(song,settings),true);
-  };
-  if($("#ask-arranger")) $("#ask-arranger").onclick=askArranger;
-}
-function askArranger(){
-  player.stop();
-  dialog("Ask AI",`<form id="arranger-form"><label for="arranger-prompt">How should this song feel?</label>
-    <textarea rows="3" id="arranger-prompt" maxlength="600" required placeholder="A little lower and softer. Keep my right hand still."></textarea>
-    <p class="muted">Your request, chart and settings go to the arrangement service. Your voice, range and recordings stay private.</p>
-    ${library.profile?'<label class="ai-opt"><input type="checkbox" id="ai-prefs"> Include my playing preferences</label>':""}
-    <p id="arranger-error" role="alert"></p><div class="actions"><button class="btn primary">Suggest Changes</button></div></form>`);
-  const form=$("#arranger-form");
-  const request=new AbortController();
-  sheet.addEventListener("close",()=>request.abort(),{once:true});
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const submit=form.querySelector("button"), err=$("#arranger-error");
-    const prompt=$("#arranger-prompt").value.trim();
-    if (!prompt) return;
-    const {tone,style,gesture,rate,octave}=library.profile||{};
-    const profile=$("#ai-prefs")?.checked ? {tone,style,gesture,rate,octave} : {};
-    const original={...settings};
-    const attempt=new AbortController();
-    const cancel=()=>attempt.abort();
-    request.signal.addEventListener("abort",cancel,{once:true});
-    const timeout=setTimeout(cancel,35000);
-    submit.disabled=true;submit.textContent="Arranging…";err.textContent="";
-    try {
-      const auth=await currentSession();
-      if(auth?.user.id!==account.id) throw Error();
-      const r=await fetch(config.aiUrl+"/v1/arrange",{method:"POST",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
-        headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth.access_token},signal:attempt.signal,
-        body:JSON.stringify({prompt,songId:song.id,chords:chordText(song),settings:original,profile})});
-      const response=await r.json();
-      if(!r.ok) {
-        err.textContent=r.status===429?"Usage limit reached. Please try later.":r.status===422?String(response.error).slice(0,180):"Couldn’t arrange this song. Your current version is unchanged.";
-        return;
-      }
-      const next=verifyProposal(song,original,response);
-      if(!attempt.signal.aborted && form.isConnected && sheet.open && sameSettings(original,settings)) compare(next,"AI suggestion");
-    } catch {err.textContent="Couldn’t verify a suggestion. Your current version is unchanged. Please try again.";}
-    finally{clearTimeout(timeout);request.signal.removeEventListener("abort",cancel);submit.disabled=false;submit.textContent="Suggest Changes";}
-  };
-}
-function editor() {
-  const a = arrange(song, settings);
-  const canOptimize = arrange(song,{...settings,optimize:true}).movementCost < arrange(song,{...settings,optimize:false}).movementCost;
-  const timing = (song.timing === "preview" ? "Practice tempo" : "Original tempo") + " · " + song.bpm + " BPM";
-  main.innerHTML = `<div class="back"><a class="link" href="#${lastSection}">${icon("ChevronLeft",18)}${sections.find(s=>s[0]===lastSection)?.[2]||"Explore"}</a></div>
-    <div class="editor-title">${art(song,"small")}<div><p class="overline">${song.style} · ${song.difficulty}</p><h1>${esc(song.title)}</h1>
-      <p>${esc(song.description)}</p></div></div>
-    <div id="preview-status" role="status"></div><div class="edit-actions actions"><a class="btn primary" href="#perform/${song.id}">${icon("Hand",19)}Gesture Rhythm</a>
-      ${playButton(song,"edit","editor")}<button class="btn" data-action="save">${icon("Bookmark",18)}Save Version</button></div>
-    ${jamView(a)}
-    ${quickChanges()}
-    <div class="workbench">
-      <section class="panel control-panel">${sectionHead("Personalize",'<button class="link" data-action="reset">Reset</button>')}
-        <div class="pitch"><b>Singing pitch</b><div class="stepper">
-          <button data-shift="-1" aria-label="Lower" ${settings.shift <= -12 ? "disabled":""}>${icon("Minus",16)}Lower</button>
-          <output aria-label="Semitones">${signed(settings.shift)}</output>
-          <button data-shift="1" aria-label="Higher" ${settings.shift >= 12 ? "disabled":""}>Higher${icon("Plus",16)}</button></div>
-          <small>One step changes the pitch by one semitone.</small></div>
-        <div class="rule">Sound${select("Sound","tone",Object.entries(tones),settings.tone)}</div>
-        <div class="rule">Practice speed${select("Practice speed","rate",speeds.map(n=>[n,n+"×"]),settings.rate)}</div>
-        <div class="rule">Accompaniment${select("Accompaniment","octave",[[-1,"Low"],[0,"Original"],[1,"High"]],settings.octave)}</div>
-        ${a.canSimplify ? check("simplify","Simplify seventh chords") : ""}
-        ${canOptimize ? check("optimize","Use easier hand shapes") : ""}
-      </section>
-      <section class="panel score">${sectionHead("Chords & Gestures",`<span class="muted">Hand map · ${a.mappingKey.replace("b","♭")}</span>`)}
-        <p class="muted">Tap a chord to hear it and see both hands.</p>
-        <div class="phrases">${a.phrases.map((p,i)=>`<div class="phrase"><span>Phrase ${i+1}</span><div>${p.map(step=>`<button data-step-index="${step.index}" aria-label="Hear ${step.chord}, phrase ${i+1}">${step.chord}</button>`).join("")}</div></div>`).join("")}</div>
-        <div id="pose"></div>
-      </section></div>
-    <p class="source">${esc(song.source)}<br>${timing}</p>`;
-  document.title = song.title + " · Gesture Music Lab";
-  for (const k of ["tone","octave","rate","simplify","optimize"]) {
-    const input = $("#"+k);
-    if (input) input.onchange = () => {
-      settings[k] = input.type === "checkbox" ? input.checked : k === "tone" ? input.value : Number(input.value);
-      refreshEditor("#"+k);
-    };
-  }
-  bindJam(a,settings);
-  showPose();
-  bindChanges();
-  if(tryProfile) {
-    const draft=tryProfile;tryProfile=null;
-    showChange("profile",draft);
-  }
-}
-function check(k,label) {
-  return `<label class="rule">${label}<input type="checkbox" id="${k}" ${settings[k]?"checked":""}></label>`;
-}
-function showPose() {
-  if (!$("#pose")) return;
-  const step = arrange(song,settings).steps[selected];
-  for (const el of main.querySelectorAll("[data-step-index]")) el.setAttribute("aria-pressed",Number(el.dataset.stepIndex)===selected);
-  $("#pose").innerHTML = `<div class="hand-cue"><img src="./assets/guide/${step.degree}.svg" class="${step.major?"":"minor"}" alt="">
-    <b>Left hand</b><span>${step.left}</span></div>
-    <strong>${step.chord}</strong><div class="hand-cue right"><img src="./assets/guide/${step.voicing}.svg" alt="">
-    <b>Right hand</b><span>${step.right}</span></div>`;
-}
-function refreshEditor(target) {
-  const replay = player.active === "editor";
-  const improvising=player.active==="jam", prior=player.current;
-  player.stop();
-  editor();
-  $(target)?.focus({preventScroll:true});
-  if (replay) preview("editor");
-  else if(improvising)main.querySelectorAll("[data-jump]")[prior]?.click();
-}
-function preview(key) {
-  if(key==="resume" && library.recent[0]) {
-    const item=library.recent[0], {tone,rate}=item.settings;
-    return player.play(key,arrange(restoreSong(item),item.settings).steps,tone,rate);
-  }
-  const t = templateById(key);
-  const a = t ? arrange(t) : arrange(song,settings);
-  player.play(key, a.steps, t ? t.tone : settings.tone, t ? 1 : settings.rate);
-}
 function perform(free) {
-  const t = free ? "Free Play" : song.title;
-  const back = `<a class="link return" href="#${free ? "create" : "edit/"+song.id}">${icon("ChevronLeft",18)}${free ? "Create" : "Edit Arrangement"}</a>`;
+  const t = free ? "Free Play" : activeProject.name;
+  const back = `<a class="link return" href="#${free ? "create" : "edit/"+activeProject.uid}">${icon("ChevronLeft",18)}${free ? "Create" : "Edit Arrangement"}</a>`;
   main.innerHTML = heading(t,back) + '<div id="player"></div>';
   const previous = retake;
   retake = null;
@@ -506,11 +193,10 @@ function repeatSession(session) {
       const restored = {...initial(template),...session.settings,tone:session.tone};
       if (session.rhythm && speeds.includes(session.speed)) restored.rate = session.speed;
       arrange(template,restored);
-      song = template; settings = restored; selected = 0; lastEditor = template.id;
-      if (song.id === "custom") {customText=session.chords;cacheChords(customText);}
+      activeProject=makeProject(template,restored);
     }
     retake = session;
-    go(session.free ? "free" : "perform/"+song.id);
+    if(session.free)go("create/free");else work.play(activeProject);
   } catch {
     notify("This arrangement is unavailable. Your recording is still here.");
   }
@@ -606,7 +292,7 @@ function profile() {
       dialog("Try on a song",'<p class="muted">Hear an arrangement before saving your preferences.</p><div class="song-choices">'+
         templates.map(t=>`<button data-try-song="${t.id}">${art(t,"thumb")}<span>${esc(t.title)}</span>${icon("ChevronRight",17)}</button>`).join("")+'</div>');
       for (const btn of sheet.querySelectorAll("[data-try-song]")) btn.onclick=()=>{
-        tryProfile=next;sheet.close();lastEditor="";go("edit/"+btn.dataset.trySong);
+        tryProfile=next;sheet.close();go("edit/"+btn.dataset.trySong);
       };
     },
     remove(){
@@ -620,22 +306,9 @@ function cloudPage() {
   if(!account) return studio();
   document.title="Sync Studio · Gesture Music Lab";
   void cloudView(main,{account,key:storageKey,signal:routeLife.signal,dialog,sheet,
-    refresh(){library=readLibrary(storageKey);lastEditor="";}}).catch(()=>{
+    refresh(){library=readLibrary(storageKey);}}).catch(()=>{
       if(route==="cloud") notify("Couldn’t open your private Studio. Please sign in again.");
     });
-}
-function cacheChords(value) {
-  try { sessionStorage.setItem(customKey, value); }
-  catch { notify("This chord sheet is available until you reload."); }
-}
-function setSong(id) {
-  if (lastEditor && lastEditor === id) return;
-  const next = id === "custom" ? customTemplate(customText || sessionStorage.getItem(customKey)) : templateById(id);
-  if (!next) throw new Error("Template unavailable");
-  song = next;
-  const applied=library.history.find(v=>v.uid===history.state?.applied && belongs(v,song));
-  settings = applied ? {...applied.settings} : initial(song);
-  selected = 0; lastEditor = id;
 }
 $("nav").insertAdjacentHTML("beforeend",sections.map(([id,symbol,label])=>
   `<a href="#${id}">${icon(symbol,21)}<span>${label}</span></a>`).join(""));
@@ -643,13 +316,9 @@ const nav=navigation($("nav"));
 const switchPage=pageMotion(main,sections.map(([key])=>key));
 const modal=sheetMotion(sheet);
 let routeLife = new AbortController();
-// Hash navigation replaces the whole score. Restore its originating shelf only
-// when following the back link or browser history, not on an explicit tab tap.
-if("scrollRestoration" in history)history.scrollRestoration="manual";
-let origin=null;
 function render() {
   const previous=route, previousId=song.id;
-  clearJam();routeLife.abort(); routeLife = new AbortController();
+  routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   dispose?.(); dispose = null;
   const {page,id,y}=router.read();
@@ -657,16 +326,35 @@ function render() {
   if(["perform","free","edit","take"].includes(route)||!mini.project)player.stop();
   if (["edit","perform"].includes(route)) {
     try {
-      if(!templateById(id) && id!=="custom"){
-        const p=work.restore(id);song=p.song;settings=p.settings;lastEditor=song.id;
-      }else setSong(id);
-    }
-    catch { route = "explore"; notify("This template isn’t available. Choose one from Explore."); }
+      activeProject=work.restore(id);
+      if(route==="edit"){
+        if(templateById(id)||activeProject.kind==="version"||id==="custom"){
+          const original=activeProject;
+          activeProject=makeProject(original.song,original.settings,{
+            name:original.name,guide:original.guide,theme:original.theme,
+            parentId:original.uid,rootId:original.rootId
+          });
+          // Keep the same history entry when turning an immutable source into a draft.
+          if(work.projects.put(activeProject)){
+            const path="edit/"+activeProject.uid;
+            history.replaceState({...history.state,path},"","#"+path);
+          }
+        }
+        work.projects.markOpened(activeProject);
+      }
+      song=activeProject.song;settings=activeProject.settings;
+    }catch{route="explore";notify("This arrangement isn’t available. Choose one from Explore.");}
   }
   if (sections.some(([key])=>key===route)) lastSection = route;
   nav(["take","profile","cloud"].includes(route) ? "studio" : route==="free" ? "create" :
       ["edit","perform"].includes(route) ? (id==="custom" && lastSection==="explore" ? "create" : lastSection) : route);
-  const pages = {explore:()=>mountDiscovery(context(),id),create,studio,profile,cloud:cloudPage,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
+  const pages = {
+    explore:()=>mountDiscovery(context(),page==="explore"?id:""),
+    create:()=>mountCreation(context(),id),studio,profile,cloud:cloudPage,
+    take:()=>review(id),
+    edit:()=>{mountEditor(context(),activeProject,tryProfile);tryProfile=null;},
+    perform:()=>perform(false),free:()=>perform(true)
+  };
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
   const top=y;
   switchPage(previous,route,route==="edit"?id:previousId,()=>{
@@ -691,7 +379,7 @@ document.addEventListener("click",e=>{
   if(el.matches("a[href]") && el.getAttribute("href")===location.hash && !e.metaKey && !e.ctrlKey){
     e.preventDefault(); scrollTo({top:0}); return;
   }
-  if (d.preview) return preview(d.preview);
+  if (d.preview) return mini.preview(work.template(templateById(d.preview)));
   if (d.bookmark) {
     const saved = library.bookmarks.includes(d.bookmark);
     if (saved) library.bookmarks = library.bookmarks.filter(v=>v!==d.bookmark);
@@ -709,30 +397,10 @@ document.addEventListener("click",e=>{
     }
     return;
   }
-  if (d.shift) {
-    settings.shift = Math.min(12, Math.max(-12,settings.shift+Number(d.shift)));
-    refreshEditor('[data-shift="'+d.shift+'"]'); return;
-  }
-  if (d.stepIndex !== undefined) {
-    player.stop();
-    selected = Number(d.stepIndex);
-    showPose();
-    player.play("chord-"+selected,[{...arrange(song,settings).steps[selected],durationMs:1350}],settings.tone);
+  if(d.historyItem||d.open) {
+    const v=[...library.history,...library.versions,...library.recent].find(i=>i.uid===(d.historyItem||d.open));
+    if(v)work.edit(work.legacy(v));
     return;
-  }
-  if(d.historyItem) {
-    const v=library.history.find(i=>i.uid===d.historyItem);
-    if(!v) return;
-    song=restoreSong(v);settings={...v.settings};selected=0;lastEditor=song.id;
-    if(song.id==="custom"){customText=v.chords;cacheChords(customText);}
-    go("edit/"+song.id);return;
-  }
-  if (d.open) {
-    const item = [...library.versions,...library.recent].find(v=>v.uid===d.open);
-    if (!item) return notify("This version is no longer available.");
-    song = restoreSong(item); settings = {...item.settings}; selected = 0; lastEditor = song.id;
-    if (song.id === "custom") {customText = item.chords; cacheChords(customText);}
-    go("edit/"+song.id); return;
   }
   if (d.manage) {
     const item = library.versions.find(v=>v.uid===d.manage);
@@ -743,8 +411,7 @@ document.addEventListener("click",e=>{
     case "preferences": preferences(); break;
     case "clear-history": clearHistory();break;
     case "close": modal.dismiss(); break;
-    case "reset": history.replaceState(null,"");settings=initial(song);selected=0;refreshEditor('[data-action="reset"]');break;
-    case "save": editItem(itemFor(song,settings),true); break;
+    case "picker": picker();break;
     case "clear-recent": library.recent=[]; persist("History cleared."); studio(); break;
   }
 });

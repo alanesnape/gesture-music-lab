@@ -62,6 +62,11 @@ export function mountJam(root,score,prefs,player,signal){
       if(j===index&&on&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
         bar.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:s.durationMs/prefs.rate,fill:"forwards"});
     }
+    if(on && rail.scrollWidth>rail.clientWidth){
+      const button=chords[index];
+      if(button.offsetLeft<rail.scrollLeft || button.offsetLeft+button.offsetWidth>rail.scrollLeft+rail.clientWidth)
+        rail.scrollLeft=button.offsetLeft-(rail.clientWidth-button.offsetWidth)/2;
+    }
     const active=on&&running();
     loop.setAttribute("aria-pressed",String(active));
     loop.innerHTML=active?icon("Square",16)+"<span>Stop</span>":icon("Play",16)+"<span>Loop</span>";
