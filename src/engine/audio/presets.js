@@ -13,6 +13,10 @@ export const PRESETS = Object.freeze({
     ['sine', 3.013, 0, .10, .095]),
   'Warm Synth': patch([.052, .45, .72, .48], 3.7, 1850, .31,
     ['sawtooth', 1, -6, .42], ['sawtooth', 1, 5, .35], ['sine', .5, 0, .28]),
+  // A clear fundamental, airy upper octave and a brief fifth at the attack.
+  'Bright Synth': patch([.018, .36, .62, .24], 8.4, 5200, .21,
+    ['triangle', 1, 0, .53], ['sawtooth', 2, -3, .18],
+    ['sine', 2, 6, .19], ['sine', 3, 0, .16, .14]),
   'Dream Pad': patch([.32, .82, .72, 1.45], 4.2, 830, .85,
     ['triangle', 1, -9, .35], ['triangle', 1, 7, .32],
     ['sine', 2, 4, .23], ['sine', 3, -4, .10]),

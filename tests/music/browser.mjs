@@ -46,14 +46,14 @@ try {
 
   await wait('#hint', 'Pinch');
   assert.ok(await fits());
-  assert.equal(await get('#preset option').count(), 10);
+  assert.equal(await get('#preset option').count(), 11);
   assert.equal(await get('#profile option').count(), 5);
   await wait('#audio', 'Enable audio');
   const results = await page.evaluate(async () => {
     const tests = await import('/tests/music/offline.js');
     return tests.runOfflineTests();
   });
-  assert.equal(Object.keys(results.levels).length, 10);
+  assert.equal(Object.keys(results.levels).length, 11);
   console.log('OfflineAudioContext', JSON.stringify(results));
 
   await page.keyboard.down('a');

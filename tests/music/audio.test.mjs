@@ -23,9 +23,9 @@ test('no live audio before a user gesture, no lingering notes after disposal', a
   await assert.rejects(audio.start(), /disposed/);
 });
 
-test('ten distinct, bounded synth configurations with positive attack and release', () => {
+test('eleven distinct, bounded synth configurations with positive attack and release', () => {
   assert.deepEqual(Object.keys(PRESETS), [
-    'Soft Piano', 'Warm Synth', 'Dream Pad', 'Deep Cello', 'Nylon Guitar',
+    'Soft Piano', 'Warm Synth', 'Bright Synth', 'Dream Pad', 'Deep Cello', 'Nylon Guitar',
     'Retro Synth', 'Electric Piano', 'Ambient Bells', 'Plucked Strings', 'Sub Bass'
   ]);
   for (const { adsr: [a, d, s, r], layers } of Object.values(PRESETS)) {

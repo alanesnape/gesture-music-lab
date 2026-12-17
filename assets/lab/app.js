@@ -9,12 +9,13 @@ import { verifyProposal } from "./intent.js";
 import { templates } from "./catalog.js";
 import { arrange, customTemplate } from "./arrange.js";
 import { createPreview } from "./preview.js";
+import { cueImage, cues } from "./cues.js";
 import { mountStage } from "./stage.js";
 import { icon } from "./icons.js?v=studio-ui1";
 import { mountRecording } from "./recording.js";
 import { mountTake, mountTakes, mountUnsaved } from "./takes.js";
 import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
-  restoreSong, readLibrary, itemFor, matches } from "./library.js";
+  restoreSong, restoreSettings, readLibrary, writeLibrary, recoveryHTML, exportRecovery, itemFor, matches } from "./library.js";
 
 const $ = s => document.querySelector(s);
 const main = $("#content"), sheet = $("#sheet"), notice = $("#notice");
@@ -56,7 +57,7 @@ function notify(message) {
 }
 function persist(success) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(library));
+    writeLibrary(storageKey,library);
     unsaved = false;
     if (success) notify(success);
     return true;
@@ -231,12 +232,12 @@ function home() {
     </section>
     <section class="warmup" aria-labelledby="warm-heading">
       <div class="section-head"><h2 id="warm-heading">Try the opening</h2><button class="link" data-edit-session>Edit arrangement ${icon("ChevronRight",16)}</button></div>
-      <p>Tap a chord to hear it. Copy the hand shapes when you play.</p>
+      <p>Tap a chord to hear it. Select with your left hand and pinch with your right.</p>
       <div class="warm-keys" data-size="${opening.length}" style="--count:${opening.length}">
         ${opening.map(step=>`<button class="warm-key" type="button" data-warmup="${step.index}" aria-pressed="false"
-          aria-label="Hear ${esc(step.chord)}, ${step.beats} ${step.beats===1?"beat":"beats"}. Left hand, ${esc(step.left)}. Right hand, ${esc(step.right)}.">
+          aria-label="Hear ${esc(step.chord)}, ${step.beats} ${step.beats===1?"beat":"beats"}. Left hand, ${esc(cues(step).left)}. Right hand, ${esc(cues(step).right)}.">
           <span class="warm-note"><strong>${esc(step.chord)}</strong><small>${step.beats} ${step.beats===1?"beat":"beats"}</small></span>
-          <span class="warm-hands" aria-hidden="true"><img class="${step.major?"":"minor"}" src="./assets/guide/${step.degree}.svg" alt=""><img src="./assets/guide/${step.voicing}.svg" alt=""></span>
+          <span class="warm-hands" aria-hidden="true"><img src="${cueImage(step,"left")}" alt=""><img src="${cueImage(step,"right")}" alt=""></span>
           <span class="sound-mark">${icon("Volume2",18)}</span>
         </button>`).join("")}
       </div>
@@ -494,7 +495,7 @@ function editor() {
         <div class="rule">Preview speed${select("Preview speed","rate",[.5,.75,1,1.25,1.5].map(n=>[n,n+"×"]),settings.rate)}</div>
         <div class="rule">Accompaniment${select("Accompaniment","octave",[[-1,"Low"],[0,"Original"],[1,"High"]],settings.octave)}</div>
         ${a.canSimplify ? check("simplify","Simplify seventh chords") : ""}
-        ${canOptimize ? check("optimize","Use easier hand shapes") : ""}
+        ${canOptimize ? check("optimize","Reduce hand travel") : ""}
       </section>
       <section class="panel score">${sectionHead("Chords & Gestures",`<span class="muted">Hand map · ${a.mappingKey.replace("b","♭")}</span>`)}
         <p class="muted">Tap a chord to hear it and see both hands.</p>
@@ -524,10 +525,10 @@ function showPose() {
   if (!$("#pose")) return;
   const step = arrange(song,settings).steps[selected];
   for (const el of main.querySelectorAll("[data-step-index]")) el.setAttribute("aria-pressed",Number(el.dataset.stepIndex)===selected);
-  $("#pose").innerHTML = `<div class="hand-cue"><img src="./assets/guide/${step.degree}.svg" class="${step.major?"":"minor"}" alt="">
-    <b>Left hand</b><span>${step.left}</span></div>
-    <strong>${step.chord}</strong><div class="hand-cue right"><img src="./assets/guide/${step.voicing}.svg" alt="">
-    <b>Right hand</b><span>${step.right}</span></div>`;
+  $("#pose").innerHTML = `<div class="hand-cue"><img src="${cueImage(step,"left")}" alt="">
+    <b>Left hand</b><span>${cues(step).left}</span></div>
+    <strong>${step.chord}</strong><div class="hand-cue right"><img src="${cueImage(step,"right")}" alt="">
+    <b>Right hand</b><span>${cues(step).right}</span></div>`;
 }
 function refreshEditor(target) {
   const replay = player.active === "editor";
@@ -586,8 +587,8 @@ function repeatSession(session) {
       if (!template || chordText(template) !== session.chords || !Object.hasOwn(tones,session.tone)) {
         throw new Error("Unknown template version");
       }
-      const restored = {...initial(template),...session.settings,tone:session.tone};
-      arrange(template,restored);
+      const restored = restoreSettings(template,{...session.settings,tone:session.tone});
+      if (!restored) throw new Error("Unknown settings");
       song = template; settings = restored; selected = 0; lastEditor = template.id;
       if (song.id === "custom") {customText=session.chords;cacheChords(customText);}
     }
@@ -618,6 +619,7 @@ function studio() {
     <span><b>Music Profile</b><small>${profileSummary()}</small></span>${icon("ChevronRight",18)}</a>
     ${account?`<a href="#cloud" class="profile-launch"><span class="pref-icon">${icon("Cloud",25)}</span><span><b>Sync Studio</b><small>Sync your music across devices</small></span>${icon("ChevronRight",18)}</a>`:""}</div>
     <div id="recording-list"></div>` +
+    recoveryHTML(library) +
     (library.versions.length ? sectionHead("Saved Versions") + rows(library.versions,true) : "") +
     (library.history.length ? sectionHead("Arrangement History",'<button class="link" data-action="clear-history">Clear history</button>') + historyRows() : "") +
     (library.bookmarks.length ? sectionHead("Saved Templates") + grid(library.bookmarks.map(templateById)) : "") +
@@ -700,6 +702,13 @@ function profile() {
 }
 function cloudPage() {
   if(!account) return studio();
+  // Copy Guest Music and Sync Now replace the in-memory library from disk.
+  // Never discard a pending edit after quota failure or a concurrent write.
+  if(unsaved && !persist()) {
+    studio();
+    notify("Sync paused. Keep this tab open until your changes can be saved.");
+    return;
+  }
   document.title="Sync Studio · Gesture Music Lab";
   void cloudView(main,{account,key:storageKey,signal:routeLife.signal,dialog,sheet,
     refresh(){library=readLibrary(storageKey);lastEditor="";}}).catch(()=>{
@@ -880,12 +889,13 @@ document.addEventListener("click",e=>{
     case "close": modal.dismiss(); break;
     case "reset": history.replaceState(null,"");settings=initial(song);selected=0;refreshEditor('[data-action="reset"]');break;
     case "save": editItem(itemFor(song,settings),true); break;
+    case "export-recovery": exportRecovery(library); break;
     case "clear-recent": library.recent=[]; persist("History cleared."); studio(); break;
   }
 });
 sheet.addEventListener("close",()=>{if(player.active?.startsWith("compare")) player.stop();});
 window.addEventListener("hashchange",render);
-window.addEventListener("pagehide",()=>{dispose?.();dispose=null;});
+window.addEventListener("pagehide",()=>{player.stop();dispose?.();dispose=null;});
 window.addEventListener("pageshow",e=>{if(e.persisted) render();});
 window.addEventListener("storage",e=>{
   if (e.key !== storageKey || unsaved || sheet.open) return;

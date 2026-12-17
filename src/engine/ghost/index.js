@@ -60,13 +60,16 @@ function assess(hand, gesture, handedness, target) {
  */
 export class GhostGuide {
   constructor({ steps = [], bpm = 90, mode = 'Guided', selfPaced = true,
-    speed = 1, leftHanded = false } = {}) {
+    speed = 1, leftHanded = false, target = { x: leftHanded ? 0.68 : 0.32, y: 0.60 } } = {}) {
     if (!['Guided', 'Assisted', 'Freestyle'].includes(mode)) throw new RangeError('Invalid guide mode')
     if (!positive(speed)) throw new RangeError('Invalid guide speed')
+    if (!target || ![target.x, target.y].every(v => Number.isFinite(v) && v >= 0 && v <= 1)) {
+      throw new RangeError('Invalid guide target')
+    }
     this.mode = mode
     this.leftHanded = !!leftHanded
     this.handedness = this.leftHanded ? 'Left' : 'Right'
-    this.target = Object.freeze({ x: this.leftHanded ? 0.68 : 0.32, y: 0.60 })
+    this.target = Object.freeze({ x: target.x, y: target.y })
     this.speed = speed
     this.selfPaced = selfPaced || !positive(bpm) || steps.some(s => !positive(s.beats))
     this.bpm = positive(bpm) ? bpm : 90

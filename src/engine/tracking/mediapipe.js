@@ -23,7 +23,12 @@ function unpack(result) {
 export async function openLandmarker({ assets = localAssets, cpuOnly = false, signal,
   sdkLoader = () => import(assets.module),
   loadBytes = async () => {
-    const response = await fetch(assets.model, { signal, credentials: 'omit', mode: 'same-origin' });
+    // Only the pinned Google download can cross origins. The local
+    // playground continues to require a same-origin model.
+    const response = await fetch(assets.model, {
+      signal, credentials: 'omit', mode: assets.model === model.url ? 'cors' : 'same-origin',
+      referrerPolicy: 'no-referrer',
+    });
     if (!response.ok) throw new Error('Hand model unavailable. Run npm run model.');
     return verifyModel(new Uint8Array(await response.arrayBuffer()));
   },

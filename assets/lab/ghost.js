@@ -1,267 +1,263 @@
-// Presentation only. The dry picture and synth graph never read this canvas.
-// Coordinates follow the mirrored aspect-fit frame in assets/visuals.js.
-import { wristTilt } from "../music.js";
+// The guide follows performance time in seconds. Only the stage's confirmed
+// camera attack can call strike. Frames and UI controls have no sound path.
+import { GhostGuide } from "../../src/engine/ghost/index.js";
+import { cueImage, cues, slotCenter } from "./cues.js";
 
-const names = ["thumb", "index", "middle", "ring", "little"];
-const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
+const positive = n => Number.isFinite(n) && n > 0;
 
-export function handFeedback(hand, side, step) {
-  const wanted = step[side + "Fingers"];
-  if (!hand?.[20]) return { match:false, tip:"Show your palm", raised:[] };
-  const raised = names.filter((name, i) => {
-    if (!i) return side === "left" ? hand[4].x < hand[3].x : hand[4].x > hand[3].x;
-    return hand[4 + i*4].y < hand[2 + i*4].y;
-  });
-  const missing = wanted.find(name => !raised.includes(name));
-  const extra = raised.find(name => !wanted.includes(name));
-  const tilt = side === "left" && (wristTilt(hand,"Left") >= 0) !== step.major;
-  const finger = name => name === "thumb" ? name : name + " finger";
-  const tip = extra ? "Tuck your " + finger(extra)
-    : missing ? "Raise your " + finger(missing)
-    : tilt ? step.major ? "Center your wrist" : "Shift your wrist right"
-    : "Shape ready";
-  return { match:!missing && !extra && !tilt, tip, raised };
-}
-
-export function locateHand(hand, frame, previous) {
-  if (!hand?.[20] || !frame.width || !frame.height) return null;
-  const {x, y, width, height} = frame;
-  const pt = i => ({x:x + (1 - hand[i].x)*width, y:y + hand[i].y*height});
-  const wrist = pt(0), index = pt(5), middle = pt(9), pinky = pt(17);
-  // Use palm length and breadth. Extending a finger must not grow the target.
-  const length = Math.hypot(wrist.x - middle.x, wrist.y - middle.y);
-  const breadth = Math.hypot(index.x - pinky.x, index.y - pinky.y);
-  const span = Math.min(height*.82, width*.68);
-  const size = clamp(length*1.55 + breadth*.72, Math.min(span,65), span);
-  const smooth = (key, v) => previous ? previous[key]*.58 + .42*v : v;
-  return { x:smooth("x",wrist.x), y:smooth("y",wrist.y), size:smooth("size",size) };
-}
-
-export function fitFrame(w, h, videoWidth, videoHeight) {
-  const scale = videoWidth && videoHeight ? Math.min(w/videoWidth, h/videoHeight) : 1;
-  const width = videoWidth ? videoWidth*scale : w, height = videoHeight ? videoHeight*scale : h;
-  return { x:(w-width)/2, y:(h-height)/2, width, height };
-}
-
-// A continuous palm silhouette. Left little, ring, middle and index from left
-// to right, followed by the thumb. Curling a finger shortens its contour and
-// adds an inward fold. Mirror the entire model for the opposite hand.
-const fingers = [
-  ["little", 35, 111, 18, 57, 10],
-  ["ring", 60, 96, 50, 24, 11.4],
-  ["middle", 86, 91, 85, 10, 12],
-  ["index", 112, 97, 120, 23, 11.5]
-];
-function silhouette(raised) {
-  const path = new Path2D("M52 207 C52 188 39 178 32 157 Q26 138 25 111");
-  for (const [name,x,y,tipX,tipY,r] of fingers) {
-    const up = raised.includes(name), u = up ? tipX : x - 1, v = up ? tipY + r : y - 3;
-    path.quadraticCurveTo(x-r, y+4, x-r, y);
-    path.bezierCurveTo(x-r, y-3, u-r, v+9, u-r, v);
-    path.bezierCurveTo(u-r, v-r*1.37, u+r, v-r*1.37, u+r, v);
-    path.bezierCurveTo(u+r,v+10,x+r,y-1,x+r,y+4);
-    path.quadraticCurveTo(x+r+1.2,y+10,x+r+3,y+5);
+export class PracticeGuide {
+  constructor(score, rate = 1) {
+    this.steps = (score?.steps || []).map(step => ({...step, symbol:step.chord, gesture:"pinch"}));
+    this.bpm = score?.bpm;
+    this.rate = positive(rate) ? rate : 1;
+    this.timed = score?.timing === "authored" && this.steps.length > 0 &&
+      positive(this.bpm) && positive(rate) && this.steps.every(step => positive(step.beats));
+    this.mode = this.steps.length ? "self" : "free";
   }
-  if (raised.includes("thumb")) {
-    path.bezierCurveTo(128,119,131,124,140,113);
-    path.bezierCurveTo(155,92,163,83,172,89);
-    path.bezierCurveTo(183,97,167,112,156,134);
-    path.bezierCurveTo(145,161,111,180,110,207);
-  } else {
-    path.bezierCurveTo(142,112,138,134,134,148);
-    path.bezierCurveTo(129,169,111,179,110,207);
+
+  reset(time, mode = this.mode) {
+    if (mode !== "free" && !(mode === "self" && this.steps.length) && !(mode === "guided" && this.timed)) return false;
+    this.mode = mode;
+    this.matched = new Set();
+    this.selection = null;
+    this.engine = new GhostGuide({
+      steps:this.steps, bpm:this.bpm, speed:this.rate,
+      // Sensor space, so the mirrored pinch sits in the right half.
+      target:{x:.245, y:.60},
+      mode:mode === "free" ? "Freestyle" : "Guided", selfPaced:mode !== "guided"
+    });
+    if (mode === "self") this.engine.start(time);
+    return true;
   }
-  path.quadraticCurveTo(82,212,52,207);
-  path.closePath();
-  return path;
+
+  observe({time, hands, slot}) {
+    if (this.mode === "free" || !Array.isArray(hands)) return;
+    const engine = this.engine;
+    if (!Number.isFinite(time) || time <= engine.observedAt || !engine.started ||
+        engine.paused || time < engine.anchor) return;
+    engine.observe({time, hands});
+    const left = hands.filter(hand => hand.handedness === "Left");
+    const center = left.length === 1 && left[0].center;
+    this.selection = Number.isFinite(center?.x) && Number.isFinite(center?.y)
+      ? {time, slot, x:1-center.x, y:center.y} : null;
+  }
+
+  strike(attack) {
+    if (this.mode === "free" || !["camera","gesture"].includes(attack?.source) ||
+        attack.phase !== "start" || !Number.isInteger(attack.slot)) return false;
+    // Judge at the captured edge even when presentation skipped a frame.
+    const target = this.engine.snapshot(attack.time).step;
+    if (target?.slot !== attack.slot || !this.engine.strike(attack)) return false;
+    this.matched.add(this.engine.scored);
+    return true;
+  }
+
+  read(time) {
+    const state = this.engine.snapshot(time);
+    const age = time - this.selection?.time;
+    return {
+      ...state, index:state.completed ? this.steps.length : state.index,
+      selection:state.active && age >= 0 && age <= .32 ? this.selection : null,
+      running:this.mode === "guided" && state.active,
+      visible:this.mode !== "free" && !state.completed
+    };
+  }
 }
-const silhouettes = new Map();
-function draw(ctx, side, step, pos, feedback, small = false) {
-  const left = side === "left", raised = step[side + "Fingers"];
-  const minor = left && !step.major, scale = pos.size / 215;
-  const key = raised.join(".");
-  if (!silhouettes.has(key)) silhouettes.set(key, silhouette(raised));
-  const outline = silhouettes.get(key);
-  const hue = feedback?.match ? "88, 239, 190" : "114, 195, 255";
-  const line = (color, size) => { ctx.strokeStyle = color; ctx.lineWidth = size; };
+
+function leftTip({selection, step}) {
+  if (!selection) return "Show your left palm.";
+  if (selection.slot === step.slot) return step.chord + " ready";
+  const goal = slotCenter(step.slot, step.slots);
+  const dx = goal.x - selection.x, dy = goal.y - selection.y;
+  if (Math.hypot(dx,dy) < .04) return "Hold still over " + step.chord + ".";
+  const direction = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down";
+  return `Move ${direction} to ${step.chord}.`;
+}
+
+function tip(element, message, ready) {
+  if (element.textContent !== message) element.textContent = message;
+  if (element.dataset.ready !== String(ready)) element.dataset.ready = String(ready);
+}
+
+// Tile labels sit at the actual hit centers. The marker tracks the palm, even
+// while the instrument waits for a stable selection across a tile boundary.
+export function drawTiles(canvas, labels, {step, selection}) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const d = w / (canvas.clientWidth || w);
+  const width = Math.min(76*d, .42*w/Math.min(4,step.slots) - 4*d);
+  const height = Math.min(38*d, .56*h/Math.ceil(step.slots/4) - 4*d);
+  if (!w || !h || width <= 0 || height <= 0) return;
   ctx.save();
-  ctx.translate(pos.x, pos.y);
-  if (minor) ctx.rotate(-.32);
-  ctx.scale(left ? scale : -scale, scale);
-  ctx.translate(-81,-201);
-  ctx.lineCap = ctx.lineJoin = "round";
-  const fill = ctx.createLinearGradient(20,12,100,215);
-  fill.addColorStop(0, "rgba("+hue+",.42)");
-  fill.addColorStop(1, "rgba("+hue+",.06)");
-  ctx.fillStyle = fill;
-  ctx.fill(outline);
-  // The dark keyline under the dashes also works against bright video.
-  if (!small) {
-    ctx.save();
-    ctx.clip(outline);
-    for (const [name,x,y,u,v,r] of fingers) {
-      if (raised.includes(name)) {
-        const light = ctx.createLinearGradient(u,v,x,y+18);
-        light.addColorStop(0, "rgba("+hue+",.68)");
-        light.addColorStop(1, "rgba("+hue+",0)");
-        ctx.beginPath();
-        ctx.moveTo(x,y+12); ctx.lineTo(u,v+r);
-        ctx.lineWidth = 2*r - 3;
-        ctx.strokeStyle = light;
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(x-r+1,y+2);
-        ctx.bezierCurveTo(x-r,y+26,x+r-2,y+29,x+r-1,y+5);
-        line("#d7ecff9e",1.5/scale); ctx.stroke();
-      }
-    }
-    if (!raised.includes("thumb")) {
-      ctx.beginPath();
-      ctx.moveTo(126,108);
-      ctx.bezierCurveTo(115,111,98,117,85,125);
-      ctx.bezierCurveTo(74,133,80,146,99,143);
-      ctx.quadraticCurveTo(109,142,120,143);
-      ctx.fillStyle = "#6b91b98c"; ctx.fill();
-      line("#e2f4ffaf",1.3/scale); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  const dash = clamp(scale,.6,1.2);
-  if (!small) ctx.setLineDash([6.7*dash/scale,5*dash/scale]);
-  line("#071a30b8",(small?2.1:3.6)/scale); ctx.stroke(outline);
-  line(feedback?.match ? "#abffe7" : "#e8f6ff",(small?1.35:1.9)/scale); ctx.stroke(outline);
-  ctx.setLineDash([]);
-  if (!small) {
-    const tips = [...fingers.map(([name,,,u,v,r])=>[name,u,v+r]), ["thumb",166,98]];
-    for (const [name,x,y] of tips) if (raised.includes(name)) {
-      const correct = feedback?.raised.includes(name);
-      ctx.beginPath(); ctx.arc(x,y,5.3,0,Math.PI*2);
-      ctx.shadowBlur=10; ctx.shadowColor=correct?"#62ffc1":"#78bcff";
-      ctx.fillStyle = correct?"#72ffca":"#f6fbff"; ctx.fill();
-      ctx.shadowBlur=0;
-      line("#17375b9e",.8/scale);ctx.stroke();
-    }
+  ctx.resetTransform();
+  ctx.font = `600 ${Math.min(height*.48, 17*d)}px system-ui`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  labels.forEach((name, slot) => {
+    const point = slotCenter(slot, step.slots);
+    const x = point.x*w, y = point.y*h;
+    const target = slot === step.slot, held = slot === selection?.slot;
+    ctx.beginPath();
+    ctx.roundRect(x-width/2, y-height/2, width, height, 10*d);
+    ctx.fillStyle = target ? held ? "#95ffdb" : "#b6e4ff" : "#081e32ba";
+    ctx.fill();
+    ctx.lineWidth = (target || held ? 2 : 1)*d;
+    ctx.strokeStyle = held ? "#95ffdb" : target ? "#fff" : "#b6e4ff88";
+    ctx.stroke();
+    ctx.fillStyle = target ? "#08243e" : "#fff";
+    ctx.fillText(target ? step.chord : name, x, y, width*.85);
+  });
+  if (selection) {
+    ctx.beginPath();
+    ctx.arc(selection.x*w, selection.y*h, 12*d, 0, 2*Math.PI);
+    ctx.lineWidth = 5*d;
+    ctx.strokeStyle = "#08243eae";
+    ctx.stroke();
+    ctx.lineWidth = 2*d;
+    ctx.strokeStyle = selection.slot === step.slot ? "#95ffdb" : "#fff";
+    ctx.stroke();
   }
   ctx.restore();
-  if (minor) {
-    ctx.save();
-    ctx.translate(pos.x,pos.y);
-    ctx.scale(scale,scale);
-    ctx.beginPath();
-    ctx.moveTo(37,-1);ctx.quadraticCurveTo(58,-1,76,-13);
-    ctx.moveTo(63,-15);ctx.lineTo(76,-13);ctx.lineTo(72,0);
-    ctx.lineCap=ctx.lineJoin="round";
-    line("#091426bd",(small?2.6:5)/scale);ctx.stroke();
-    line("#a6e2ff",(small?1.2:2.4)/scale);ctx.stroke();
-    ctx.restore();
-  }
 }
 
-const sides = ["left","right"];
-function brush(canvas, w, h) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const ctx=canvas.getContext("2d"), width=Math.round(w*dpr), height=Math.round(h*dpr);
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width=width; canvas.height=height;
-  }
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);
-  return ctx;
-}
-
-export function ghostLayer(station, signal) {
-  const $ = id => station.querySelector("#"+id);
-  const layer=$("ghost-layer"), video=$("webcam"), stage=$("stage");
-  let step, positions = {}, latest, pending = 0;
-  function render() {
-    if (!step || signal.aborted) return;
-    const w=layer.clientWidth, h=layer.clientHeight;
-    if (!w || !h) return;
-    const ctx = brush(layer,w,h);
-    const live = stage.dataset.camera === "live";
-    const box=live ? null : layer.getBoundingClientRect();
-    for (const side of sides) {
-      const left=side==="left";
-      const anchor = live ? null : $(left?"gsLeft":"gsRight").getBoundingClientRect();
-      const hasSlot = !live && anchor.height > 0;
-      const size = hasSlot ? Math.min(anchor.width*1.06,anchor.height) : Math.min(h*.44,w*.29);
-      const hint = handFeedback(live && latest?.[side], side, step);
-      const fallback = {
-        x:hasSlot ? anchor.left-box.left+anchor.width/2 : w*(left ? .28 : .72),
-        y:hasSlot ? anchor.top-box.top+anchor.height*.5+size*.44 : h*.50+size*.41,
-        size
+function previews(station, signal) {
+  const canvases = ["#gsUpcoming","#gsLiveUpcoming"].map(id => station.querySelector(id));
+  const anchors = ["#gsLeft","#gsRight"].map(id => station.querySelector(id));
+  let revision = 0;
+  return (step, next) => {
+    const current = ++revision;
+    anchors.forEach((anchor, i) => {
+      anchor.style.background = step
+        ? `url("${cueImage(step,i ? "right" : "left")}") center / contain no-repeat` : "";
+    });
+    for (const canvas of canvases) {
+      canvas.hidden = !next;
+      canvas.width = 220;
+      canvas.height = 104;
+      if (!next) continue;
+      const text = cues(next);
+      canvas.setAttribute("aria-label", `Next ${next.chord}. Left hand, ${text.left}. Right hand, ${text.right}.`);
+    }
+    if (!next) return;
+    ["left","right"].forEach((side, i) => {
+      const image = new Image();
+      image.onload = () => {
+        if (signal.aborted || current !== revision) return;
+        for (const canvas of canvases) canvas.getContext("2d").drawImage(image, i*116, 0, 104, 104);
       };
-      const pos=live && positions[side] || fallback;
-      draw(ctx,side,step,pos,hint);
-      const status = $(left ? "gsLeftTip" : "gsRightTip");
-      if (status.textContent !== hint.tip) status.textContent=hint.tip;
-      if (status.dataset.ready !== String(hint.match)) status.dataset.ready = String(hint.match);
-    }
-  }
-  function schedule() {
-    if (pending) return;
-    pending = requestAnimationFrame(()=>{pending=0;render();});
-  }
-  const sizes = new ResizeObserver(schedule);
-  for (const item of [stage,$("gsLeft"),$("gsRight"),$("gsLeftCue"),$("gsRightCue")]) sizes.observe(item);
-  const camera = new MutationObserver(()=>{
-    positions = {}; latest = null;
-    schedule();
-  });
-  camera.observe(stage,{attributes:true,attributeFilter:["data-camera"]});
-  signal.addEventListener("abort",()=>{
-    sizes.disconnect();camera.disconnect();cancelAnimationFrame(pending);
-  },{once:true});
-  return {
-    show(current, next) {
-      step=current;
-      layer.hidden=!step;
-      if (!current) {
-        latest = null; positions = {};
-        brush(layer,1,1);
-      }
-      for (const id of ["gsUpcoming","gsLiveUpcoming"]) {
-        const c=$(id);
-        c.hidden=!next;
-        if (next) {
-          const ctx=brush(c,110,52);
-          draw(ctx,"left",next,{x:26,y:47,size:46},null,true);
-          draw(ctx,"right",next,{x:83,y:47,size:46},null,true);
-          c.setAttribute("aria-label","Next "+next.chord+". Left "+next.left+". Right "+next.right+".");
-        }
-      }
-      schedule();
-    },
-    update(frameData) {
-      if (!step || stage.dataset.camera !== "live") return;
-      latest=frameData;
-      const frame=fitFrame(layer.clientWidth,layer.clientHeight,video.videoWidth,video.videoHeight);
-      for (const side of sides) positions[side]=locateHand(latest[side],frame,positions[side]);
-      render();
-    }
+      image.src = cueImage(next, side);
+    });
   };
 }
 
-// Advance prompts from the authored beat grid. This clock never plays notes,
-// calls the practice-complete callback or turns elapsed time into a match.
-export function cueClock(score, rate = 1) {
-  if (score?.timing !== "authored" || !score.steps?.length ||
-      !score.steps.every(s=>Number.isFinite(s.durationMs) && s.durationMs>0) ||
-      !Number.isFinite(rate) || rate <= 0) return null;
-  let length=0, elapsed=0, anchor=null;
-  const ends=score.steps.map(step=>length+=step.durationMs/rate);
-  const position = now => Math.min(length,elapsed+(anchor===null ? 0 : Math.max(0,now-anchor)));
-  return {
-    start(now) { if (anchor===null) { if(elapsed===length) elapsed=0; anchor=now; } },
-    pause(now) { elapsed=position(now); anchor=null; },
-    reset() { elapsed=0;anchor=null; },
-    get running(){ return anchor!==null; },
-    read(now) {
-      const t = position(now);
-      const index=ends.findIndex(end=>t<end);
-      if(index===-1) { elapsed=length;anchor=null; }
-      return {index:index===-1?ends.length:index, fraction:t/length, finished:index===-1};
+export function createGuide(station, score, {signal, rate = 1, onProgress}) {
+  const practice = new PracticeGuide(score, rate);
+  const $ = id => station.querySelector("#" + id);
+  const layer = $("ghost-layer"), stage = $("stage");
+  const clock = $("gsClock"), bar = $("gsTime");
+  const buttons = [...station.querySelectorAll("[data-guide]")];
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const show = previews(station, signal);
+  const labels = [];
+  for (const step of practice.steps) labels[step.slot] = step.chord;
+  const now = () => performance.now()/1000;
+  let frame, previousIndex, previousHits;
+
+  function render() {
+    cancelAnimationFrame(frame);
+    if (signal.aborted) return;
+    const state = practice.read(now());
+    const timed = practice.mode === "guided";
+    const changed = previousIndex !== state.index;
+    if (changed || previousHits !== state.hits) {
+      previousIndex = state.index;
+      previousHits = state.hits;
+      onProgress(state.index, new Set(practice.matched), practice.mode);
+      if (changed) show(state.visible && state.step, state.visible && state.next);
+    }
+    if (timed) {
+      bar.value = state.progress;
+      const action = state.completed ? "Replay" : state.running ? "Pause guide" :
+        state.paused ? "Resume guide" : "Start guide";
+      if (clock.textContent !== action) clock.textContent = action;
+    }
+
+    const live = state.visible && stage.dataset.camera === "live";
+    layer.hidden = !live;
+    if (live) {
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(layer.clientWidth*d), h = Math.round(layer.clientHeight*d);
+      if (layer.width !== w || layer.height !== h) {
+        layer.width = w;
+        layer.height = h;
+      }
+      // Waiting and paused guides show a still demonstration of the target.
+      practice.engine.draw(layer, {...state, active:true}, {reducedMotion:motion.matches || !state.active});
+      drawTiles(layer, labels, state);
+      const text = cues(state.step);
+      tip($("gsLeftTip"), state.active ? leftTip(state) : text.left, state.selection?.slot === state.step.slot);
+      tip($("gsRightTip"), state.hint || text.right, state.ready && state.active);
+    }
+    if (state.running || live && state.active) frame = requestAnimationFrame(render);
+  }
+
+  function reset(mode) {
+    if (signal.aborted || !practice.reset(now(), mode)) return false;
+    previousIndex = previousHits = undefined;
+    for (const button of buttons) {
+      button.hidden = button.dataset.guide === "guided" && !practice.timed;
+      button.setAttribute("aria-pressed", String(button.dataset.guide === practice.mode));
+    }
+    $("gsRestart").hidden = practice.mode === "free";
+    bar.hidden = clock.hidden = practice.mode !== "guided";
+    render();
+    return true;
+  }
+
+  const guide = {
+    get mode() { return practice.mode; },
+    get running() { return !signal.aborted && practice.read(now()).running; },
+    setMode(mode) { return !signal.aborted && (mode === practice.mode || reset(mode)); },
+    reset() { return reset(practice.mode); },
+    start() {
+      if (signal.aborted || practice.mode !== "guided") return;
+      const state = practice.read(now());
+      if (state.running) return;
+      if (state.completed) reset(practice.mode);
+      if (state.paused) practice.engine.resume(now());
+      else practice.engine.start(now());
+      render();
+    },
+    pause() {
+      if (!guide.running) return;
+      practice.engine.pause(now());
+      practice.selection = null;
+      render();
+    },
+    observe(sample) { if (!signal.aborted) practice.observe(sample); },
+    strike(attack) {
+      if (signal.aborted || !practice.strike(attack)) return false;
+      render();
+      return true;
     }
   };
+  buttons.forEach(button => button.addEventListener("click", () => guide.setMode(button.dataset.guide), {signal}));
+  $("gsRestart").addEventListener("click", guide.reset, {signal});
+  clock.addEventListener("click", () => guide.running ? guide.pause() : guide.start(), {signal});
+  document.addEventListener("visibilitychange", () => { if (document.hidden) guide.pause(); }, {signal});
+  const camera = new MutationObserver(() => {
+    if (stage.dataset.camera !== "live") practice.selection = null;
+    render();
+  });
+  camera.observe(stage, {attributes:true, attributeFilter:["data-camera"]});
+  const size = new ResizeObserver(render);
+  size.observe(stage);
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(frame);
+    camera.disconnect();
+    size.disconnect();
+    practice.engine.stop();
+    layer.hidden = true;
+  }, {once:true});
+  return guide;
 }

@@ -1,5 +1,5 @@
 // Model from Google's Hand Landmarker (full, float16) model card.
-// The network origin is used by the Node installer only, never by inference.
+// Both the local installer and the static Pages client verify this exact version.
 export const model = Object.freeze({
   url: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
   file: '.gesture-models/hand_landmarker-float16-v1.task',

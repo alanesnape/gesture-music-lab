@@ -10,6 +10,15 @@ const request = r => new Promise((resolve, reject) => {
   r.onerror = () => reject(r.error);
 });
 const positive = n => Number.isFinite(n) && n > 0;
+const conflict = () => {throw Object.assign(new Error("This Studio changed. Try again."),{code:"conflict"});};
+
+// A missing metadata row alone is not proof that this recording ID is free.
+async function checkUnused(get,id) {
+  const [file,chunk]=await Promise.all([
+    request(get(fileStore).getKey(id)),request(get(journal).getKey(chunksOf(id)))
+  ]);
+  if (file!==undefined || chunk!==undefined) conflict();
+}
 
 const stores = new Map();
 export function mediaFor(owner="") {
@@ -78,7 +87,8 @@ function makeStore(dbName) {
       mode, aspect, createdAt: positive(createdAt) ? createdAt : Date.now(), session,
       status: "draft", bytes: 0, parts: 0, complete: false, durationMs: 0
     };
-    return transact([metaStore], "readwrite", async get => {
+    return transact(all, "readwrite", async get => {
+      await checkUnused(get,id);
       await request(get(metaStore).add(row, id));
       return id;
     });
@@ -111,7 +121,8 @@ function makeStore(dbName) {
       row.bytes = blob.size;
       row.complete = true;
       row.parts = 0;
-      get(fileStore).put(blob, id);
+      // Finalized bytes are immutable, even if metadata for an older file is missing.
+      get(fileStore).add(blob, id);
       get(metaStore).put(row, id);
       get(journal).delete(chunksOf(id));
       return id;
@@ -168,7 +179,6 @@ function makeStore(dbName) {
       const existing = await request(list.getAll());
       const current = existing.filter(t=>t.bytes>0).sort((a,b)=>b.createdAt-a.createdAt);
       const byId = new Map(existing.map(t=>[t.id,t]));
-      const conflict = () => {throw Object.assign(new Error("This Studio changed. Try again."),{code:"conflict"});};
       if (expectedRows && JSON.stringify(current)!==JSON.stringify(expectedRows)) conflict();
       for (const id of removeIds) {
         if (byId.has(id) && !byId.get(id).complete) conflict();
@@ -178,10 +188,11 @@ function makeStore(dbName) {
         const {blob,...meta}=entry;
         if (!/^[a-z0-9-]{36}$/.test(meta.id) || !positive(meta.bytes)) throw invalid();
         const old=byId.get(meta.id);
-        if (old && !old.complete) conflict();
+        if (old && (!old.complete || blob || removeIds.includes(meta.id))) conflict();
         if (blob) {
           if (!(blob instanceof Blob) || blob.size!==meta.bytes) throw invalid();
-          get(fileStore).put(blob,meta.id);
+          await checkUnused(get,meta.id);
+          get(fileStore).add(blob,meta.id);
         } else if (!old || old.bytes!==meta.bytes) throw invalid();
         list.put({...meta,parts:0,complete:true},meta.id);
       }

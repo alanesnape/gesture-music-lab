@@ -12,6 +12,14 @@ From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open 
 - On phones you can drag a panel down from its handle or title. The close button and Escape also dismiss it.
 - The design respects the device’s reduced motion preference. Browsers with reduced transparency and increased contrast support also adjust the surfaces and controls.
 
+## Independent engine review
+
+The [migration report](docs/MIGRATION_REPORT.md) describes the integration and the checks still needed on physical devices. This branch is for review. It has not been deployed.
+
+Hold your left palm over a chord tile. Pinch your right thumb and index finger to play, then release. On-screen pads work without camera access. Hold both fists for half a second to start or stop the opening phrase. Only fresh gesture attacks count toward practice.
+
+The static app requests the pinned MediaPipe SDK, WASM and verified Hand Landmarker model after camera permission. The independent development playgrounds use local assets. For local regression tests with Node 22 or newer and Chrome installed, run `npm ci`, `npm run model`, `npm test` and `npm run test:product`. Product tests run on a local Pages-style subpath with virtual devices, isolated storage and simulated account services.
+
 ## Original project
 
 [Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)
@@ -20,6 +28,6 @@ Play one of eight original arrangements, change the key and sound, and record wi
 
 Guest recordings stay in the current browser. Export a copy before clearing site data. Email access is limited to project team members during testing. Open the latest sign-in link in the same browser on the same device. Cloud transfers require **Sync Now**. Public posts, chat and online AI arrangement are not enabled.
 
-This branch contains the static GitHub Pages release. See the [release procedure](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/PAGES.md) for checks and rollback.
+The main branch contains the static GitHub Pages release. See the [release procedure](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/PAGES.md) for checks and rollback.
 
 Adapted by Fanqi Zhu from [Gesture Synth by Eric Wei](https://github.com/ericwei97-cloud/gesture-synth). The [license](LICENSE) covers personal, educational and non-commercial use with attribution. Commercial use requires the original author's permission. [Lucide icon license](assets/lab/LUCIDE-LICENSE.txt).

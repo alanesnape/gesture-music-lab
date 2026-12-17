@@ -1,6 +1,6 @@
 // Explicit, per-account three-way sync. Browser credentials, chat drafts and
 // incomplete media never enter the wire format. There is no guest fallback.
-import { normalizeLibrary, storageKey, tones } from "./library.js";
+import { normalizeLibrary, preservesFields, storageKey, tones } from "./library.js";
 import { speeds } from "./preferences.js";
 
 const validId = id => typeof id==="string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
@@ -11,7 +11,7 @@ const mime = s => s?.split?.(";")[0].toLowerCase();
 function fail(code,extra={}) {
   const text = {
     auth:"The active account changed. Open your Studio again.",
-    invalid:"This Studio contains incompatible data. Keep your copies and check for an app update.",
+    invalid:"Sync paused for incompatible data. Export local items in My Studio and check for an app update.",
     conflict:"This Studio changed. Review both copies before syncing again.",
     missing:"A recording is missing or damaged. Your original files have not been replaced.",
     limit:"Your browser couldn’t store the sync details. Free some space and try again."
@@ -27,19 +27,13 @@ function save(storage,key,value) {
   catch { fail("limit"); }
 }
 // Reject unknown formats or dropped rows, rather than treating corruption as a deletion.
-function cleanLibrary(input,full=false) {
+function cleanLibrary(input,{full=false,local=false}={}) {
   if (full && (!object(input) || !["bookmarks","versions","recent","history","profile","freeTone"]
     .every(k=>Object.hasOwn(input,k) && (k==="profile" || input[k]!=null)))) fail("invalid");
-  const {draft,attachment,...library} = normalizeLibrary(input);
-  if (input!=null) {
-    if (!object(input) || (input.profile!=null && !library.profile) ||
-        (input.freeTone!=null && input.freeTone!==library.freeTone)) fail("invalid");
-    for (const name of ["bookmarks","versions","history","recent"]) {
-      const rows = input[name] ?? [];
-      if (!Array.isArray(rows) || library[name].length!==rows.length ||
-          new Set(rows.map(row=>name==="bookmarks"?row:row.uid)).size!==rows.length) fail("invalid");
-    }
-  }
+  const view = normalizeLibrary(input);
+  const {draft,attachment,...syncedFields} = view;
+  const library = local ? view : syncedFields;
+  if (input!=null && (!object(input) || !preservesFields(input,library))) fail("invalid");
   return library;
 }
 
@@ -74,17 +68,20 @@ function cleanTake(t) {
       t.mime.length>200 || !/^(?:audio\/(?:webm|mp4|ogg|wav|x-wav|mpeg)|video\/(?:webm|mp4|quicktime))(?:;[ -~]*)?$/i.test(t.mime) ||
       (t.mode==="audio")!==mime(t.mime).startsWith("audio/") || t.complete===false ||
       (t.sha256!=null && !/^[0-9a-f]{64}$/.test(t.sha256))) fail("invalid");
-  return {id:t.id,title:t.title,status:t.status,mode:t.mode,aspect:ratios.includes(t.aspect)?t.aspect:"16:9",
+  const clean={id:t.id,title:t.title,status:t.status,mode:t.mode,aspect:ratios.includes(t.aspect)?t.aspect:"16:9",
     createdAt:t.createdAt,durationMs:t.durationMs,bytes:t.bytes,mime:t.mime,interrupted:!!t.interrupted,silent:!!t.silent,
     session:sessionFor(t.session),sha256:t.sha256??null};
+  if (!preservesFields(t,{...clean,parts:0,complete:true})) fail("invalid");
+  return clean;
 }
 function contents(data) {
   if (!data) return {library:cleanLibrary(null),takes:[]};
   if (data.schema!==1 || !object(data.library) || !Array.isArray(data.takes) ||
+      Object.keys(data).some(key=>!["schema","updatedAt","library","takes"].includes(key)) ||
       !Number.isFinite(data.updatedAt)) fail("invalid");
   const takes = data.takes.map(cleanTake);
   if (takes.length!==new Set(takes.map(t=>t.id)).size) fail("invalid");
-  return {library:cleanLibrary(data.library,true),takes};
+  return {library:cleanLibrary(data.library,{full:true}),takes};
 }
 const byId = rows => new Map(rows.map(t=>[t.id,t]));
 async function digest(blob) {
@@ -98,24 +95,29 @@ async function verify(t,blob) {
   t.sha256=hash;
 }
 
-// Resolve only fields that diverged on both sides since the last common copy.
-// Deleting an item on one side while editing it on the other is a conflict too.
-function merge(base,local,remote,resolve,revision) {
-  const conflicts = [];
-  function pick(label,b,l,r) {
-    if (equal(l,r) || equal(b,r)) return l;
-    if (equal(b,l)) return r;
+// A missing recording may be an evicted database. Never infer a recording
+// deletion from absence alone, even when the surviving copy has not changed.
+function merge(base,local,remote,resolve,revision,expectedMissing) {
+  const conflicts = [], missing = [];
+  function pick(label,b,l,r,review=false) {
+    if (!review) {
+      if (equal(l,r) || equal(b,r)) return l;
+      if (equal(b,l)) return r;
+    }
     if (resolve==="cloud") return r;
     if (resolve!=="local") conflicts.push(label);
     return l;
   }
-  function rows(groups,id,label) {
+  function rows(groups,id,label,recordings=false) {
     const [b,l,r] = groups.map(list=>new Map(list.map(item=>[id(item),item])));
     const out = [];
     for (const key of new Set([...l.keys(),...r.keys()])) {
       const x=b.get(key), y=l.get(key), z=r.get(key);
       const name = label+" · "+(y?.name || z?.name || y?.title || z?.title || key);
-      const result = pick(name,x,y,z);
+      const absent = recordings && b.has(key) && l.has(key)!==r.has(key);
+      if (absent) missing.push({id:key,side:y?"cloud":"local"});
+      const note = absent ? (y?" · missing in cloud":" · missing on this device") : "";
+      const result = pick(name+note,x,y,z,absent);
       if (result!==undefined) out.push(result);
     }
     return out;
@@ -137,17 +139,19 @@ function merge(base,local,remote,resolve,revision) {
     profile:pick("Music Profile",...libs.map(lib=>lib.profile)),
     history:items("history","Arrangement history")
   };
-  const takes = rows([base.takes,local.takes,remote.takes],t=>t.id,"Recording")
+  const takes = rows([base.takes,local.takes,remote.takes],t=>t.id,"Recording",true)
     .sort((a,b)=>b.createdAt-a.createdAt || a.id.localeCompare(b.id));
-  if (conflicts.length) fail("conflict",{conflicts,revision});
+  // A local tab can change media while the confirmation sheet is open.
+  if (resolve && expectedMissing && !equal(expectedMissing,missing)) fail("conflict");
+  if (conflicts.length) fail("conflict",{conflicts,revision,missing});
   return {library,takes};
 }
 
-export async function syncStudio({cloud,userId,key,media,signal,resolve,expectedRevision,storage=localStorage}) {
+export async function syncStudio({cloud,userId,key,media,signal,resolve,expectedRevision,expectedMissing,storage=localStorage}) {
   if (!validId(userId) || key!==storageKey+"."+userId) fail("auth");
   const checkpoint = key+".sync.v1";
   const raw = storage.getItem(key);
-  let saved = storage.getItem(checkpoint);
+  const saved = storage.getItem(checkpoint);
   const state = parse(saved);
   if (saved!==null && (!object(state) || state.owner!==userId || !Number.isSafeInteger(state.revision) || state.revision<1 ||
       !Array.isArray(state.pending) || !state.pending.every(validId) || !state.data)) fail("invalid");
@@ -157,13 +161,14 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
   }
   check();
   const localInput = parse(raw);
-  const {draft,attachment} = normalizeLibrary(localInput);
   if (raw!==null && !object(localInput)) fail("invalid");
-  const local = {library:cleanLibrary(localInput,raw!==null && !!state),takes:[]};
+  const {draft,attachment,...localLibrary} = cleanLibrary(localInput,{full:raw!==null && !!state,local:true});
+  const local = {library:localLibrary,takes:[]};
   const source = await media.listTakes();
   const incomplete = new Set(source.filter(t=>!t.complete).map(t=>t.id));
-  // A missing cache key is a new client, never a command to delete the remote Studio.
-  const base = contents(raw===null ? null : state?.data);
+  // Losing the library key does not invalidate a separate media checkpoint.
+  const base = contents(state?.data);
+  if (raw===null) base.library=cleanLibrary(null);
   const prior = byId(base.takes);
   const current = await cloud.read();
   if (!Number.isSafeInteger(current.revision) || current.revision<0 || (current.revision===0)!==(current.data===null)) fail("invalid");
@@ -180,9 +185,9 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
     const t = cleanTake(row);
     const old = prior.get(t.id);
     if (old && (old.bytes!==t.bytes || mime(old.mime)!==mime(t.mime))) fail("missing");
-    // Finalized bytes are immutable. Only names and save state can change.
+    // A matching metadata row cannot prove that local bytes still exist.
     if (old?.sha256) t.sha256 = old.sha256;
-    else await verify(t,(await media.getTake(t.id))?.blob);
+    await verify(t,(await media.getTake(t.id))?.blob);
     const other = online.get(t.id);
     if (other) {
       if (!other.sha256) await verify(other,await cloud.download(t.id));
@@ -191,7 +196,7 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
     local.takes.push(t);
   }
   const localById = byId(local.takes);
-  const merged = merge(base,local,remote,resolve,current.revision);
+  const merged = merge(base,local,remote,resolve,current.revision,expectedMissing);
   const keep = byId(merged.takes);
   const additions = [], uploads = [];
   let downloaded = 0;
@@ -202,6 +207,8 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
     if (!here) {
       const blob = await cloud.download(t.id);
       await verify(t,blob);
+      const old = prior.get(t.id);
+      if (old?.sha256 && old.sha256!==t.sha256) fail("missing");
       additions.push({...t,blob:blob.slice(0,blob.size,t.mime)});
       downloaded++;
     } else if (!equal(t,here)) additions.push(t);
@@ -230,16 +237,8 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
   const next = {owner:userId,revision,data,syncedAt,pending:[...pending]};
   save(storage,key,library);
   save(storage,checkpoint,next);
-  saved = JSON.stringify(next);
-  // A Storage failure cannot roll back a committed database revision. Keep
-  // the exact unreferenced IDs for the next explicit sync. The RLS policy
-  // checks current references again even if the browser is stale.
-  let removed = 0;
-  for (const id of next.pending) {
-    if (signal?.aborted || storage.getItem(checkpoint)!==saved) break;
-    try { await cloud.remove(id); pending.delete(id); removed++; } catch { /* retry later */ }
-  }
-  if (removed && storage.getItem(checkpoint)===saved) save(storage,checkpoint,{...next,pending:[...pending]});
+  // During migration only references change. Keep pending object IDs in the
+  // v1 checkpoint and never delete physical cloud files from the sync path.
   if (signal?.aborted) fail("auth");
-  return {library,revision,uploaded:uploads.length,downloaded,removed,pending:pending.size,updatedAt:data.updatedAt,syncedAt};
+  return {library,revision,uploaded:uploads.length,downloaded,removed:0,pending:pending.size,updatedAt:data.updatedAt,syncedAt};
 }
