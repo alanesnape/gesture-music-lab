@@ -1,0 +1,50 @@
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+const url=new URL(process.env.GML_URL||'http://127.0.0.1:57952/');
+assert(["localhost","127.0.0.1"].includes(url.hostname));
+(async()=>{
+  const browser=await chromium.launch({channel:"chrome",args:["--mute-audio","--use-fake-device-for-media-stream"]});
+  try{
+    const writer=await browser.newContext({permissions:["clipboard-read","clipboard-write"]});
+    const reader=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const p=await writer.newPage(),failures=[];
+    p.on("pageerror",e=>failures.push(e.message));
+    p.setDefaultTimeout(5500);
+    await p.goto(url.href+"#create");
+    await p.fill("#music-prompt","Dreamy cello at 90 BPM, quiet.private@example.com");
+    await p.click("#brief [type=submit]");
+    await p.click("#customize-created");
+    await p.waitForSelector("#arr-share");
+    await p.selectOption("#tone","retroSynth");
+    await p.selectOption("#guide","assisted");
+    await p.fill("#bpm","97");
+    await p.press("#bpm","Tab");
+    await p.click("#arr-share");
+    await p.click("#copy-link");
+    await p.getByText("Link copied.",{exact:true}).waitFor();
+    const link=await p.evaluate(()=>navigator.clipboard.readText());
+    assert.equal(link,await p.inputValue("#arrangement-link"));
+    assert(link.startsWith(url.href+"#share/"));
+    const payload=Buffer.from(link.split("#share/")[1],"base64url").toString("utf-8");
+    assert(!payload.includes('private@example.com'));
+    const r=await reader.newPage();
+    r.on("pageerror",e=>failures.push(e.message));
+    r.setDefaultTimeout(5500);
+    await r.goto(link);
+    await r.waitForSelector("#play-shared");
+    assert.match(await r.locator("main").innerText(),/97 BPM/);
+    await r.click("#preview-shared");await r.waitForSelector("#mini:not([hidden])");
+    await r.click("#play-shared");await r.waitForSelector("#instrument:not([inert])");
+    assert.equal(await r.inputValue("#toneSelect"),"retroSynth");
+    assert.equal(await r.getAttribute("[data-guide=assisted]","aria-pressed"),"true");
+    await r.click("#gsPads button:first-child");await r.waitForSelector("#stage[data-audio=running]");
+    await r.click("#leave-performance");await r.click("#remix-shared");
+    await r.waitForSelector("#arr-save");assert.equal(await r.inputValue("#bpm"),"97");
+    await r.selectOption("#tone","guitar");
+    assert.equal(await p.inputValue("#tone"),"retroSynth");
+    await r.goto(url.href+"#share/invalid");
+    await r.getByText("This link can’t be opened").waitFor();
+    assert.deepEqual(failures,[]);
+    console.log("PASS new browser context, validated share, guest playback, remix independence and invalid link");
+  }finally{await browser.close();}
+})()

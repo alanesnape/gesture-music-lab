@@ -1,3 +1,4 @@
+import {openShare,mountShared,importShared} from "./sharing.js";
 import {workspace} from "./workspace.js";
 import {mountDiscovery,searchAll,mood} from "./discovery.js";
 import {createMini} from "./mini-player.js";
@@ -51,7 +52,7 @@ const mini=createMini({host:$("#mini"),player,play:work.play});
 function context(){
   return {main,sheet,dialog,notify,storageKey,customKey,account,library,signal:routeLife.signal,
     temporary,saveVersion,persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
-    share:p=>navigator.share?.({title:p.name,url:location.href.split("#")[0]+"#perform/"+p.song.id})};
+    share:p=>openShare(context(),p)};
 }
 function saveVersion(project,name){
   const item=itemFor(project.song,project.settings);
@@ -223,7 +224,7 @@ function render() {
   const pages = {
     explore:()=>mountDiscovery(context(),page==="explore"?id:""),
     create:()=>mountCreation(context(),id),studio:()=>mountStudio(context(),id),profile,cloud:cloudPage,
-    take:()=>review(id),
+    share:()=>mountShared(context(),id),take:()=>review(id),
     edit:()=>{mountEditor(context(),activeProject,tryProfile);tryProfile=null;},
     perform:()=>perform(false),free:()=>perform(true)
   };
@@ -253,6 +254,7 @@ document.addEventListener("click",e=>{
   }
   switch(d.action) {
     case "preferences": preferences(); break;
+    case "import": importShared(context());break;
     case "notes": privateNotes(context());break;
     case "close": modal.dismiss(); break;
     case "picker": picker();break;

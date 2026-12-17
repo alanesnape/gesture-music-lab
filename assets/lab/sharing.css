@@ -1,0 +1,21 @@
+.share-sheet{display:grid;gap:.8rem}
+.share-sheet :is(input,textarea){width:100%}
+.share-sheet label{font-weight:600}
+.share-sheet .actions{margin:0}
+.share-sheet .muted{font-size:.875rem}
+.shared-song{display:flex;gap:1rem;align-items:center}
+.shared-song .thumb{width:4rem;height:4rem;border-radius:.7rem;flex-shrink:0}
+.shared-song h3{word-break:break-word}
+.shared-arrangement{margin:clamp(1.5rem,6vw,6rem) auto;max-width:66rem;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(2rem,5vw,6rem);align-items:center}
+.shared-arrangement .cover{width:100%;height:auto;aspect-ratio:1;border-radius:var(--curve)}
+.shared-arrangement h1{margin:.85rem 0 1.2rem}
+.shared-arrangement p,.shared-arrangement small{color:var(--label-2);margin-bottom:.28rem}
+.shared-arrangement .overline{color:var(--accent-text)}
+.shared-arrangement .actions{margin:1.2rem 0;flex-wrap:wrap}
+.shared-chords{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.5rem 0;max-height:9rem;overflow:auto}
+.shared-chords b{background:var(--surface);padding:.56rem .85rem;border-radius:.65rem;font-size:1rem}
+@media(max-width:47rem){
+ .shared-arrangement{display:block;margin:.5rem auto 2rem}
+ .shared-arrangement .cover{aspect-ratio:1.8;margin-bottom:1.5rem;display:block}
+}
+
