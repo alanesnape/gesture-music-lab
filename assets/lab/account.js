@@ -14,13 +14,14 @@ export function sidebar(account) {
 
 export function accountSettings({account,dialog,sheet,freeTone,chooseTone,notify,select}) {
   const $=s=>sheet.querySelector(s);
-  dialog(account?"Account":"Guest Settings",`<p class="muted account-copy">${account ? esc(account.email)+" · Use Sync Studio to transfer changes between devices." :
+  dialog(account?"Account Settings":"Guest Settings",`<p class="muted account-copy">${account ? esc(account.email)+" · Use Sync Studio to transfer changes between devices." :
     "Your music stays in this browser. Anyone using this browser profile can open guest recordings."}</p>
     ${!account && authEnabled()?'<button class="btn primary account-sign" id="sign-in">Sign In</button>':""}
-    <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Profile${icon("ChevronRight",17)}</a>
-    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Sync Studio${icon("ChevronRight",17)}</a>`:""}
+    <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Preferences${icon("ChevronRight",17)}</a>
+    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Cloud Sync${icon("ChevronRight",17)}</a>`:""}
     <label class="rule">Appearance${select("Appearance","appearance",[["auto","Automatic"],["light","Light"],["dark","Dark"]],document.documentElement.dataset.appearance)}</label>
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(chooseTone.tones),freeTone)}</label>
+    <details class="rule-help"><summary>Help</summary><p>Choose Play This, enable sound, then tap a chord or use your camera. Follow the next hand pose as the beat fills. Record a take and find it under My Studio → Recordings.</p></details>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a>
       ${account?'<button class="link danger" id="sign-out">Sign Out</button>':""}</div>`);
   $("#appearance").onchange=e=>{

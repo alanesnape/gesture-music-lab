@@ -1,3 +1,4 @@
+import {sections,createRouter} from "./router.js";
 import {jamView,mountJam} from "./jam.js?v=beat2";
 import {navigation, sheetMotion, pageMotion} from "./fluid.js?v=coda";
 import { config } from "./config.js";
@@ -19,10 +20,7 @@ import { tones, templateById, initial, chordText, signed, escapeHTML as esc, sto
 
 const $ = s => document.querySelector(s);
 const main = $("#content"), sheet = $("#sheet"), notice = $("#notice");
-const sections = [
-  ["home","House","Home"], ["explore","Compass","Explore"], ["create","CirclePlus","Create"],
-  ["studio","LibraryBig","My Studio"], ["messages","MessageCircle","Messages"]
-];
+const router=createRouter();
 const firstSong = templateById("blue-hour") || templates[0];
 const defaults = () => ({query:"",style:"",level:""});
 let session = await initAuth(next=>{
@@ -37,9 +35,6 @@ const account=session?.user || null;
 const storageKey=account ? guestKey+"."+account.id : guestKey;
 const customKey=account ? "gml.chords."+account.id : "gml.chords";
 selectMediaOwner(account?.id || "");
-if(account && !location.hash) {
-  try { if (!localStorage.getItem(storageKey+".sync.v1")) history.replaceState(null,"",location.pathname+"#cloud"); } catch {}
-}
 let tryProfile=null;
 let collectionLayout="grid";
 try { if(localStorage.getItem("gml.collection.view")==="list") collectionLayout="list"; } catch {}
@@ -792,17 +787,8 @@ function render() {
   if (sheet.open) sheet.close();
   player.stop();
   dispose?.(); dispose = null;
-  let [page,id] = location.hash.slice(1).split("/");
-  route = page || "home";
-  if (route === "content") {
-    history.replaceState(null,"",location.pathname);
-    route = "home";
-  }
-  if (route === "rhythm") {
-    route = "perform";
-    id ||= firstSong.id;
-    history.replaceState(history.state,"","#perform/"+id);
-  }
+  const {page,id,y}=router.read();
+  route=page;
   if (["edit","perform"].includes(route)) {
     try { setSong(id); }
     catch { route = "explore"; notify("This template isn’t available. Choose one from Explore."); }
@@ -812,12 +798,7 @@ function render() {
       ["edit","perform"].includes(route) ? (id==="custom" && lastSection==="explore" ? "create" : lastSection) : route);
   const pages = {home,explore,create,studio,messages,profile,cloud:cloudPage,take:()=>review(id),edit:editor,perform:()=>perform(false),free:()=>perform(true)};
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
-  if(route==="edit" && sections.some(([key])=>key===previous)){
-    origin={page:previous,song:id,y:scrollY};
-  }
-  const returning=previous==="edit" && origin?.page===route && origin.song===previousId;
-  const top=returning ? origin.y : 0;
-  if(sections.some(([key])=>key===route))origin=null;
+  const top=y;
   switchPage(previous,route,route==="edit"?id:previousId,()=>{
     document.body.dataset.page=route;
     pages[route]();
