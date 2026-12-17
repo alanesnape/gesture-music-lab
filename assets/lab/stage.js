@@ -54,14 +54,6 @@ export function practiceCursor(steps, onProgress) {
   };
 }
 
-const icons = {
-  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
-  camera: '<rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m16 10 5.5-3v10L16 14"/>',
-  speaker: '<path d="M3 9h4l5-4v14l-5-4H3ZM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
-  restart: '<path d="M4 5v6h6M4.5 10a8 8 0 1 1 1.6 7"/>',
-};
-const icon = name => `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"
-  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 
 function buildStation() {
   const root = document.createElement("section");
@@ -79,8 +71,8 @@ function buildStation() {
         <button type="button" data-guide="self" title="Move on when you play each chord">Self-paced</button>
         <button type="button" data-guide="free" title="Play without hints">Freestyle</button>
       </div>
-      <button type="button" id="audioToggle">${icon("speaker")}<span>Enable audio</span></button>
-      <button type="button" id="cameraToggle">${icon("camera")}<span>Enable camera</span></button>
+      <button type="button" id="audioToggle">${glyph("Volume2",19)}<span>Enable audio</span></button>
+      <button type="button" id="cameraToggle">${glyph("Camera",19)}<span>Enable camera</span></button>
       <button id="gsSettings" type="button" title="Stage settings" aria-label="Stage settings" aria-haspopup="dialog">${glyph("SlidersHorizontal",19)}</button>
       <div id="capture-slot"></div>
     </div>
@@ -122,7 +114,7 @@ function buildStation() {
     </div>
     <div class="stage-pads">
       <div id="gsPads" role="group" aria-label="Chords"></div>
-      <button type="button" id="gsRestart" title="Restart" aria-label="Restart">${icon("restart")}</button>
+      <button type="button" id="gsRestart" title="Restart" aria-label="Restart">${glyph("RotateCcw",19)}</button>
     </div>
     <dialog id="stage-settings" aria-labelledby="gsSettingsTitle">
       <div class="stage-settings-top"><h2 id="gsSettingsTitle">Stage settings</h2>
@@ -154,7 +146,7 @@ function buildStation() {
         </span>
       </div>
       <div class="stage-setting"><span>Display</span>
-        <button type="button" id="fullscreenToggle" aria-pressed="false">${icon("full")}<span>Fullscreen</span></button>
+        <button type="button" id="fullscreenToggle" aria-pressed="false">${glyph("Fullscreen",19)}<span>Fullscreen</span></button>
       </div>
       <h3>Recording</h3>
       <div id="stage-record-settings"></div>
@@ -177,7 +169,7 @@ function buildStation() {
       </details>
     </dialog>
     <div hidden>
-      <button type="button" id="sessionToggle">${icon("camera")}<span>Start camera &amp; audio</span></button>
+      <button type="button" id="sessionToggle">${glyph("Camera",19)}<span>Start camera &amp; audio</span></button>
       <span id="gsTitle"></span><span id="gsInstruction"></span><span id="gsPractice"></span>
       <button id="previewChord" type="button"></button>
       <select id="displaySelect" aria-label="Background"><option value="starfield">Starfield</option><option value="camera">Live camera</option></select>

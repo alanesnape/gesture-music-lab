@@ -22,10 +22,10 @@ function filterBy(facet,value){
 
 function actions(p,ctx,detail=false){
   const key=esc(p.uid), saved=ctx.saved(p);
-  return `<button class="btn primary" data-start="${key}">${icon("Play",16)}Play This</button>
+  return `<button class="btn primary" data-start="${key}">${icon("Hand",19)}Play This</button>
     <button class="btn" data-listen="${key}" aria-pressed="false">Preview</button>
-    <button class="btn" data-remix="${key}">Remix</button>
-    ${detail?`<button class="btn" data-favorite="${key}" aria-pressed="${saved}">${saved?"Saved":"Save"}</button><button class="btn" data-send="${key}">${icon("Share2",16)}Share</button>`:""}`;
+    <button class="btn" data-remix="${key}">${icon("Remix",18)}Remix</button>
+    ${detail?`<button class="btn" data-favorite="${key}" aria-pressed="${saved}">${icon("Bookmark",17)}<span data-save-label>${saved?"Saved":"Save"}</span></button><button class="btn" data-send="${key}">${icon("Share2",16)}Share</button>`:""}`;
 }
 function card(p,ctx){
   const s=p.song,k=esc(p.uid),title=esc(p.name);
@@ -37,9 +37,9 @@ function card(p,ctx){
     <div class="album-copy"><h3><button data-info="${k}">${title}</button></h3>
       <p>${esc(s.style)} · ${esc(tones[p.settings.tone])}</p>
       <p>${esc(s.difficulty)} · ${Math.round(seconds(s)/p.settings.rate)}s</p></div>
-    <div class="album-ctas"><button class="link" data-start="${k}">Play This</button>
-      <button data-remix="${k}">Remix</button>
-      <button data-favorite="${k}" aria-pressed="${ctx.saved(p)}" aria-label="Save ${title}" title="Save to My Studio">${icon("Bookmark",18)}</button></div>
+    <div class="album-ctas"><button class="link" data-start="${k}">${icon("Hand",17)}Play This</button>
+      <button data-remix="${k}">${icon("Remix",16)}Remix</button>
+      <button data-favorite="${k}" aria-pressed="${ctx.saved(p)}" aria-label="Save ${title}" title="Save to My Studio">${icon("Bookmark",20)}</button></div>
   </article>`;
 }
 function group(title,html,link=""){
@@ -95,7 +95,7 @@ export function mountDiscovery(ctx,tab=""){
     mountPerformances(host.querySelector("#made-here"),ctx,true);
   }else{
     host.innerHTML=`<div class="find-songs">
-      <div class="search-box">${icon("Search",19)}<input type="search" aria-label="Search templates" placeholder="Search songs, sounds or chords" value="${esc(filters.query)}" id="search"></div>
+      <div class="search-box">${icon("Search",19)}<input type="search" aria-label="Search templates" placeholder="Songs, sounds or chords" value="${esc(filters.query)}" id="search"></div>
       <button class="round" id="view-mode"></button></div>
       <div class="facets">${Object.entries(facets).map(([label,f])=>select(label,"facet-"+label,[["",label],...[...new Set(templates.map(f))].map(value=>[value,value])],filters[label])).join("")}
       <button class="link" id="reset-filters">Reset</button></div>
@@ -125,7 +125,7 @@ export function mountDiscovery(ctx,tab=""){
     for(const b of document.querySelectorAll("[data-listen]")){
       const active=now===b.dataset.listen&&!mini.paused, label=active?"Pause":"Preview";
       const short=b.classList.contains("listen-circle");
-      if(b.dataset.label!==label)b.innerHTML=icon(active?"Pause":short?"Play":"Headphones",short?19:16)+(short?"":label);
+      if(b.dataset.label!==label)b.innerHTML=icon(active?"Pause":short?"Play":"Headphones",short?21:18)+(short?"":label);
       b.dataset.label=label;b.setAttribute("aria-pressed",active);
       b.setAttribute("aria-label",label+" "+get(b.dataset.listen)?.name);
     }

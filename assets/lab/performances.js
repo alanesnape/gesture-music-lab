@@ -69,11 +69,11 @@ function card(item, index, ctx, favorites) {
     </div>
     <p>${esc(details.filter(Boolean).join(" · "))}</p>
     <div class="performance-actions">
-      ${p ? `<button class="btn primary" data-act="play">${icon("Play",15)}Play This</button>
-        <button class="btn" data-act="remix">Remix</button>` :
+      ${p ? `<button class="btn primary" data-act="play">${icon("Hand",17)}Play This</button>
+        <button class="btn" data-act="remix">${icon("Remix",16)}Remix</button>` :
         t.session?.free ? '<button class="btn primary" data-act="free">Open Free Play</button>' :
         `<a class="btn" href="#take/${encodeURIComponent(t.id)}">Open recording</a>`}
-      <button data-act="save" aria-pressed="${saved}">${saved ? "Saved" : "Save"}</button>
+      <button data-act="save" aria-pressed="${saved}">${icon("Bookmark",18)}<span data-save-label>${saved ? "Saved" : "Save"}</span></button>
       <button data-act="share" aria-label="${t && !navigator.canShare ? "Export" : "Share"} ${title}" title="${t ? "Share or export recording" : "Share arrangement"}">${icon(t && !navigator.canShare ? "Download" : "Share2",19)}</button>
     </div>
   </article>`;
@@ -117,7 +117,7 @@ export function mountPerformances(host, ctx, recentOnly=false) {
       else ids.add(id);
       localStorage.setItem(key, JSON.stringify([...ids]));
       button.setAttribute("aria-pressed",ids.has(id));
-      button.textContent = ids.has(id) ? "Saved" : "Save";
+      button.querySelector("[data-save-label]").textContent = ids.has(id) ? "Saved" : "Save";
       ctx.notify(ids.has(id) ? "Added to Saved." : "Removed from Saved.");
     } catch { ctx.notify("Couldn’t update Saved. Check your browser storage."); }
   }

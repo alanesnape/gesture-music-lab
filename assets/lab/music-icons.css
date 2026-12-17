@@ -1,0 +1,102 @@
+/* Primary navigation keeps its labels and selected silhouette on both docks. */
+.music-icon { pointer-events:none }
+.icon.music-icon { stroke-width:2.25 }
+.music-icon .selected, [aria-current] .music-icon .resting { display:none }
+[aria-current] .music-icon .selected { display:inline }
+#sidebar nav a .music-icon { display:block; color:inherit; width:1.38rem; height:1.38rem; stroke-width:2.25 }
+#account .avatar .music-icon { width:1.25rem; height:1.25rem }
+#sidebar nav a:not([aria-current]):not(:hover) { color:var(--label-2) }
+@media(min-width:51.001rem) {
+  #sidebar nav a { gap:.47rem; min-height:44px }
+}
+@media(max-width:51rem) {
+  #sidebar nav a { gap:.16rem }
+  #sidebar nav a .music-icon { width:1.5rem; height:1.5rem }
+}
+.subtabs a { display:flex; align-items:center; gap:.43rem }
+.subtabs a[aria-current] .icon { color:var(--accent-text) }
+@media(max-width:51rem) {
+  .subtabs { max-width:32rem }
+  .subtabs a { gap:.3rem }
+  .subtabs .icon { width:1rem; height:1rem }
+}
+@media(max-width:30rem) {
+  body[data-page="studio"] .subtabs .icon { display:none }
+}
+@media(max-width:23rem) {
+  .subtabs .icon { display:none }
+}
+
+/* Preserve a stable footprint when preview becomes pause. */
+.overture [data-listen] { min-width:8rem }
+.overture .btn { gap:.5rem }
+.overture .btn[aria-pressed=true] { background:#314973; border-color:#ffffffa6 }
+.album-actions [data-favorite][aria-pressed=true] svg { fill:currentColor }
+/* The trailing auto column of a list gets its width from the buttons. */
+.album-ctas { container-type:inline-size }
+@media(min-width:48.001rem) {
+  .as-tracks .album-ctas { container-type:normal }
+}
+.performance-actions [data-act=save] { gap:.3rem }
+.performance-actions [data-act=save][aria-pressed=true] svg { fill:currentColor }
+@container(max-width:23rem) {
+  .performance-actions [data-act=save] .icon { display:none }
+  .performance-actions .btn { gap:.3rem; padding-inline:.65rem }
+}
+@container(max-width:20rem) {
+  .performance-actions [data-act=remix] svg { display:none }
+}
+.album-ctas button { gap:.32rem }
+.album-ctas [data-favorite] { min-width:44px; border-radius:50% }
+@container (max-width:14.5rem) {
+  .album-ctas :is([data-start],[data-remix]) svg { display:none }
+}
+@container (max-width:10.5rem) {
+  .album-ctas [data-favorite] { min-width:36px }
+}
+.listen-circle {
+  border:0; color:#14141a; background:#fff;
+  box-shadow:0 2px 12px #0003;
+}
+.listen-circle[aria-pressed=true], .listen-circle:hover { color:#fff; background:var(--accent-fill) }
+@media(max-width:62rem) {
+  .overture [data-listen] { min-width:7.2rem }
+}
+@media(max-width:48rem) {
+  .overture .album-actions { display:grid; grid-template-columns:1.08fr 1fr .94fr; max-width:22rem }
+  .overture .btn { min-width:0; min-height:44px; gap:.3rem; padding-inline:.25rem; white-space:nowrap }
+  .overture .album-actions .btn svg { display:block; width:1rem; height:1rem }
+}
+@media(max-width:22rem) {
+  .pose-keys button { font-size:.76rem; padding-inline:0 }
+  .pose-keys button:nth-child(2), .pose-keys button:nth-child(3) { flex:1.27 }
+  .overture .btn { font-size:.77rem; gap:.2rem; padding-inline:.1rem }
+  .overture .album-actions .btn svg { width:.84rem; height:.84rem }
+}
+
+@media(max-width:51rem) {
+  #mini [data-perform] .icon { display:none }
+}
+#mini [data-toggle] { color:var(--bg-grouped); background:var(--label) }
+#mini .mini-art { position:relative }
+.playing-bars {
+  position:absolute; bottom:-2px; right:-3px; display:none; align-items:end; gap:2px;
+  padding:5px; background:#0c0c12d9; border-radius:7px;
+}
+.is-playing .playing-bars { display:flex }
+.playing-bars i { width:2px; height:10px; background:white; border-radius:2px; transform-origin:bottom }
+.playing-bars i:first-child { height:7px }
+.playing-bars i:last-child { height:8px }
+@media(prefers-reduced-motion:no-preference) {
+  .playing-bars i { animation:music-level .48s ease-in-out infinite alternate }
+  .playing-bars i:first-child { animation-delay:-.29s }
+  .playing-bars i:last-child { animation-delay:-.6s }
+  @keyframes music-level { to { transform:scaleY(.3) } }
+  .listen-circle { transition:transform var(--ease),background var(--ease),color var(--ease) }
+  @media(hover:hover) {
+    .listen-circle:hover { transform:scale(1.07) }
+  }
+}
+@media(forced-colors:active) {
+  .listen-circle,#mini [data-toggle] { outline:1px solid ButtonText }
+}

@@ -176,6 +176,7 @@ function cloudPage() {
       if(route==="cloud") notify("Couldn’t open your private Studio. Please sign in again.");
     });
 }
+$('#sidebar [data-action="search"]').innerHTML = icon("Search", 21);
 $("nav").insertAdjacentHTML("beforeend",sections.map(([id,symbol,label])=>
   `<a href="#${id}">${icon(symbol,21)}<span>${label}</span></a>`).join(""));
 const nav=navigation($("nav"));

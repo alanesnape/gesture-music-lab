@@ -21,7 +21,7 @@ export function createMini({ player, play, host }) {
 
   function render() {
     const { project, length } = track;
-    host.innerHTML = `${art(project.song, "thumb")}
+    host.innerHTML = `<span class="mini-art">${art(project.song, "thumb")}<span class="playing-bars" aria-hidden="true"><i></i><i></i><i></i></span></span>
       <span class="mini-title"><b>${esc(project.name)}</b><small>${esc(tones[project.settings.tone])}</small></span>
       <button class="round" data-toggle></button>
       <div class="mini-clock"><span></span><progress aria-label="Preview progress" max="${length}" value="0"></progress><span>${clock(length)}</span></div>
@@ -29,7 +29,7 @@ export function createMini({ player, play, host }) {
         <button class="round" data-volume aria-label="Volume" aria-controls="preview-volume" aria-expanded="false">${icon("Volume2",19)}</button>
         <label id="preview-volume">${icon("Volume2",18)}<input type="range" min="0" max="100" value="${Math.round(player.volume * 100)}" aria-label="Preview volume"></label>
       </div>
-      <button class="btn primary" data-perform>Play This</button>
+      <button class="btn primary" data-perform>${icon("Hand",17)}Play This</button>
       <button class="round" data-close aria-label="Close preview">${icon("X",19)}</button>`;
     position = host.querySelector("progress");
     counter = host.querySelector(".mini-clock span");
@@ -78,6 +78,7 @@ export function createMini({ player, play, host }) {
     }
     const label = player.paused ? "Resume preview" : "Pause preview";
     if (toggle.getAttribute("aria-label") !== label) {
+      host.classList.toggle("is-playing", !player.paused);
       toggle.setAttribute("aria-label", label);
       toggle.innerHTML = icon(player.paused ? "Play" : "Pause", 20);
     }

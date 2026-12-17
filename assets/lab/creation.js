@@ -77,7 +77,7 @@ function generator(ctx, provider) {
           </div>
         </details>
         <p id="brief-error" class="error" role="alert"></p>
-        <button class="btn primary" type="submit">${icon("Music2",18)}Generate Arrangement</button>
+        <button class="btn primary" type="submit">${icon("Generate",21)}Generate Arrangement</button>
       </form>
       <section id="generated" aria-label="Generated arrangement"></section>
     </section>`);

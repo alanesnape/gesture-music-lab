@@ -1,5 +1,5 @@
 export const sections = [
-  ["explore","Compass","Explore"], ["create","CirclePlus","Create"], ["studio","LibraryBig","My Studio"]
+  ["explore","Vinyl","Explore"], ["create","Compose","Create"], ["studio","Studio","My Studio"]
 ];
 const routes = {
   explore:["","performances","templates"], create:["","composer","free"],

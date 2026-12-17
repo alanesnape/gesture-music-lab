@@ -55,7 +55,8 @@ export function workspace({storageKey,customKey,notify,go,library,persist}){
     for(const b of new Set([button,...document.querySelectorAll('[data-favorite="'+CSS.escape(p.uid)+'"]')])){
       if(!b)continue;
       b.setAttribute("aria-pressed",String(!was));
-      if(!b.querySelector("svg"))b.textContent=was?"Save":"Saved";
+      const label=b.querySelector("[data-save-label]");
+      if(label)label.textContent=was?"Save":"Saved";
     }
     notify(was?"Removed from Saved.":"Saved to My Studio.");
   }

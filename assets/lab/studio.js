@@ -273,7 +273,7 @@ export function mountStudio(ctx,tab="") {
     try{saved=take?favorites().has(take.id):ctx.saved(p);}catch{saved=null;}
     dialog(name,`<div class="st-menu">
       ${take?`<a href="#take/${encodeURIComponent(take.id)}">${icon("Play",19)} Open recording</a>`:
-        button("play","Play This","Play")+button("edit",templateById(p.uid)?"Remix":"Edit arrangement","SlidersHorizontal")}
+        button("play","Play This","Hand")+button("edit",templateById(p.uid)?"Remix":"Edit arrangement","SlidersHorizontal")}
       ${take||editable?button("rename","Rename","Pencil"):""}
       ${p?button("duplicate","Duplicate","Copy"):""}
       ${saved!==null && (!take || (take.complete && take.status==="saved"))?button("favorite",saved?"Remove from Saved":"Add to Saved","Bookmark"):""}
