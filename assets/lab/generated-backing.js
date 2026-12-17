@@ -1,3 +1,4 @@
+import { scale } from "../../src/engine/music/index.js";
 import { pitchName } from "./harmony.js";
 
 // These are the ensemble's existing rhythm voices. Pitches come exclusively
@@ -9,19 +10,19 @@ const rhythms = {
 const phrases = [
   [2,1,0,1], [1,2,3,2], [3,2,1,2], [2,0,1,0]
 ];
-const midi = hz => Math.round(69 + 12 * Math.log2(hz / 440));
 const fold = (note, low) => low + ((note - low) % 12 + 12) % 12;
 
-export function generatedColour(backing, step, simplify) {
+export function generatedColour(backing, step, simplify, key, register, shift) {
   if (!Object.hasOwn(rhythms,backing.style) || !Number.isInteger(backing.variation) ||
       backing.variation < 0 || backing.variation > 3) throw Error("Unknown accompaniment.");
-  const id = rhythms[backing.style], rootMidi = midi(step.notes[0]);
-  const octave = rootMidi >= 77 ? 1 : rootMidi < 49 ? -1 : 0;
+  const id = rhythms[backing.style], rootMidi = step.notes[0];
+  const octave = Math.max(-1, Math.min(1, register + Math.round(shift / 12)));
   const bass = fold(rootMidi,35 + 6 * octave);
-  const notes = step.notes.map(midi);
+  const notes = [...step.notes];
   // Add a ninth to plain triads, except where the selected root is the
   // third or seventh scale degree and its ninth would leave the key.
-  const extend = !simplify && step.voicing === 1 && ![3,7].includes(step.degree);
+  const extend = !simplify && notes.length === 3 &&
+    scale(key).some(n => n % 12 === (rootMidi + 14) % 12);
   if (extend) notes.push(rootMidi + 14);
   const mid = [...new Set(notes.map(n => fold(n,50 + 9 * octave)))].sort((a,b) => a-b);
   mid.push(mid[0]+12);

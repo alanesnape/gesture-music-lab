@@ -140,26 +140,29 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
     $("#sync-now span").textContent=active && banner.dataset.state==="syncing"?"Syncing…":"Sync Now";
     for(const b of host.querySelectorAll("button")) b.disabled=active;
   }
-  async function sync(resolve,expectedRevision) {
+  async function sync(resolve,expectedRevision,expectedReview) {
     if (busy || signal.aborted) return;
     feedback("syncing","");lock(true);
     try {
-      const r=await syncStudio({cloud,userId:accountId,key,media,signal,resolve,expectedRevision});
+      const r=await syncStudio({cloud,userId:accountId,key,media,signal,resolve,expectedRevision,expectedReview});
       if(signal.aborted) return;
       refresh();$("#sync-state").textContent=lastSync();
       const transfers=[r.uploaded && r.uploaded+" uploaded", r.downloaded && r.downloaded+" downloaded"].filter(Boolean);
       const message=transfers.length ? "Recordings · "+transfers.join(" · ")+".":"Sync complete. No recordings to transfer.";
-      feedback(r.pending?"warning":"success",message+(r.pending?" Sync again to finish removing unused files.":""));
+      feedback(r.pending?"warning":"success",message+(r.pending?" Some removed files may remain in private cloud storage.":""));
     } catch(e) {
       if(signal.aborted) return;
       if (e.code==="conflict" && e.conflicts?.length) {
         feedback("warning","Sync paused for review.");
-        dialog("Review changes",`<p>Both copies changed. Choose which edits to keep for the following items. Other changes will be combined.</p>
-          <p class="muted conflict-copy">${e.conflicts.map(esc).join(" · ")}</p><div class="actions">
+        const guidance=e.missing?.length
+          ? "Your choice applies to all items below. Choose the side with the recording to restore it. Choosing the side where it’s missing removes it from My Studio on this device and in the cloud. Cancel keeps both copies unchanged."
+          : "Both copies changed. Choose which edits to keep for the following items. Other changes will be combined.";
+        dialog("Review changes",`<p>${guidance}</p>
+          <p class="muted conflict-copy">${e.conflicts.map(esc).join("<br>")}</p><div class="actions">
           <button id="resolve-local" class="btn">Keep This Device</button><button class="btn" id="resolve-cloud">Use Cloud</button>
           <button data-action="close" class="link">Cancel</button></div>`);
         for(const side of ["local","cloud"]) sheet.querySelector("#resolve-"+side).onclick=()=>{
-          sheet.close();sync(side,e.revision);
+          sheet.close();sync(side,e.revision,e.review);
         };
       } else feedback("error",e.code && typeof e.code==="string" ? e.message : "Couldn’t sync. Keep your local copy and try again.");
     } finally {if(!signal.aborted) lock(false);}

@@ -21,7 +21,7 @@ export function stageCoach(station, {signal, storageKey, guide, first}) {
       audio!=="running" ? ["1 · Start with sound", "Enable sound","sound"] :
       !live && !touch ? ["2 · Show both hands or use the pads", "Use pads","pads"] :
       live && !hands ? ["2 · Show both hands to the camera", "Use pads","pads"] :
-      live ? ["3 · Match the highlighted hands to play "+first, "", ""] :
+      live ? ["3 · Select the tile with your left palm, then pinch with your right hand to play "+first, "", ""] :
       ["3 · Tap the highlighted "+first+" pad", "Find pad","target"];
     if (action.dataset.step!==cue[2] || label.textContent!==cue[0]) {
       label.textContent=cue[0];

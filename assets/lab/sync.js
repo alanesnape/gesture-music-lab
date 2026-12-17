@@ -102,24 +102,29 @@ async function verify(t,blob) {
   t.sha256=hash;
 }
 
-// Resolve only fields that diverged on both sides since the last common copy.
-// Deleting an item on one side while editing it on the other is a conflict too.
-function merge(base,local,remote,resolve,revision) {
-  const conflicts = [];
-  function pick(label,b,l,r) {
-    if (equal(l,r) || equal(b,r)) return l;
-    if (equal(b,l)) return r;
+// An absent recording may mean the browser evicted its database. Never
+// propagate the absence of a previously synced take without review.
+async function merge(base,local,remote,resolve,revision,review) {
+  const conflicts = [], missing = [];
+  function pick(label,b,l,r,absent=false) {
+    if (!absent) {
+      if (equal(l,r) || equal(b,r)) return l;
+      if (equal(b,l)) return r;
+    }
     if (resolve==="cloud") return r;
     if (resolve!=="local") conflicts.push(label);
     return l;
   }
-  function rows(groups,id,label) {
+  function rows(groups,id,label,recordings=false) {
     const [b,l,r] = groups.map(list=>new Map(list.map(item=>[id(item),item])));
     const out = [];
     for (const key of new Set([...l.keys(),...r.keys()])) {
       const x=b.get(key), y=l.get(key), z=r.get(key);
       const name = label+" · "+(y?.name || z?.name || y?.title || z?.title || key);
-      const result = pick(name,x,y,z);
+      const absent = recordings && b.has(key) && l.has(key)!==r.has(key);
+      if (absent) missing.push({id:key,side:y?"cloud":"local"});
+      const note = absent ? (y?" · missing in cloud":" · missing on this device") : "";
+      const result = pick(name+note,x,y,z,absent);
       if (result!==undefined) out.push(result);
     }
     return out;
@@ -141,13 +146,13 @@ function merge(base,local,remote,resolve,revision) {
     profile:pick("Music Profile",...libs.map(lib=>lib.profile)),
     history:items("history","Arrangement history")
   };
-  const takes = rows([base.takes,local.takes,remote.takes],t=>t.id,"Recording")
+  const takes = rows([base.takes,local.takes,remote.takes],t=>t.id,"Recording",true)
     .sort((a,b)=>b.createdAt-a.createdAt || a.id.localeCompare(b.id));
-  if (conflicts.length) fail("conflict",{conflicts,revision});
+  if (conflicts.length) fail("conflict",{conflicts,revision,missing,review:await review()});
   return {library,takes};
 }
 
-export async function syncStudio({cloud,userId,key,media,signal,resolve,expectedRevision,storage=localStorage}) {
+export async function syncStudio({cloud,userId,key,media,signal,resolve,expectedRevision,expectedReview,storage=localStorage}) {
   if (!validId(userId) || key!==storageKey+"."+userId) fail("auth");
   const checkpoint = key+".sync.v1";
   const raw = storage.getItem(key);
@@ -166,8 +171,9 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
   const local = {library:cleanLibrary(localInput,raw!==null && !!state),takes:[]};
   const source = await media.listTakes();
   const incomplete = new Set(source.filter(t=>!t.complete).map(t=>t.id));
-  // A missing cache key is a new client, never a command to delete the remote Studio.
-  const base = contents(raw===null ? null : state?.data);
+  // The library and media database can be evicted separately.
+  const base = contents(state?.data);
+  if (raw===null) base.library=cleanLibrary(null);
   const prior = byId(base.takes);
   const current = await cloud.read();
   if (!Number.isSafeInteger(current.revision) || current.revision<0 || (current.revision===0)!==(current.data===null)) fail("invalid");
@@ -175,8 +181,14 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
       (expectedRevision!==undefined && current.revision!==expectedRevision)) fail("conflict");
   const remote = contents(current.data);
   const online = byId(remote.takes);
+  // The confirmation applies only to the exact snapshots the user reviewed.
+  // A second tab can change either local store without changing the cloud revision.
+  const review = () => digest(new Blob([JSON.stringify([key,raw,saved,source,current])]));
+  if (resolve!==undefined && (!["local","cloud"].includes(resolve) ||
+      expectedRevision!==current.revision || !expectedReview || expectedReview!==await review())) fail("conflict");
   check();
   for (const row of source) {
+    check();
     if (!row.complete) {
       if (online.has(row.id) || prior.has(row.id)) fail("conflict");
       continue;
@@ -184,18 +196,19 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
     const t = cleanTake(row);
     const old = prior.get(t.id);
     if (old && (old.bytes!==t.bytes || mime(old.mime)!==mime(t.mime))) fail("missing");
-    // Finalized bytes are immutable. Only names and save state can change.
+    // A previous digest is an expectation, not evidence the bytes still exist.
     if (old?.sha256) t.sha256 = old.sha256;
-    else await verify(t,(await media.getTake(t.id))?.blob);
+    await verify(t,(await media.getTake(t.id))?.blob);
     const other = online.get(t.id);
     if (other) {
-      if (!other.sha256) await verify(other,await cloud.download(t.id));
+      if (!other.sha256 || !cloud.probe) await verify(other,await cloud.download(t.id));
+      else await cloud.probe(t.id,other);
       if (other.sha256!==t.sha256) fail("missing");
     }
     local.takes.push(t);
   }
   const localById = byId(local.takes);
-  const merged = merge(base,local,remote,resolve,current.revision);
+  const merged = await merge(base,local,remote,resolve,current.revision,review);
   const keep = byId(merged.takes);
   const additions = [], uploads = [];
   let downloaded = 0;
@@ -206,6 +219,8 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
     if (!here) {
       const blob = await cloud.download(t.id);
       await verify(t,blob);
+      const old = prior.get(t.id);
+      if (old?.sha256 && old.sha256!==t.sha256) fail("missing");
       additions.push({...t,blob:blob.slice(0,blob.size,t.mime)});
       downloaded++;
     } else if (!equal(t,here)) additions.push(t);
@@ -235,12 +250,13 @@ export async function syncStudio({cloud,userId,key,media,signal,resolve,expected
   save(storage,key,library);
   save(storage,checkpoint,next);
   saved = JSON.stringify(next);
-  // A Storage failure cannot roll back a committed database revision. Keep
-  // the exact unreferenced IDs for the next explicit sync. The RLS policy
-  // checks current references again even if the browser is stale.
+  // Never retry old pending deletes without a current, explicit decision.
+  // Keep the IDs as a recovery record until restored or separately reviewed.
+  const committed = JSON.stringify(library);
   let removed = 0;
   for (const id of next.pending) {
-    if (signal?.aborted || storage.getItem(checkpoint)!==saved) break;
+    if (!resolve || !prior.has(id) || localById.has(id)===online.has(id)) continue;
+    if (signal?.aborted || storage.getItem(checkpoint)!==saved || storage.getItem(key)!==committed) break;
     try { await cloud.remove(id); pending.delete(id); removed++; } catch { /* retry later */ }
   }
   if (removed && storage.getItem(checkpoint)===saved) save(storage,checkpoint,{...next,pending:[...pending]});

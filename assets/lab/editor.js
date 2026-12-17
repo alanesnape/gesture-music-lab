@@ -1,3 +1,4 @@
+import { cueImage, cues } from "./cues.js";
 import { arrange } from "./arrange.js";
 import { currentSession } from "./auth.js";
 import { art, select } from "./components.js";
@@ -20,7 +21,7 @@ const bpm = p => Math.round(p.song.bpm * p.settings.rate);
 const describe = p => [
   tones[p.settings.tone], pitch(arrange(p.song,p.settings).mappingKey), bpm(p)+" BPM",
   ["Low","Original","High"][p.settings.octave+1]+" register",
-  p.settings.simplify && "Simplified", p.settings.optimize && "Easier shapes", guides[p.guide]
+  p.settings.simplify && "Simplified", p.settings.optimize && "Shorter hand movements", guides[p.guide]
 ].filter(Boolean).join(" · ");
 
 function controls(p) {
@@ -43,7 +44,7 @@ function controls(p) {
       ${row("Accompaniment","octave",[[-1,"Low"],[0,"Original"],[1,"High"]])}
       ${row("Visual theme","theme",[["starfield","Starfield"],["camera","Camera"]])}
       <label class="rule">Simplify seventh chords <input type="checkbox" id="simplify"></label>
-      <label class="rule">Easier hand shapes <input type="checkbox" id="optimize"></label>
+      <label class="rule">Shorter hand movements <input type="checkbox" id="optimize"></label>
       <a class="link" href="#profile">${icon("AudioLines",17)} Music Preferences</a>
     </details>
   </section>`;
@@ -132,11 +133,12 @@ export function mountEditor(ctx,project,tryProfile) {
     for(const button of main.querySelectorAll("[data-step-index]"))
       button.setAttribute("aria-pressed",Number(button.dataset.stepIndex)===selected);
     if(!$(".arr-score")?.open)return;
-    $("#pose").innerHTML=`<div class="hand-cue"><img src="./assets/guide/${step.degree}.svg" class="${step.major?"":"minor"}" alt="">
-      <b>Left hand</b><span>${esc(step.left)}</span></div>
+    const hint=cues(step);
+    $("#pose").innerHTML=`<div class="hand-cue"><img src="${cueImage(step,"left")}" alt="">
+      <b>Left hand</b><span>${esc(hint.left)}</span></div>
       <strong>${esc(step.chord)}</strong>
-      <div class="hand-cue right"><img src="./assets/guide/${step.voicing}.svg" alt="">
-      <b>Right hand</b><span>${esc(step.right)}</span></div>`;
+      <div class="hand-cue right"><img src="${cueImage(step,"right")}" alt="">
+      <b>Right hand</b><span>${esc(hint.right)}</span></div>`;
   }
   function previewState(key,step){
     jam?.(key,step);

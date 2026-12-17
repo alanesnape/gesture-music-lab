@@ -96,7 +96,7 @@ export function createCloud({url,key,token,userId,signal}) {
       });
       if (!response.ok) throw await httpError(response,storage);
       if (result==="blob") return await response.blob();
-      if (result==="exists") { await response.body?.cancel(); return true; }
+      if (result==="headers") { await response.body?.cancel(); return response; }
       return await response.json();
     } catch (error) {
       if (error.name==="StudioSyncError") throw error;
@@ -158,6 +158,17 @@ export function createCloud({url,key,token,userId,signal}) {
       }
     },
     download,
+    // A saved snapshot can outlive its object. Recheck availability without
+    // transferring whole recordings. Full downloads still verify the SHA-256.
+    async probe(id,take) {
+      const response = await request(downloadPath(id),{headers:{Range:"bytes=0-0"},result:"headers"});
+      const range = response.headers.get("Content-Range");
+      const length = response.headers.get("Content-Length");
+      const type = response.headers.get("Content-Type");
+      if (![200,206].includes(response.status) || mimeOf(type)!==mimeOf(take.mime) ||
+          (length!==null && Number(length)!==(response.status===206?1:take.bytes)) ||
+          (range!==null && range!=="bytes 0-0/"+take.bytes)) throw fault("missing");
+    },
     async remove(id) {
       const path = relative(id);
       const result = await request("/storage/v1/object/"+bucket,{
@@ -167,7 +178,7 @@ export function createCloud({url,key,token,userId,signal}) {
       if (result.some(file=>file.name===path)) return;
       // Storage may return an empty array for both a no-op and a denied delete.
       // Verify absence before treating an already-deleted retry as successful.
-      try { await request(downloadPath(id),{headers:{Range:"bytes=0-0"},result:"exists"}); }
+      try { await request(downloadPath(id),{headers:{Range:"bytes=0-0"},result:"headers"}); }
       catch (error) { if (error.code==="missing") return; throw error; }
       throw fault("conflict");
     }

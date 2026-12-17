@@ -1,4 +1,4 @@
-import { MAJOR_SCALE } from "../music.js";
+import { chord, diatonic } from "../../src/engine/music/index.js";
 import { arrange, customTemplate } from "./arrange.js";
 import { art, select, subnav } from "./components.js";
 import { accompaniment, chordFor, genreNames, keys, localProvider, moodNames } from "./generator.js";
@@ -305,8 +305,7 @@ function composer(ctx) {
       song.bpm=sketch.bpm;
       song.tone=sketch.tone;
       song.title=sketch.name.trim() || song.title;
-      // Keep the chosen hand map where possible. A borrowed chord may
-      // require the alternative mapping selected by customTemplate.
+      // Retain the chosen key if the progression supports it.
       try { arrange({...song,mappingKey:sketch.key}); song.mappingKey=sketch.key; } catch {}
       project=makeProject(song);
       remember();
@@ -350,13 +349,12 @@ function composer(ctx) {
     const destination=e.target.value;
     try {
       const shift = keys.indexOf(destination)-keys.indexOf(sketch.key);
-      const text = sketch.text ? customTemplate(sketch.text).phrases.map(row=>row.map(name=>
-        name.replace(/^([A-G])([b#]?)/,(_,note,accidental)=>{
-          const pc=keys.indexOf(note)+(accidental==="b"?-1:accidental==="#"?1:0);
-          const target=(pc+shift+12)%12;
-          return MAJOR_SCALE[destination].find(root=>keys.indexOf(root)===target) ||
-            MAJOR_SCALE[destination].find(root=>root.endsWith("#") && keys.indexOf(root[0])+1===target) || keys[target];
-        })).join(" ")).join("\n") : "";
+      const spellings = new Map(diatonic(destination).map(({symbol, notes}) =>
+        [notes[0] % 12, symbol.match(/^[A-G][b#]?/)[0]]));
+      const text = sketch.text ? customTemplate(sketch.text).phrases.map(row=>row.map(name => {
+        const target = (chord(name)[0] + shift) % 12;
+        return name.replace(/^[A-G][b#]?/, spellings.get(target) ?? keys[target]);
+      }).join(" ")).join("\n") : "";
       change({key:destination,text});
     } catch (err) {
       e.target.value=sketch.key;

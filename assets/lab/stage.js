@@ -1,37 +1,21 @@
 // Gesture Music Lab • instrument by Eric Wei, adapted by Fanqi Zhu (../../LICENSE).
-import { MAJOR_SCALE, TONE_PRESETS, PROGRESSION, chordNotes } from "../music.js";
+import { bindFullscreen } from "../fullscreen.js";
+import { mountLive } from "./live.js";
+import { KEYS, freeScore, soundNames as TONES } from "./score.js";
+import { cues } from "./cues.js";
 import { stageCoach } from "./onboarding.js";
 import { icon as glyph } from "./icons.js?v=studio-ui1";
-import { chordName } from "./arrange.js";
-import { ghostLayer, handFeedback } from "./ghost.js?v=next1";
+import { ghostLayer } from "./ghost.js?v=next1";
 import {changeCue,changeMarkup} from "./change-cue.js";
 import {holdClock,createPulse} from "./hold-clock.js?v=next1";
 import {holdMarkup,holdOptions,bindHoldView,spanText} from "./hold-view.js?v=next1";
 
-const TONES = { warmSynth: "Warm Synth", guitar: "Nylon Guitar", cello: "Deep Cello",
-  brightSynth: "Bright Synth", retroSynth: "Retro Synth" };
-const HZ = { A: 220, Bb: 233.08, B: 246.94, C: 261.63, Db: 277.18, D: 293.66,
-  Eb: 311.13, E: 329.63, F: 349.23, Gb: 369.99, G: 392, Ab: 415.3 };
 const pretty = name => name.replace("b", "♭").replace("#", "♯");
-const handImage = degree => new URL(`../guide/${degree}.svg`, import.meta.url).href;
-
-// Require the actual sounding pitches, not merely the root shown by the UI.
-// Oscillator values pass through float32 AudioParams; allow rounding noise only.
+// Verify the sounding chord as well as the selected target. Repeated cells
+// require a new pinch in self-paced mode, even across consecutive equal chords.
 export function matchesStep(target, played) {
-  return Boolean(played && target && target.degree === played.degree &&
-    target.major === played.major && target.voicing === played.voicing &&
-    target.lowOctave === played.lowOctave && (played.voicing !== 1 || played.rightIndexUp) &&
-    played.frequencies?.length === target.notes.length && target.notes.every((freq, i) =>
-      Math.abs(played.frequencies[i] - freq * played.transpose) < .001));
-}
-
-export function matchesGesture(step, played, left, right) {
-  // The original degree mapper allows an equivalent count of other fingers.
-  // Coaching uses the prescribed fingers too, so correction and progress agree.
-  return matchesStep(step, played) && fits(step,left,right);
-}
-function fits(step,left,right){
-  return !!(left&&right&&step&&handFeedback(left,"left",step).match&&handFeedback(right,"right",step).match);
+  return !!target && target.slot === played?.slot && target.notes.length === played.notes.length &&
+    target.notes.every((note, i) => played.notes[i] === note);
 }
 
 export function practiceCursor(steps, onProgress) {
@@ -178,15 +162,14 @@ function buildStation() {
       <details id="advancedControls">
         <summary>Gesture controls</summary>
         <div class="gs-tip">
-          <img src="${handImage("sequence")}" alt="" width="60" height="60">
           <div><strong>Play a four-chord pattern</strong>
-            <div id="progressionSteps">${PROGRESSION.map((_, i) =>
-              `<span data-step="${i}"><span class="step-chord"></span></span>`).join("")}</div>
-            <p>Raise only your right index and little finger. Relax your hand before playing it again.</p>
+            <div id="progressionSteps"></div>
+            <button type="button" id="patternToggle">Play</button>
+            <p>Hold both fists to toggle the pattern. Open both palms to reset.</p>
           </div>
         </div>
-        <p>Choose your root with the left hand. Raise one to five fingers, or use index and little finger for six. Add your thumb for seven. Move your left wrist to your right for minor.</p>
-        <p>On your right hand, raise one finger for a chord, two for an inversion, three or four for sevenths. Extend your thumb to go down an octave. Lift your wrist for volume or tilt it to change the sound.</p>
+        <p>Move your left palm over a chord tile. Pinch your right thumb and index finger to play. Release to change chords.</p>
+        <p>Raise your right hand for more volume. Rotate your wrist to change brightness.</p>
         <div class="gs-reading">Left hand <span id="leftHandStatus"></span></div>
         <div class="gs-reading">Right hand <span id="rightHandStatus"></span></div>
         <div class="gs-reading">Sounding notes <span id="pitchDisplay"></span></div>
@@ -204,13 +187,11 @@ function buildStation() {
   return root;
 }
 
-// The original canvas renderer binds to one webcam and canvas at module load.
-// Move those same nodes between mounts. Do not recreate the tracker or synth
-// when changing modes, and never keep a live camera when leaving this route.
-let station, modules, runtime, active;
+let active;
 export function mountStage(host, arrangement, options = {}) {
   active?.();
-  station ||= buildStation();
+  const station = buildStation();
+  let instrument;
   const $ = id => station.querySelector("#" + id);
   const life = new AbortController();
   const { signal } = life;
@@ -223,12 +204,12 @@ export function mountStage(host, arrangement, options = {}) {
   };
   document.addEventListener("gesturelab:manual-chord",markPlayed,{signal});
   document.addEventListener("gesturelab:preview",markPlayed,{signal});
-  const key = arrangement?.mappingKey || (Object.hasOwn(HZ, options.key) ? options.key : "C");
+  const key = arrangement?.mappingKey || (KEYS.includes(options.key) ? options.key : "C");
+  let score = arrangement || freeScore(key);
   const keySelect = $("keySelect");
-  const tone = Object.hasOwn(TONE_PRESETS, options.tone) ? options.tone : "warmSynth";
-  $("toneSelect").value = tone;
-  keySelect.replaceChildren(...Object.entries(HZ).map(([note, hz]) => {
-    const option = new Option(pretty(note), String(arrangement && note === key ? arrangement.tonicHz : hz));
+  $("toneSelect").value = Object.hasOwn(TONES, options.tone) ? options.tone : "warmSynth";
+  keySelect.replaceChildren(...KEYS.map(note => {
+    const option = new Option(pretty(note), note);
     option.dataset.note = note;
     option.selected = note === key;
     return option;
@@ -257,7 +238,7 @@ export function mountStage(host, arrangement, options = {}) {
   $("gsFilter").value=String(Number.isFinite(preferences.filter)?preferences.filter:100);
   function expression() {
     const response=Number($("gsSense").value),filter=$("gsFilter").valueAsNumber;
-    runtime?.instrument.setExpression(response,filter/100);
+    instrument?.setExpression(response,filter/100);
     try{localStorage.setItem(settingsKey,JSON.stringify({response,filter}));}catch{}
   }
   $("gsSense").addEventListener("change",expression,{signal});
@@ -270,7 +251,7 @@ export function mountStage(host, arrangement, options = {}) {
       "Enable the camera first" : "Hold your right wrist at a comfortable height.";
   }
   $("gsCalibrate").addEventListener("click",()=>{
-    if(!runtime?.instrument.calibrateWrist(calibrated)) {
+    if(!instrument?.calibrateWrist(calibrated)) {
       $("calibrationHint").textContent="Keep your right hand in view and try again.";
       return;
     }
@@ -281,7 +262,7 @@ export function mountStage(host, arrangement, options = {}) {
   $("advancedControls").open = false;
   $("gsPractice").textContent = "";
   $("gsMode").hidden = !arrangement;
-  const ghost = ghostLayer(station, signal);
+  const ghost = ghostLayer(station, signal, score);
   const clock = holdClock(arrangement,options.rate??1);
   const feel = clock && bindHoldView(station,clock,signal);
   const prompt = clock && changeCue(station,clock);
@@ -296,7 +277,7 @@ export function mountStage(host, arrangement, options = {}) {
   for(const button of guides) button.hidden=!clock && ["guided","assisted"].includes(button.dataset.guide);
   const validMode=value=>value==="free" || value==="self" && arrangement || ["guided","assisted"].includes(value) && clock;
   let assistance=validMode(options.guideMode)?options.guideMode:clock?"guided":arrangement?"self":"free";
-  let mode=assistance==="assisted"?"guided":assistance, frame=0, pads=[], at=0, auditioning=null, coach;
+  let mode=assistance==="assisted"?"guided":assistance, frame=0, pads=[], at=0, coach;
   const isRecording = () => station.dataset.recording === "true";
   let preparing=false;
   function liveCue(step,next,preview){
@@ -328,15 +309,15 @@ export function mountStage(host, arrangement, options = {}) {
     $("gsGoal").textContent = free ? "Free Play" : step?.chord || (guided ? "End" : "✓");
     $("gsGoal").toggleAttribute("data-long", step?.chord.length >= 4);
     $("gsNext").textContent = free ? "Tap a chord below or enable the camera to play with your hands." : next ? "Next · " + next.chord + (guided ? "  ("+spanText(next.beats)+")" : "") : step ? "Last chord" : "";
-    $("gsLeftCue").textContent = step?.left || "";
-    $("gsRightCue").textContent = step?.right || "";
+    $("gsLeftCue").textContent = step ? cues(step).left : "";
+    $("gsRightCue").textContent = step ? cues(step).right : "";
     for (const el of station.querySelectorAll(".gs-hand")) el.hidden = !step || free || assistance==="assisted";
     liveCue(step,next,false);
     $("gsRestart").hidden = free;
     $("gsTime").hidden = $("gsClock").hidden = !guided;
     const stats = guided ? summary.matches + " of " + steps.length + " held in time · Best combo " + summary.best : "All chords played.";
     $("gsInstruction").textContent = free ? "" : step ? `Phrase ${step.phrase + 1} · Chord ${at+1} of ${steps.length}` : stats;
-    $("gsPractice").textContent = free ? "" : step ? guided ? "Watch the next hand shape. After 70%, get ready early and the chord rings to the line." : `Left: ${step.left}. Right: ${step.right}.` :
+    $("gsPractice").textContent = free ? "" : step ? guided ? "Keep the pinch steady. After 70%, get ready early and the chord rings to the line." : `Left: ${cues(step).left}. Right: ${cues(step).right}.` :
       guided ? summary.matches===steps.length ? "All chords held in time." : "Replay to practise the chords you missed." : "You played the full arrangement. Restart to play again.";
     pads.forEach((pad, i) => {
       pad.classList.toggle("gs-done", !free && (guided ? summary.results[i]?.passed === true : i < at));
@@ -355,20 +336,10 @@ export function mountStage(host, arrangement, options = {}) {
   }
   const cursor = arrangement && practiceCursor(arrangement.steps, progress);
   const activeTime=()=>mode==="guided" ? clock.snapshot() : null;
-  // Read the audio clock immediately before playing, even when the
-  // detector frame ran before the UI frame at a chord boundary.
-  function instrumentTime(){
-    if(mode!=="guided")return null;
-    if(!clock.running)return clock.snapshot();
-    const s=clock.read(ctx.currentTime);
-    if(s.index!==at)paint(s);
-    return s;
-  }
   function release(){
     heldKey=null;armed=false;
-    auditioning=null;
     $("holdPad").classList.remove("is-held");
-    runtime?.instrument.releaseGuide();
+    instrument?.releaseGuide();
   }
   function stopTick(){
     clearReady();
@@ -418,6 +389,10 @@ export function mountStage(host, arrangement, options = {}) {
   }
   const guide = {
     get mode(){return mode;},
+    observe, render:ghost.render,
+    strike({slot}) {
+      if(at===0 && arrangement?.steps[0]?.slot===slot)coach.success();
+    },
     get assistance(){return assistance;},
     get running(){return Boolean(clock?.running);},
     snapshot:activeTime,
@@ -445,12 +420,12 @@ export function mountStage(host, arrangement, options = {}) {
       updatePads();
     },
     async start(){
-      if(signal.aborted||mode!=="guided"||clock.running||pending||!runtime)return;
+      if(signal.aborted||mode!=="guided"||clock.running||pending||!instrument)return;
       if(clock.snapshot().phase==="done")this.reset();
       const ticket=++version;
       pending=$("gsClock").disabled=true;
       try{
-        const source=await runtime.instrument.recordingSource(signal);
+        const source=await instrument.recordingSource(signal);
         if(ticket!==version||signal.aborted||document.hidden)return;
         ctx=source.context;
         release();
@@ -503,8 +478,7 @@ export function mountStage(host, arrangement, options = {}) {
     $("audioToggle").title=$("audioToggle").textContent.trim();
     if (!live) lastPair=-Infinity;
     calibration();
-    if(camera==="error" && $("startupStatus").textContent)
-      $("startupStatus").textContent="Camera unavailable. Tap the chords below to play.";
+
   }
   status($("stage").dataset);
   document.addEventListener("gesturelab:session",({detail})=>{
@@ -516,38 +490,36 @@ export function mountStage(host, arrangement, options = {}) {
     if(heldKey!==null && ["requesting","live"].includes(detail.camera))lift(heldKey);
     paint(clock.snapshot());
   },{signal});
-  document.addEventListener("gesturelab:hands",({detail})=>{
-    if (mode !== "free" && assistance!=="assisted") ghost.update(detail);
-    const {left,right,now,played}=detail;
+  function observe({time,hands,slot,played}) {
+    if(signal.aborted)return;
+    const now=time*1000;
+    const left=hands.find(h=>h.handedness==="Left");
+    const right=hands.find(h=>h.handedness==="Right");
+    // Onboarding only needs visibility. No raw landmarks on DOM events.
+    document.dispatchEvent(new CustomEvent("gesturelab:hands",{detail:{left:!!left,right:!!right}}));
+    ghost.observe({time,hands,slot});
+    const match=step=>!!(left && right?.gestures.pinch && matchesStep(step,played));
     if(left && right)lastPair=now;
-    else if(now-lastPair<160)return;
-    const label=left&&right ? mode!=="free" && matchesGesture(arrangement.steps[at],played,left,right)?
-      "✓ Matched":"Both hands" : left||right ? left?"Left hand":"Right hand" :
-      Number.isFinite(lastPair)?"Tracking lost":"Looking for hands";
-    if($("handSignal").textContent!==label)$("handSignal").textContent=label;
-  },{signal});
-  // The camera path always requires both the indicated fingers and real pitches.
-  function observe(played,now,left,right){
-    if(signal.aborted||mode==="free")return;
-    if(at===0 && matchesGesture(arrangement.steps[0],played,left,right))coach.success();
+    if(left && right || now-lastPair>=160){
+      const label=left&&right ? mode!=="free" && match(arrangement.steps[at]) ?
+        "✓ Matched":"Both hands" : left||right ? left?"Left hand":"Right hand" :
+        Number.isFinite(lastPair)?"Tracking lost":"Looking for hands";
+      if($("handSignal").textContent!==label)$("handSignal").textContent=label;
+    }
     if(mode==="self"){
       const target=arrangement.steps[at];
-      if(target)cursor.observe(matchesGesture(target,played,left,right)?played:null,now);
-    }else if(clock.running){
-      const time=ctx.currentTime,s=clock.read(time);
+      if(target)cursor.observe(match(target)?played:null,now);
+    }else if(mode==="guided" && clock.running){
+      const audioTime=ctx.currentTime,s=clock.read(audioTime);
       if(s.index!==at)paint(s);
-      if(s.step){
-        // Preparing a pose is feedback only. Credit starts on the actual
-        // beat and still requires the new harmony's measured notes.
-        const valid=matchesGesture(s.step,played,left,right);
-        if((!left||!right)&&s.matching)missingUntil=time+.09;
-        else if(left&&right)missingUntil=-Infinity;
-        if(s.phase==="playing"&&s.next&&s.remaining<=2&&fits(s.next,left,right)){
-          preparedIndex=s.index;
-          preparedUntil=time+.105;
-        }else if(left&&right)clearReady();
-        clock.observe(time,"hand",valid);
-      }
+      if(!s.step)return;
+      if((!left||!right)&&s.matching)missingUntil=audioTime+.09;
+      else if(left&&right)missingUntil=-Infinity;
+      if(s.phase==="playing" && s.next && s.remaining<=2 && left && right && slot===s.next.slot){
+        preparedIndex=s.index;
+        preparedUntil=audioTime+.105;
+      }else if(left&&right)clearReady();
+      clock.observe(audioTime,"hand",match(s.step));
     }
   }
   // Without a camera, rehearse the very same holds. Never treat this as
@@ -563,7 +535,7 @@ export function mountStage(host, arrangement, options = {}) {
       $("holdPad").classList.add("is-held");
       return;
     }
-    const heard=await runtime.instrument.auditionPose(s.step,clock.rate,s);
+    const heard=await instrument.tap(s.step,true);
     if(signal.aborted||heldKey!==key||!guide.running)return;
     if(!heard){release();return;}
     const now=ctx.currentTime,here=clock.read(now);
@@ -571,7 +543,7 @@ export function mountStage(host, arrangement, options = {}) {
     clock.observe(now,"pad",true);
     if(s.index===0)coach.success();
     $("holdPad").classList.add("is-held");
-    auditioning=s.index;updatePads();
+    updatePads();
   }
   function lift(key){
     if(heldKey===null||heldKey!==key)return;
@@ -597,22 +569,12 @@ export function mountStage(host, arrangement, options = {}) {
   },{signal});
   document.addEventListener("keyup",e=>{if(e.code==="Space")lift("space");},{signal});
   window.addEventListener("blur",()=>lift(heldKey),{signal});
-  const modes = [...station.querySelectorAll("button[data-mode]")];
-  function setMode(value) {
-    $("displaySelect").value = value;
-    $("displaySelect").dispatchEvent(new Event("change"));
-    modes.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === value)));
-    $("stage").dataset.mode = value;
-  }
   function updatePads() {
     const locked = $("previewChord").disabled;
-    if (!locked && !$("previewChord").dataset.playing) auditioning = null;
     pads.forEach((pad, i) => {
       pad.disabled = locked;
       const label = (guide.running ? "Hold " : isRecording() ? "Play " : "Preview ") + pad.textContent + ", chord " + (i+1) + (pad.dataset.beats?", "+pad.dataset.beats:"");
       if (pad.getAttribute("aria-label") !== label) pad.setAttribute("aria-label",label);
-      pad.classList.toggle("gs-hearing", i === auditioning);
-      pad.setAttribute("aria-pressed", String(i === auditioning));
     });
     const hint = locked ? "Choose a chord with your hands." :
       isRecording() ? "Tap chords to perform." : "Tap a chord to hear it without a camera.";
@@ -639,10 +601,13 @@ export function mountStage(host, arrangement, options = {}) {
     }
   },{signal});
   function buildPads() {
-    const steps = arrangement?.steps || MAJOR_SCALE[currentKey()].map((_, i) => {
-      const pose = { degree: i+1, major: ![1,2,5].includes(i), voicing: 1, lowOctave: false };
-      return { ...pose, chord: chordName(pose, currentKey()), notes: chordNotes(pose, Number(keySelect.value)) };
-    });
+    const steps=score.steps;
+    $("progressionSteps").replaceChildren(...steps.slice(0,4).map((step,i)=>{
+      const marker=document.createElement("span");
+      marker.dataset.step=i;
+      marker.textContent=step.chord;
+      return marker;
+    }));
     pads = steps.map((step, i) => {
       const pad = document.createElement("button");
       pad.type = "button";
@@ -652,10 +617,10 @@ export function mountStage(host, arrangement, options = {}) {
       if (i && steps[i-1].phrase !== step.phrase) pad.className = "gs-break";
       holdButton(pad,i);
       pad.addEventListener("click", async () => {
-        if (signal.aborted || !runtime || guide.running) return;
-        const heard = await runtime.instrument.auditionPose(step,clock?.rate??options.rate??1);
+        if (signal.aborted || !instrument || guide.running) return;
+        const heard = await instrument.tap(step);
         if (!heard || signal.aborted) return;
-        auditioning = i;
+
         if(i===0 && at===0)coach.success();
         if(mode==="self")cursor.tap(i);
         updatePads();
@@ -669,51 +634,29 @@ export function mountStage(host, arrangement, options = {}) {
     updatePads();
   }
   keySelect.addEventListener("change",()=>{
-    if (!arrangement) { buildPads(); return; }
+    if (!arrangement) { score=freeScore(currentKey()); instrument.refresh(); buildPads(); return; }
     const destination=currentKey();
     // Until the parent has recompiled the score, never apply a new tonic
     // to the original chord numbers or to an active recording.
-    keySelect.value=String(arrangement.tonicHz);
+    keySelect.value=key;
     if (destination===key || keySelect.disabled || isRecording()) return;
     panel.close();
     options.onKey?.(destination);
   },{signal});
   $("gsRestart").addEventListener("click", () => guide.reset(), {signal});
-  for (const button of modes) button.addEventListener("click", () => setMode(button.dataset.mode), { signal });
-  const feedback = new MutationObserver(updatePads);
-  feedback.observe($("previewChord"), { attributes: true, attributeFilter: ["disabled", "data-playing"] });
   buildPads();
   guide.reset();
-  modules ||= Promise.all([import("../instrument.js?v=next1"), import("../fullscreen.js")])
-    .then(([instrument, full]) => runtime = { instrument, full });
-  modules.then(({instrument}) => {
-    if (signal.aborted) return;
-    instrument.attachInstrument(observe,()=>mode==="free"?null:arrangement?.steps[at],options.rate??1,instrumentTime,fits);
-    setMode(options.theme==="camera"?"camera":"starfield");
-    instrument.setExpression(Number($("gsSense").value),$("gsFilter").valueAsNumber/100);
-    status($("stage").dataset);
-    station.inert = false;
-    updatePads();
-    options.onReady?.({station,instrument,signal,guide});
-  }).catch(() => {
-    if (signal.aborted) return;
-    $("startupStatus").hidden = false;
-    $("startupStatus").textContent = "The instrument couldn’t load. Check your connection and reload.";
-  });
+  bindFullscreen(station,signal);
+  instrument=mountLive({station,signal,guide,rate:options.rate??1,score:()=>score,theme:options.theme});
+  instrument.setExpression(Number($("gsSense").value),$("gsFilter").valueAsNumber/100);
+  status($("stage").dataset);
+  station.inert=false;
+  updatePads();
+  options.onReady?.({station,instrument,signal,guide});
   return active = () => {
     if (signal.aborted) return;
     life.abort();
-    feedback.disconnect();
-    runtime?.full.exitPerformance();
-    runtime?.instrument.releaseInstrument();
-    $("gsPads").replaceChildren();
-    station.hidden = true;
-    // Dynamic imports need the original nodes even after a fast route change.
-    // Keep them addressable only until both singletons finish evaluating.
-    if (!runtime) {
-      document.body.append(station);
-      modules.finally(() => { if (station.hidden) station.remove(); }).catch(() => {});
-    } else station.remove();
-    active = null;
+    station.remove();
+    active=null;
   };
 }

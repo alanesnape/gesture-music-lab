@@ -12,8 +12,16 @@ const audioTypes = [
 ];
 function candidates(video) {
   if (!globalThis.MediaRecorder) return [];
-  return (video ? videoTypes : audioTypes).filter(type =>
+  const supported = (video ? videoTypes : audioTypes).filter(type =>
     !MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(type));
+  // Some AAC muxers produce files this same browser cannot play. Prefer
+  // WebM/Opus when both the recorder and the playback element support it.
+  const opus = "audio/webm;codecs=opus";
+  if (!video && supported.indexOf(opus)>0 &&
+      globalThis.document?.createElement?.("audio")?.canPlayType?.(opus)==="probably") {
+    return [opus,...supported.filter(type=>type!==opus)];
+  }
+  return supported;
 }
 
 export function captureSupport(mode) {
@@ -24,16 +32,24 @@ export function captureSupport(mode) {
     candidates(video).length > 0;
 }
 
-// Construction can still fail even when isTypeSupported() returns true.
-export function createRecorder(stream, options = {}) {
+// A browser may accept construction and reject the stream only at start().
+// Trim callers bind and start their own recorder, so begin is optional.
+export function createRecorder(stream, options = {}, begin) {
   const video = stream.getVideoTracks().length > 0;
   // Short keyframe intervals make a recording prefix independently playable
   // sooner on encoders that wait for the next keyframe to flush a fragment.
   const bitrate = video ? {videoBitsPerSecond:4_000_000, videoKeyFrameIntervalDuration:750} : {};
   for (const mimeType of candidates(video)) {
+    let candidate;
     try {
-      return new MediaRecorder(stream, {audioBitsPerSecond:160_000, ...bitrate, ...options, mimeType});
+      candidate = new MediaRecorder(stream, {audioBitsPerSecond:160_000, ...bitrate, ...options, mimeType});
+      begin?.(candidate);
+      return candidate;
     } catch (error) {
+      if (candidate) {
+        candidate.ondataavailable = candidate.onerror = candidate.onstop = null;
+        if (candidate.state==="recording" || candidate.state==="paused") candidate.stop();
+      }
       if (error.name !== "NotSupportedError") throw error;
     }
   }
@@ -205,7 +221,7 @@ export async function startCapture({
       if (!picture) throw new Error("Unable to capture video. Try audio only.");
       stream.addTrack(picture);
     }
-    const recorder=createRecorder(stream);
+    let recorder;
     const startedAt=Date.now(), start=performance.now(), chunks=[];
     let lastDraw=-Infinity, lastMeter=-Infinity, durationMs=0, peak=0, reason="", stopped=false;
     let writes=Promise.resolve(), resolveDone, rejectDone, journaled=0;
@@ -232,7 +248,7 @@ export async function startCapture({
       micTrack?.stop();
       return done;
     }
-    recorder.ondataavailable=event=>{
+    const saveChunk=event=>{
       if (!event.data.size) return;
       const index=chunks.length;
       chunks.push(event.data);
@@ -250,12 +266,12 @@ export async function startCapture({
         await onChunk(part,journaled++,info);
       }).catch(warn);
     };
-    recorder.onerror=event=>{
+    const reportError=event=>{
       const error=event.error || new Error("Recording was interrupted by the browser.");
       finish(error.message);
       warn(error);
     };
-    recorder.onstop=async()=>{
+    const finalize=async()=>{
       if (!stopped) finish("The recorder stopped unexpectedly.");
       release();
       // dataavailable for the tail precedes stop. Serialize saves so a late
@@ -292,7 +308,13 @@ export async function startCapture({
         warn(error);
       }
     }
-    recorder.start(1000);
+    createRecorder(stream,{},candidate=>{
+      recorder=candidate;
+      recorder.ondataavailable=saveChunk;
+      recorder.onerror=reportError;
+      recorder.onstop=finalize;
+      recorder.start(1000);
+    });
     if (onChunk && recorder.requestData) {
       flushTimer=setInterval(()=>{
         if (recorder.state==="recording") {

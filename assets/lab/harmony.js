@@ -1,4 +1,4 @@
-// Performance notes are separate from the chord/pose stored with each take.
+// Performance notes are separate from the chord stored with each take.
 // Each row is a colour, a bass note, a hand-voiced middle register, and
 // pairs of (beat, melody pitch). 60 = middle C. Times are local to the chord.
 const songs = {
@@ -89,7 +89,7 @@ export function colour(id,step,shift,octave,simplify) {
   if(!row)return null;
   const [suffix,bass,inside,tune]=row;
   const root=step.chord.match(/^[A-G][♭♯]?/)[0];
-  const rootMidi=Math.round(69+12*Math.log2(step.notes[0]/440));
+  const rootMidi=step.notes[0];
   const map={flats:root.includes("♭") || (!root.includes("♯") &&
     (["after-rain","tidal-glass"].includes(id) || ["F","C7","Gm","Dm","Fm"].includes(step.chord)))};
   const slash=suffix.includes("/") && suffix!=="6/9";
@@ -111,7 +111,7 @@ export function colour(id,step,shift,octave,simplify) {
   // tones taken out. The top line moves to the nearest remaining note.
   if(simplify){
     bottom=register(rootMidi,35+6*octave,46+6*octave);
-    mid=[0,7,12,step.major?16:15].map(n=>bottom+12+n);
+    mid=[0,7,12,12+step.notes[1]-rootMidi].map(n=>bottom+12+n);
     melody=melody.map((n,i)=>i%2?closest(n,mid):n);
   }
   return {id,label:simplify?step.chord:label,bass:bottom,mid,melody,...map,rootMidi,
@@ -130,7 +130,7 @@ export function choices(step) {
   const root=pc(rootMidi);
   const tones=new Set([bass,...mid].map(pc));
   const selected=new Set();
-  for(const delta of [0,step.major?4:3,7,10,2,9,11,5,8,1,6]){
+  for(const delta of [0,step.notes[1]-rootMidi,7,10,2,9,11,5,8,1,6]){
     const n=pc(root+delta);
     if(tones.has(n)&&!selected.has(pc(n-1))&&!selected.has(pc(n+1)))selected.add(n);
   }

@@ -12,6 +12,10 @@ From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open 
 - On phones you can drag a panel down from its handle or title. The close button and Escape also dismiss it.
 - The design respects the device’s reduced motion preference. Browsers with reduced transparency and increased contrast support also adjust the surfaces and controls.
 
+## GestureLab V2 instrument
+
+The V2 interface uses the independent recognition, mapping, Web Audio and Canvas modules in [src/engine](src/engine). Move your left palm over a chord tile and pinch your right thumb and index finger to play it. Release to play again. Use the pads without a camera. The original attribution, license texts and library notices are available in [Credits](credits.html).
+
 ## Original project
 
 [Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)

@@ -1,4 +1,5 @@
-import { MAJOR_SCALE } from "../music.js";
+import { diatonic } from "../../src/engine/music/index.js";
+import { KEYS } from "./score.js";
 
 // A provider receives the user's brief and optional overrides, and returns a
 // plain song snapshot. No prompt, key or recording leaves the browser.
@@ -31,12 +32,10 @@ const sounds = {
 const find = (items,match) => Object.keys(items).find(key => match(items[key]));
 export const moodNames = Object.keys(moods), genreNames = Object.keys(genres);
 export const accompaniment = genre => genres[genre][2];
-export const keys = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+export const keys = KEYS;
 
 export function chordFor(key,degree,seventh=false) {
-  const minor = [2,3,6].includes(degree);
-  const suffix = seventh ? (minor ? "m7" : degree===5 ? "7" : "maj7") : minor ? "m" : "";
-  return MAJOR_SCALE[key][degree-1]+suffix;
+  return diatonic(key, "major", 4, seventh)[degree-1].symbol;
 }
 
 export function generateLocal({prompt="",mood,genre,tone,bpm,difficulty,duration},iteration=0) {

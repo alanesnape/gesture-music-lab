@@ -1,27 +1,9 @@
 import {drawPreview} from "./ghost.js?v=next1";
 
-// Only describe the part of the pose the player needs to change.
-// The two diagrams still show the complete shapes, including the wrist.
-const leftNames=["","index only","index + middle","three fingers","four fingers","open hand","index + little","thumb, index + little"];
-const rightNames=["","index only","index + middle","three fingers","four fingers"];
-function fingerChange(a,b,side){
-  const was=a[side+"Fingers"],now=b[side+"Fingers"];
-  const add=now.filter(x=>!was.includes(x)),lower=was.filter(x=>!now.includes(x));
-  const label=side==="left"?"Left":"Right";
-  if(!add.length&&!lower.length)return "";
-  if(add.length+lower.length===1){
-    const finger=add[0]||lower[0];
-    return (add.length?"Lift ":"Tuck ")+side+" "+finger+(finger==="thumb"?"":" finger");
-  }
-  if(side==="left" && b.degree===5)return "Open left hand";
-  return label+" · "+(side==="left"?leftNames[b.degree]:rightNames[b.voicing]);
-}
+import { cues } from "./cues.js";
+
 export function changeInstruction(a,b){
-  const l=fingerChange(a,b,"left"),r=fingerChange(a,b,"right");
-  const wrist=a.major===b.major?"":b.major?"center wrist":"wrist right";
-  const left=wrist?(l?"Left · "+leftNames[b.degree]+", "+wrist:"Left · "+wrist):l;
-  if(left&&r)return left+" / Right · "+rightNames[b.voicing];
-  return left||r||"Keep both hands in place";
+  return a.slot===b.slot ? "Release and pinch again" : cues(b).left+" · Pinch again";
 }
 
 export function changeMarkup(){
