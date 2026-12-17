@@ -57,3 +57,7 @@ The 30-second first sound and three-minute performance are usability targets. Ti
 The experimental recognizer remains under src/engine. Its event model does not yet own the shipped instrument's audio, timing and capture behavior. The stage adapter is the point for a future parity-tested migration. The old instrument exposes additional sensitivity, wrist calibration and filter controls for this UI. This change leaves the independent engine, playground, engine tests and model tools intact.
 
 Root and parent IDs allow future remix relationships. Future shared performance IDs, duet sources, challenges, follows and moderated comments require a reviewed service, authorization checks and visibility rules before they appear in the UI. No social records are fabricated. A future remote generation provider can implement the same structured return contract behind a server boundary.
+
+## Parallel development check
+
+The gesture branch advanced from the audited 46df30c baseline to 26737a6 during implementation. Commits c16e685 and 26737a6 add an independent Web Audio instrument, mappings, a visual stage, ghost guidance, recording and playgrounds. They stay on their own branch. The frontend still runs the existing instrument through performance.js. A future switch must verify stored projects, timing, hand shapes, timbre, capture and accessibility against the product workflows. The recognizer-only description above applies to the starting baseline.

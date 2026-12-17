@@ -52,3 +52,7 @@ Set AXE_PATH to a local copy of axe.min.js to include the optional rules in scre
 No physical camera, microphone, touch hardware, iOS Safari, Android browser, screen reader, real email sign-in, native share sheet or cloud round trip was tested. The new independent engine was preserved and its unit suite passed. Its separate model playground and a live recognizer migration were outside this frontend change. Publishing, public profiles, messaging, engagement counters and online AI have no connected provider in this build.
 
 The five-second comprehension goal and the targets of first sound within 30 seconds and a first performance within three minutes need observed trials with new players. Automated results do not establish those usability outcomes.
+
+## Independent engine compatibility check
+
+During final verification the independent gesture branch advanced to 26737a6. Git computed a conflict-free combined tree with frontend 4ec48e6. A temporary archive of that tree passed all 139 Node tests across tests/engine, tests/music, tests/stage and tests/ux. This count includes the frontend branch's 61 tests. No merge or deployment occurred. The combined-tree check establishes source compatibility at those revisions. It does not validate running the shipping UI on the newer engine.
