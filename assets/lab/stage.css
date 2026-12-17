@@ -112,7 +112,6 @@
 .gml-stage .gs-hand, .gml-stage .gs-target {
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
 }
-.gml-stage .gs-tip img { transform: scaleX(-1) }
 .gml-stage .gs-hand b { font-size: 1rem; font-weight: 600 }
 .gml-stage .gs-hand span, .gml-stage .gs-target span { font-size: .9375rem; color: #e2e7f3; text-wrap: balance }
 .gml-stage .gs-target strong { font-size: clamp(2.75rem, 9cqi, 6.5rem); line-height: 1.15; letter-spacing: -.055em; font-weight: 580 }
@@ -314,7 +313,12 @@ html.performance-overlay { overflow: hidden }
 
 .gml-stage #stage[data-camera=live]:not([data-performance-mode=free]) { min-height:clamp(480px,48cqi,625px) }
 @container instrument (max-width:610px) {
-  .gml-stage #stage[data-camera=live]:not([data-performance-mode=free]) { min-height:clamp(508px,115cqi,620px) }
+  /* Keep both control rows and the upcoming chord clear of the left-hand tiles. */
+  .gml-stage #stage[data-camera=live]:has(#gsMode:not([hidden])) { min-height:clamp(508px,115cqi,620px) }
+  .gml-stage #stage[data-camera=live] #gsLiveTarget {
+    margin-right:0; max-width:49%; padding:4px 6px; font-size:.86rem; gap:4px;
+  }
+  .gml-stage #stage[data-camera=live] #gsLiveUpcoming { width:44px }
   .gml-stage #gsLiveTips { display:grid; grid-template-columns:1fr 1fr; align-items:center }
   .gml-stage #gsLiveTips div { text-wrap:balance }
 }

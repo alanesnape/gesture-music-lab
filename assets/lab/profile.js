@@ -2,7 +2,7 @@ import { cleanProfile, defaultProfile, speeds, styles, noteName, noteHz, detectP
 import { tones, escapeHTML as esc } from "./library.js";
 import { icon } from "./icons.js";
 const notes = Array.from({length:52},(_,i)=>[i+33,noteName(i+33)]);
-const gestures = [["original","As written"],["easy","Easier changes"],["fixed-right","Right index only"]];
+const gestures = [["original","As written"],["easy","Easier changes"],["fixed-right","Fixed pinch · thumb + index"]];
 const registers = [[-1,"Low"],[0,"Original"],[1,"High"]];
 const field = (name,label,entries,active)=>`<label class="rule"><span>${label}</span><span class="picker"><select id="mp-${name}">${entries.map(([v,label])=>`<option value="${esc(v)}" ${v===active?"selected":""}>${esc(label)}</option>`).join("")}</select>${icon("ChevronDown",16)}</span></label>`;
 const options = (name,label,p)=>field(name,label,[["","Not set"],...notes],p[name]??"");

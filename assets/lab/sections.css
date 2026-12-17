@@ -22,8 +22,6 @@
 .warm-note small{color:var(--label-2);font-size:.88rem}
 .warm-hands{display:flex;width:min(52%,10.5rem);justify-content:center}
 .warm-hands img{width:50%;min-width:0;aspect-ratio:1}
-.warm-hands img.minor{transform:rotate(-18deg)}
-.warm-hands img:last-child{transform:scaleX(-1)}
 :root[data-scheme=light] .warm-hands img{filter:invert(1) brightness(.73)}
 .sound-mark{position:absolute;right:.8rem;top:.6rem;color:var(--accent-text);opacity:0}
 .warm-key.sounding{background:var(--tint);box-shadow:0 0 0 1.5px var(--accent-text)}

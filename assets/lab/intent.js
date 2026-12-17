@@ -1,10 +1,11 @@
 // This module is shared by the browser and the gateway. It never initiates a
 // device request, writes a version, or treats a model's text as music data.
-import { arrange, customTemplate, chordName } from "./arrange.js";
+import { arrange, customTemplate } from "./arrange.js";
 import { templates } from "./catalog.js";
-import { readPose, horns, chordNotes, TONE_PRESETS } from "../music.js";
+import { toneIds as sounds } from "./score.js";
+import { slotCenter, slotAt } from "./cues.js";
+import { chord } from "../../src/engine/music/index.js";
 
-const sounds = Object.keys(TONE_PRESETS);
 const rates = [.5,.75,1,1.25,1.5];
 const profileChoices = {
   tone:["",...sounds], style:["",...new Set(templates.map(t=>t.style))],
@@ -74,27 +75,22 @@ export function validateRequest(body) {
   return {song,prompt:body.prompt.trim(),settings:{...body.settings},profile:{...p}};
 }
 
-// Round-trip each compiled shape through the same geometric decoder as the
-// instrument, without publishing any landmarks or injecting a performance.
-function modelHand(fingers, side, major=true) {
-  const points=Array.from({length:21},()=>({x:.5,y:.5}));
-  if (!major) points[0].x=.4;
-  points[4].x += (fingers.includes("thumb") ? .1 : -.1) * side;
-  ["index","middle","ring","little"].forEach((name,i)=>{
-    points[8+i*4].y=fingers.includes(name) ? .2 : .7;
-  });
-  return points;
-}
+// Verify the same layout that the stage uses, without creating a camera or
+// generating a gesture. Each tile must identify one audible harmony.
 function checkPlayable(score,settings) {
+  const tiles = new Map();
   for (const step of score.steps) {
-    const left=modelHand(step.leftFingers,-1,step.major), right=modelHand(step.rightFingers,1);
-    const pose=readPose(left,right);
-    if (!pose || horns(right) || Object.keys(step.pose).some(k=>pose[k]!==step.pose[k]) ||
-        chordName(pose,score.mappingKey)!==step.chord ||
-        chordNotes(pose,score.tonicHz).some((f,i)=>!Number.isFinite(f) || f<=0 || f!==step.notes[i]) ||
+    const center = slotCenter(step.slot, step.slots);
+    const pitches = chord(step.chord);
+    const id = step.notes.join(",");
+    if (!center || slotAt(step, center.x, center.y) !== step.slot ||
+        tiles.has(step.slot) && tiles.get(step.slot) !== id ||
+        pitches.length !== step.notes.length || step.notes.some((n, i) =>
+          !Number.isInteger(n) || n < 0 || n > 127 || n % 12 !== pitches[i] % 12) ||
         step.durationMs/settings.rate<=100) {
       reject("unplayable","These settings cannot be played reliably. Try a slower or simpler version.");
     }
+    tiles.set(step.slot, id);
   }
 }
 export function applyIntent(song,settings,intent) {
@@ -119,27 +115,16 @@ export function applyIntent(song,settings,intent) {
     next.rate=rates[index];
   } else if (intent.pace!=="keep") next.rate=Number(intent.pace);
   if (intent.harmony!=="keep") next.simplify=intent.harmony==="simplify";
-  if (intent.hands==="fixed-right") {
-    if (intent.harmony==="original" && before.canSimplify) {
-      reject("hand_conflict","A fixed index would change the original seventh chords. Choose which to keep.");
-    }
-    if (before.canSimplify) next.simplify=true;
-  }
+  // The same right-hand pinch plays every tile. The saved fixed-right and
+  // preserve-right preferences therefore require no harmonic substitution.
   if (intent.hands==="easy") next.optimize=true;
   if (intent.hands==="original") next.optimize=false;
   validateSettings(next);
   const after=arrange(song,next);
   checkPlayable(after,next);
-  if (intent.hands==="fixed-right" && after.steps.some(s=>s.rightFingers.join()!=="index")) {
-    reject("hand_conflict","A fixed right index cannot play all these chords. Keep the original hand shapes.");
-  }
-  if (intent.hands==="preserve-right" && after.steps.some((s,i)=>s.rightFingers.join()!==before.steps[i].rightFingers.join())) {
-    reject("hand_conflict","This change would move your right hand. Keep the original chords to preserve its shape.");
-  }
   // Do not present an unchanged performance as a new arrangement.
-  if (settings.tone===next.tone && settings.rate===next.rate && settings.shift===next.shift &&
-      settings.octave===next.octave && before.steps.every((s,i)=>
-        s.voicing===after.steps[i].voicing && s.degree===after.steps[i].degree)) {
+  if (settings.tone===next.tone && settings.rate===next.rate && before.steps.every((s,i)=>
+      s.slot===after.steps[i].slot && s.notes.join(",")===after.steps[i].notes.join(","))) {
     reject("unchanged","This arrangement already sounds and plays that way. Try another change.");
   }
   return next;

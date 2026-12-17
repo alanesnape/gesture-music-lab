@@ -1,10 +1,11 @@
 import { templates } from "./catalog.js";
 import { applyIntent } from "./intent.js";
+import { soundNames } from "./score.js";
 
 export const speeds = [.5,.75,1,1.25,1.5];
 export const styles = [...new Set(templates.map(t=>t.style))].sort();
 export const defaultProfile = () => ({low:null,high:null,tone:"",style:"",gesture:"original",rate:1,octave:0});
-export const soundNames = { guitar:"Nylon Guitar", cello:"Deep Cello", warmSynth:"Warm Synth", brightSynth:"Bright Synth", retroSynth:"Retro Synth" };
+export { soundNames };
 export function cleanProfile(value) {
   if (!value || typeof value.tone!=='string' || (value.tone!=="" && !Object.hasOwn(soundNames,value.tone)) ||
       (value.style!=="" && !styles.includes(value.style)) ||

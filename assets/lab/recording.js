@@ -42,12 +42,12 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
   if (ratios.includes(restore?.aspect)) aspect.value = restore.aspect;
   if (Number.isFinite(restore?.musicGain)) music.value = Math.round(restore.musicGain*100);
   if (Number.isFinite(restore?.vocalGain)) voice.value = Math.round(restore.vocalGain*100);
-  // A reused stage can still have the previous take’s monitor selected.
-  // Reset it to the requested output without asking for camera permissions.
+  // Background and output are separate. Only an explicit format choice
+  // or a retake should change an existing monitor preference.
   function alignMonitor() {
     if (format.value !== "audio") station.querySelector('button[data-mode="'+format.value+'"]')?.click();
   }
-  alignMonitor();
+  if (restore?.mode) alignMonitor();
   const levels = ()=>({musicGain:Number(music.value)/100, vocalGain:Number(voice.value)/100});
   const locked = ()=>status !== "idle";
   function hint() {
@@ -193,7 +193,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     refresh();
   },{signal});
   for (const input of [music,voice]) input.addEventListener("input",showLevels,{signal});
-  document.addEventListener("gesturelab:session",hint,{signal});
+  station.addEventListener("sessionchange",hint,{signal});
   signal.addEventListener("abort",()=>{
     controller?.abort();
     for (const el of toggles) el.disabled = false;

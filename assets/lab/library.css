@@ -111,8 +111,6 @@ textarea,#name,.panel .picker select,.messages .picker select{background:var(--b
 :is(#pose,[data-exit="pose"]) strong{font-size:1.7rem;letter-spacing:-.04em}
 .hand-cue{display:grid;justify-items:center;align-self:start;gap:4px}
 .hand-cue img{width:81px;transform:none}
-.hand-cue.right img{transform:scaleX(-1)}
-.hand-cue img.minor{transform:rotate(-18deg)}
 .hand-cue span{color:#dee6f5;font-size:.83rem}
 .source{margin-top:22px;line-height:1.6}
 .rows{border-top:1px solid var(--line)}

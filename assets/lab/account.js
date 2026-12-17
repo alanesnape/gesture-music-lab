@@ -3,7 +3,7 @@ import { config } from "./config.js";
 import { createCloud } from "./cloud.js";
 import { syncStudio } from "./sync.js";
 import { mediaFor } from "./take-store.js";
-import { readLibrary, escapeHTML as esc, storageKey, tones } from "./library.js";
+import { readLibrary, writeLibrary, needsRecovery, escapeHTML as esc, storageKey, tones } from "./library.js";
 import { icon } from "./icons.js?v=studio-ui1";
 
 export function sidebar(account) {
@@ -138,26 +138,29 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
     $("#sync-now span").textContent=active && banner.dataset.state==="syncing"?"Syncing…":"Sync Now";
     for(const b of host.querySelectorAll("button")) b.disabled=active;
   }
-  async function sync(resolve,expectedRevision) {
+  async function sync(resolve,expectedRevision,expectedMissing) {
     if (busy || signal.aborted) return;
     feedback("syncing","");lock(true);
     try {
-      const r=await syncStudio({cloud,userId:accountId,key,media,signal,resolve,expectedRevision});
+      const r=await syncStudio({cloud,userId:accountId,key,media,signal,resolve,expectedRevision,expectedMissing});
       if(signal.aborted) return;
       refresh();$("#sync-state").textContent=lastSync();
       const transfers=[r.uploaded && r.uploaded+" uploaded", r.downloaded && r.downloaded+" downloaded"].filter(Boolean);
       const message=transfers.length ? "Recordings · "+transfers.join(" · ")+".":"Sync complete. No recordings to transfer.";
-      feedback(r.pending?"warning":"success",message+(r.pending?" Sync again to finish removing unused files.":""));
+      feedback(r.pending?"warning":"success",message+(r.pending?" Cloud file deletion is paused. Removed recordings may still be in private storage.":""));
     } catch(e) {
       if(signal.aborted) return;
       if (e.code==="conflict" && e.conflicts?.length) {
         feedback("warning","Sync paused for review.");
-        dialog("Review changes",`<p>Both copies changed. Choose which edits to keep for the following items. Other changes will be combined.</p>
-          <p class="muted conflict-copy">${e.conflicts.map(esc).join(" · ")}</p><div class="actions">
+        const guidance=e.missing?.length
+          ? "Your choice applies to every item below. Choose the side that has a recording to restore it. Choosing the side where it’s missing removes it from My Studio on this device and in the cloud. Cancel keeps both copies unchanged."
+          : "Both copies changed. Choose which edits to keep for the following items. Other changes will be combined.";
+        dialog("Review changes",`<p>${guidance}</p>
+          <p class="muted conflict-copy">${e.conflicts.map(esc).join("<br>")}</p><div class="actions">
           <button id="resolve-local" class="btn">Keep This Device</button><button class="btn" id="resolve-cloud">Use Cloud</button>
           <button data-action="close" class="link">Cancel</button></div>`);
         for(const side of ["local","cloud"]) sheet.querySelector("#resolve-"+side).onclick=()=>{
-          sheet.close();sync(side,e.revision);
+          sheet.close();sync(side,e.revision,e.missing);
         };
       } else feedback("error",e.code && typeof e.code==="string" ? e.message : "Couldn’t sync. Keep your local copy and try again.");
     } finally {if(!signal.aborted) lock(false);}
@@ -169,15 +172,16 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
   catch {counts.textContent="Allow browser storage to access guest music.";return;}
   if(signal.aborted) return;
   const guest=readLibrary(storageKey);
+  const warning=needsRecovery(guest) ? " Some guest data can’t be copied. Sign out to export the guest library in My Studio." : "";
   const music=guest.versions.length+guest.bookmarks.length+guest.history.length+guest.recent.length;
   const changes=guestPreferenceChanges(guest);
   const fields=[];
   if(changes.profile) fields.push("Music Profile (voice range and playing preferences)");
   if(changes.freeTone) fields.push("Free Play sound ("+tones[changes.freeTone]+")");
   if(!music && !rows.length && !fields.length) {
-    counts.textContent="No guest music on this device.";return;
+    counts.textContent=warning || "No guest music on this device.";return;
   }
-  counts.textContent=`${music} library items · ${rows.length} recordings and drafts${changes.profile?" · Music Profile":""}${changes.freeTone?" · Free Play sound":""}`;
+  counts.textContent=`${music} library items · ${rows.length} recordings and drafts${changes.profile?" · Music Profile":""}${changes.freeTone?" · Free Play sound":""}${warning}`;
   copy.hidden=skip.hidden=$("#guest-note").hidden=false;
   skip.onclick=()=>{location.hash="studio";};
   copy.onclick=()=>{
@@ -196,12 +200,13 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
       if(busy || signal.aborted) return;
       const takes=checked("takes"), music=checked("music"), prefs=checked("profile");
       sheet.close();lock(true);feedback("copying","Copying guest music…");
+      let skipped=false;
       try {
         if(takes) {
           const current=await media.listTakes(), seen=new Set(current.map(t=>t.id));
           const additions=[];
           for(const row of rows) {
-            if(seen.has(row.id)) continue;
+            if(seen.has(row.id)) {skipped=true;continue;}
             const t=await guestMedia.getTake(row.id);
             if(!t?.complete || !t.blob?.size) throw Error();
             additions.push(t);
@@ -212,13 +217,18 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
         if(signal.aborted) return;
         const next=readLibrary(key);
         if(music) {
-          for(const k of ["versions","recent","history"]) next[k]=mergeItems(next[k],guest[k]);
+          for(const k of ["versions","recent","history"]) {
+            const merged=mergeItems(next[k],guest[k]);
+            if(merged.length<next[k].length+guest[k].length) skipped=true;
+            next[k]=merged;
+          }
           next.bookmarks=[...new Set([...next.bookmarks,...guest.bookmarks])];
         }
         if(prefs) Object.assign(next,changes);
-        localStorage.setItem(key,JSON.stringify(next));
+        writeLibrary(key,next);
         refresh();
-        feedback("success","Copied to this account on this device. Select Sync Now to upload.");
+        if (skipped) feedback("warning","Existing versions and recordings were left unchanged. Only new items were copied. Select Sync Now to upload.");
+        else feedback("success","Copied to this account on this device. Select Sync Now to upload.");
       } catch {feedback("error","Couldn’t copy every item. Your guest originals are still here. Check browser storage and retry.");}
       finally {if(!signal.aborted) lock(false);}
     };
