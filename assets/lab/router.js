@@ -28,6 +28,7 @@ export function createRouter() {
     read(){
       const next=resolve(location.hash);
       if(entry) positions.set(entry,scrollY);
+      if(positions.size>150)positions.delete(positions.keys().next().value);
       const state=history.state || {};
       const known=state.path===next.path && state.entry;
       entry=known||crypto.randomUUID();

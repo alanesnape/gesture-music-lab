@@ -21,7 +21,7 @@ function recordingProject(take) {
     if (s.rhythm && speeds.includes(s.speed)) settings.rate = s.speed;
     if (!Object.hasOwn(tones, settings.tone) || !speeds.includes(settings.rate)) return null;
     arrange(song, settings);
-    const guide = s.guideMode || s.project?.guide;
+    const guide = s.project?.guide || s.guideMode;
     return makeProject(song, settings, {
       name: take.title, uid: "take-" + take.id, parentId: s.project?.uid,
       guide: ["free","assisted"].includes(guide) ? guide : "guided",
@@ -102,7 +102,7 @@ async function shareTake(take, ctx) {
   }
 }
 
-export function mountPerformances(host, ctx) {
+export function mountPerformances(host, ctx, recentOnly=false) {
   const { signal, player, mini } = ctx;
   const key = ctx.storageKey + ".favoriteTakes";
   function favorites() {
@@ -122,11 +122,11 @@ export function mountPerformances(host, ctx) {
     } catch { ctx.notify("Couldn’t update Saved. Check your browser storage."); }
   }
 
-  const clips = templates.map(song => {
+  const clips = recentOnly?[]:templates.map(song => {
     const project = ctx.template(song);
     return {project, steps:arrange(song, project.settings).steps};
   });
-  host.innerHTML = `<div id="my-performances"></div>
+  host.innerHTML = recentOnly?'<div id="my-performances"></div>':`<div id="my-performances"></div>
     <section class="performance-section">
       <div class="section-head"><h2>GestureLab Originals</h2></div>
       <div class="performance-feed">${clips.map((item,i) => card(item,i,ctx)).join("")}</div>
@@ -136,7 +136,7 @@ export function mountPerformances(host, ctx) {
     for (const media of mine.querySelectorAll("video,audio")) if (media !== except && !media.paused) media.pause();
   }
   function update() {
-    if (mini.project && !mini.paused) pauseRecordings();
+    if (player.active && !player.paused) pauseRecordings();
     for (const demo of host.querySelectorAll(".performance-demo")) {
       const { project, steps } = clips[demo.closest("article").dataset.clip];
       const selected = mini.project?.uid === project.uid;
@@ -193,12 +193,12 @@ export function mountPerformances(host, ctx) {
 
   listTakes().then(rows => {
     if (signal.aborted) return;
-    const saved = rows.filter(t => t.complete && t.status === "saved");
+    const saved = rows.filter(t => t.complete && t.status === "saved").slice(0,recentOnly?3:rows.length);
     if (!saved.length) return;
     let ids = [];
     try { ids = favorites(); } catch { /* Keep recordings accessible. */ }
     mine.innerHTML = `<section class="performance-section">
-      <div class="section-head"><h2>Your Recordings</h2><a class="link" href="#studio/recordings">My Studio</a></div>
+      <div class="section-head"><h2>${recentOnly?"Made with GestureLab":"Your Recordings"}</h2><a class="link" href="#studio/recordings">My Studio</a></div>
       <div class="performance-feed">${saved.map(take => {
         const item = {take,project:recordingProject(take)};
         return card(item,clips.push(item)-1,ctx,ids);
@@ -206,7 +206,7 @@ export function mountPerformances(host, ctx) {
     </section>`;
     for (const media of mine.querySelectorAll("video,audio")) observer ? observer.observe(media) : load(media);
   }).catch(() => {
-    if (!signal.aborted) mine.innerHTML = '<p class="muted">Local recordings are unavailable in this browser.</p>';
+    if (!signal.aborted && !recentOnly) mine.innerHTML = '<p class="muted">Local recordings are unavailable in this browser.</p>';
   });
 
   host.addEventListener("click",e => {

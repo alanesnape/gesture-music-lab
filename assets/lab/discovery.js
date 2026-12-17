@@ -69,13 +69,15 @@ function resume(projects){
 }
 export function mountDiscovery(ctx,tab=""){
   const {main,sheet,signal,player,mini,projects}=ctx;
-  const list=templates.map(ctx.template);
+  const preference=ctx.library.profile;
+  const rank=s=>(s.style===preference?.style?2:0)+(s.tone===preference?.tone?1:0);
+  const list=templates.map(ctx.template).sort((a,b)=>rank(b.song)-rank(a.song));
   const featured=list.find(p=>p.uid==="blue-hour");
   const score=arrange(featured.song);
   const lineup=new Map(list.map(p=>[p.uid,p]));
   const get=k=>lineup.get(k);
   document.title="Explore · GestureLab";
-  main.innerHTML=subnav("explore",tab,tab?"Explore":"")+'<div id="discover"></div>';
+  main.innerHTML=(tab?'<h1 class="screen-name">Explore</h1>':"")+subnav("explore",tab)+'<div id="discover"></div>';
   const host=main.querySelector("#discover");
   if(tab==="performances")return mountPerformances(host,ctx);
   if(!tab){
@@ -89,7 +91,8 @@ export function mountDiscovery(ctx,tab=""){
       (continuing.length?group("Continue Creating",resume(continuing),'<a class="link" href="#studio">My Studio</a>'):"")+
       group("Easy to Play",albums(easy,ctx),'<a class="link" href="#explore/templates" data-easy>See All</a>')+
       group("Featured Templates",albums(more,ctx),'<a class="link" href="#explore/templates" data-all>All Templates</a>')+
-      group("Discover by Mood",`<div class="mood-rail">${Object.values(moods).map(m=>`<button class="btn" data-mood="${m}">${m}</button>`).join("")}</div>`);
+      '<div id="made-here"></div>'+group("Discover by Mood",`<div class="mood-rail">${Object.values(moods).map(m=>`<button class="btn" data-mood="${m}">${m}</button>`).join("")}</div>`);
+    mountPerformances(host.querySelector("#made-here"),ctx,true);
   }else{
     host.innerHTML=`<div class="find-songs">
       <div class="search-box">${icon("Search",19)}<input type="search" aria-label="Search templates" placeholder="Search songs, sounds or chords" value="${esc(filters.query)}" id="search"></div>

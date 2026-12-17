@@ -189,6 +189,10 @@ function render() {
     history.replaceState(null,"","#take/"+reviewing);
     return;
   }
+  if(route && history.state?.path!==location.hash.slice(1)){
+    clearTimeout(noticeTimer);
+    notice.hidden=true;
+  }
   const previous=route, previousId=activeProject?.song.id;
   routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();

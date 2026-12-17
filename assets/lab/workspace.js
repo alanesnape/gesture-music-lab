@@ -12,6 +12,7 @@ export function workspace({storageKey,customKey,notify,go,library,persist}){
   const sessionKey=id=>storageKey+".active."+id;
   function open(page,p){
     snapshots.set(p.uid,structuredClone(p));
+    if(snapshots.size>24)snapshots.delete(snapshots.keys().next().value);
     try{sessionStorage.setItem(sessionKey(p.uid),JSON.stringify(p));}catch{}
     go(page+"/"+p.uid);
   }

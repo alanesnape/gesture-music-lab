@@ -96,3 +96,6 @@
  .album-grid{grid-template-columns:1fr}
  .overture .btn svg{display:none}
 }
+
+.screen-name{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+@media(min-width:66rem){.pose-demo{margin-right:8%}}

@@ -1,45 +1,44 @@
-# Gesture Music Lab · Practice, Explore and Create
+# GestureLab
 
-This local interface for [Gesture Music Lab](https://github.com/alanesnape/gesture-music-lab/tree/ad8aa92180f423b03c48476a9707cc44106b3fc6) uses system fonts and [locally stored cover art](docs/ARTWORK.md). It follows your device appearance by default. Open the account button in the upper right to choose **Automatic**, **Light** or **Dark** under **Appearance**.
+**Your hands are the instrument.** Explore a piece, play it with gestures or chord pads, record a private take and share either the music or the exported file.
 
-From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open [Gesture Music Lab locally](http://127.0.0.1:8768/). No build step is required. Use the same browser, hostname and port to return to your locally saved takes. Camera hand tracking needs internet access to load its model.
+This is the frontend preview on `refactor/product-architecture-v2`. [The live site](https://alanesnape.github.io/gesture-music-lab/) runs a separate release. This branch keeps the independent gesture engine and its playground in place.
 
-- The [vector mark](favicon.svg) combines a handwritten G with a musical note. Select the mark to return home without a page reload.
-- Opening a visible cover in the grid moves its artwork to the editor. Use the editor’s back link to return to the same place in the grid.
-- Home opens on Blue Hour for first-time visitors. Once you play a piece, Home shows your most recently played arrangement and its settings. Tap a chord to hear the opening or choose Gesture Rhythm for the performance view.
-- Explore is the complete catalogue. Search all eight templates, filter by style and level, switch views, preview a song or bookmark it. Your Music Profile can move matching styles and sounds up the list.
-- Create lets you tap pads or type chords, audition your progression and open it in the editor. Its draft is kept in the current browser tab, separately from saved arrangements. The Free Play shortcut opens the instrument directly.
-- On phones you can drag a panel down from its handle or title. The close button and Escape also dismiss it.
-- The design respects the device’s reduced motion preference. Browsers with reduced transparency and increased contrast support also adjust the surfaces and controls.
+## Start playing
 
-## Gesture Rhythm
+From the repository root run `python3 -m http.server 57952 --bind 127.0.0.1`. Open [Explore](http://127.0.0.1:57952/#explore) in a current browser. The static app has no build step. Use the same browser profile and address when returning to local recordings.
 
-Choose Gesture Rhythm from Home or an arrangement. Select Start camera & audio. Match the two hand diagrams, then choose Start rhythm. The four count-in clicks give you time to prepare. The chord at the white line is your target. The longer its coloured bar, the longer you hold the shape. Watch the beat marks and the remaining seconds. Above the hands, the large pair shows your next chord. Gold highlights the hand that moves. The small pair shows the chord after that. The circle counts the beats until you switch. Watch for amber and listen for the rising clicks over the final two beats. Once the current hold is earned, try the new shape a little early. Ready turns green when your hands match, and the chord begins on the beat if you are still in position. A correct match lights up in mint.
+- **Explore** opens on the Blue Hour interactive demo. Tap a chord or choose Preview. Play This opens the stage directly. The mini player follows you through browsing pages.
+- **Create** offers a local arrangement generator, Free Play and Composer. Try “A nostalgic cello arrangement for walking home in the rain.” The generator recognizes a limited vocabulary. Open Music settings to choose an exact tempo, sound, mood, genre, duration or difficulty.
+- **My Studio** separates projects, recordings, published work and saved items. Open the profile button for Music Preferences, appearance, account controls, help or a shared code.
 
-Blue Hour starts with D for four beats, A for two, G for two, Em for three, G for one and D for four. Aim to hold the full length. Each chord requires correct hands and audible notes for at least 70% of its own duration. Once you reach 70%, the last notes ring to the end of the bar as you change hands. Only detected playing adds to the percentage. Pause to change speed or try Self-paced to learn each shape. Switching to Free removes the prompts.
+For a standalone guest preview, run `python3 tools/pack-preview.py . ../GestureLab-V2.html` and open the resulting file. Its embedded assets support playback, creation and recording without a server in the tested Chrome build. Browser storage and media support can differ for local files. Use the local server for normal development. Camera tracking downloads MediaPipe and its model when requested. The standalone file disables account access and cloud sync.
 
-For a rehearsal without the camera, start the rhythm and hold the on-screen Hold button or Space. Release and press again for the next chord. The result counts these holds separately. The metronome button silences practice clicks after the count-in. Clicks are excluded from the instrument recording.
+## Play by ear
 
-## Recording your performance
+Choose Remix to create a separate project. Change the sound or speed and compare an alternative before applying it. Save Version creates a snapshot. On supported arrangements, open Play along, then tap or slide across the keys. A S D F G H work on a keyboard. Hold a key for a short phrase, use Lock to repeat a chord or Loop to let the accompaniment continue. Start Playing opens the recording stage.
 
-Gesture Rhythm has three separate recording choices. Starfield video shows the chord names and tones you play, with beat cues during Rhythm. Press Record to start a take and its count-in, then Stop to review and export the video. Camera video records the camera picture after you enable the camera, and Audio only records sound. You can use the camera for tracking while recording the stars. Check the record button before starting. Older Starfield videos contain only the original visuals. To include yourself, choose Retake with camera and record a new take.
+Guided shows your current hand positions and the next two shapes. Gold highlights the hand that changes. The white line marks the beat. Blue Hour begins with D for four beats, A for two, G for two, Em for three, G for one and D for four. Match at least 70% of each chord's duration to earn the hold. Notes can ring through the transition as you prepare the next pose. Assisted reduces the hand prompts. Self-paced waits for you. Freestyle removes the targets.
 
-## Play along
+For a camera-free rehearsal, use Play with pads, then hold the highlighted chord or Space. Release and press again for the next chord. Pause to change the practice speed. The stage has separate controls for sound, camera and recording. No hardware is requested on arrival.
 
-On Home, or in any of the eight templates in Explore, press a coloured key to bring in the band. You can also start with Preview and take over the melody without interrupting the bass. Play with A S D F G H, tap, or glide across the keys. Playing higher on a key gives a stronger attack. Hold one key to hear a short phrase in the rhythm of that song.
+## Record and share
 
-Select a chord name to jump to it. Lock repeats that chord until released. Loop starts the accompaniment on its own, and Stop or Escape ends the jam. Try Blue Hour for the descending bass or Sunday Coffee for a swung rhythm. The small hand-shape labels still show the basic chords. Play along shows the full harmony including colour tones and inversions.
+Stage settings offer Starfield, camera video or audio where the browser supports them. Choose landscape, portrait or square for video. Camera monitoring and recording the camera are separate choices. The microphone starts off. The default Starfield recording excludes the timing guide, with an option to include it. Ghost hand targets stay off the exported media.
 
-The keyboard is for live playing. Recording remains available in the performance view for gestures and chord pads. Progressions entered under Create retain their original user-defined notes.
+Stop opens a private preview. Review the actual media, rename it, retake, save, export or trim a copy where supported. Export important files before clearing site data. Public posting and community accounts are unavailable.
 
-## Original project
+Share arrangement creates a link containing validated musical settings. Private titles, recordings, notes, account data and prompts stay out of the link. Anyone with a compatible build can play or remix the music. Localhost URLs work on the host computer. For the standalone preview use Copy Code and **Open shared arrangement** in the other copy. Sharing a recording is a separate, explicit file action.
 
-[Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)
+Email sign-in remains limited by the existing team configuration. Use Cloud Sync → Sync Now for supported private data. New project drafts, detailed arrangement settings, private notes, local favorites and play history stay in the current browser. The service schema is unchanged. No online AI provider is enabled.
 
-Play one of eight original arrangements, change the key and sound, and record with a camera, Starfield, or audio only. Try **My Studio → Music Profile** and listen to two versions side by side. You can use the chord pads without camera access.
+## Engineering
 
-Guest recordings stay in the current browser. Export a copy before clearing site data. Email access is limited to project team members during testing. Open the latest sign-in link in the same browser on the same device. Cloud transfers require **Sync Now**. Public posts, chat and online AI arrangement are not enabled.
+- [Architecture and development baseline](docs/PRODUCT_ARCHITECTURE_V2.md)
+- [User flows](docs/USER_FLOWS.md) · [Routes](docs/ROUTE_MIGRATION.md) · [Design system](docs/DESIGN_SYSTEM.md)
+- [Regression report and reproduction steps](docs/UX_TEST_REPORT.md)
+- [Independent gesture engine](docs/GESTURE_ENGINE.md) · [Migration plan](docs/MIGRATION_PLAN.md) · [Artwork](docs/ARTWORK.md)
 
-This branch contains the static GitHub Pages release. See the [release procedure](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/PAGES.md) for checks and rollback.
+## Credits
 
 Adapted by Fanqi Zhu from [Gesture Synth by Eric Wei](https://github.com/ericwei97-cloud/gesture-synth). The [license](LICENSE) covers personal, educational and non-commercial use with attribution. Commercial use requires the original author's permission. [Lucide icon license](assets/lab/LUCIDE-LICENSE.txt).

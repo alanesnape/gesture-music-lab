@@ -163,7 +163,7 @@ function draw(ctx, side, step, pos, feedback, small = false) {
 
 const sides = ["left","right"];
 function brush(canvas, w, h) {
-  const ratio=canvas.id==="featured-pose"?Math.max(1,canvas.clientWidth/w):1;
+  const ratio=canvas.id==="featured-pose"||canvas.closest(".performance-demo")?Math.max(1,canvas.clientWidth/w):1;
   const dpr = Math.min(2, window.devicePixelRatio || 1)*ratio;
   const ctx=canvas.getContext("2d"), width=Math.round(w*dpr), height=Math.round(h*dpr);
   if (canvas.width !== width || canvas.height !== height) {
