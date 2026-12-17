@@ -14,13 +14,15 @@ export function sidebar(account) {
 
 export function accountSettings({account,dialog,sheet,freeTone,chooseTone,notify,select}) {
   const $=s=>sheet.querySelector(s);
-  dialog(account?"Account":"Guest Settings",`<p class="muted account-copy">${account ? esc(account.email)+" · Use Sync Studio to transfer changes between devices." :
+  dialog(account?"Account Settings":"Guest Settings",`<p class="muted account-copy">${account ? esc(account.email)+" · Use Sync Studio to transfer changes between devices." :
     "Your music stays in this browser. Anyone using this browser profile can open guest recordings."}</p>
     ${!account && authEnabled()?'<button class="btn primary account-sign" id="sign-in">Sign In</button>':""}
-    <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Profile${icon("ChevronRight",17)}</a>
-    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Sync Studio${icon("ChevronRight",17)}</a>`:""}
+    <a class="settings-link" href="#profile" data-action="close">${icon("AudioLines")}Music Preferences${icon("ChevronRight",17)}</a>
+    ${account?`<a class="settings-link" href="#cloud" data-action="close">${icon("Cloud")}Cloud Sync${icon("ChevronRight",17)}</a>`:""}
     <label class="rule">Appearance${select("Appearance","appearance",[["auto","Automatic"],["light","Light"],["dark","Dark"]],document.documentElement.dataset.appearance)}</label>
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(chooseTone.tones),freeTone)}</label>
+    <button type="button" class="settings-link" data-action="import">${icon("Music2")}Open shared arrangement${icon("ChevronRight",17)}</button>
+    <details class="rule-help"><summary>Help</summary><p>Choose Play This, enable sound, then tap a chord or use your camera. Follow the next hand pose as the beat fills. Record a take and find it under My Studio → Recordings.</p></details>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a>
       ${account?'<button class="link danger" id="sign-out">Sign Out</button>':""}</div>`);
   $("#appearance").onchange=e=>{
@@ -108,7 +110,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
         <span><strong>Sync across devices</strong><span>Use Sync Now on each device to share changes, including deletions.</span></span>
         ${icon("ChevronDown",20)}</summary>
         <div class="sync-details"><p>After making changes, sync here first. Then sign in to the same account on your other device and sync again.</p>
-        <p>Your recordings, finished drafts, saved templates, versions, practice history and music preferences sync privately. Message drafts stay on this device.</p></div>
+        <p>Private sync includes recordings, saved templates, basic versions, history and music preferences. Project drafts, new arrangement details, playback activity and private notes stay on this device.</p></div>
       </details>
     </div></div>`;
   const result=$("#cloud-result"), banner=$(".cloud-banner");
@@ -181,7 +183,7 @@ export async function cloudView(host,{account,key,signal,dialog,sheet,refresh}) 
   copy.hidden=skip.hidden=$("#guest-note").hidden=false;
   skip.onclick=()=>{location.hash="studio";};
   copy.onclick=()=>{
-    dialog("Copy guest music?",`<p>Copy the guest library to ${esc(account.email)} on this device. Your guest originals will stay here. Use Sync Now afterwards to upload.</p>
+    dialog("Copy guest music?",`<p>Copy guest recordings, saved templates, basic versions and history to ${esc(account.email)} on this device. Your guest originals will stay here. Use Sync Now afterwards to upload.</p>
       <div class="import-choices">
       ${music?'<label><input id="include-music" type="checkbox" checked> Templates, versions and practice</label>':""}
       ${rows.length?'<label><input id="include-takes" type="checkbox"> Recordings and finished drafts</label>':""}

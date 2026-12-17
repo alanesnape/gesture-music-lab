@@ -1,24 +1,52 @@
-/* Post-take playback and local media library. All selectors stay inside those surfaces. */
-.tk-list .row{padding:14px 0}
-.tk-list .row:focus-visible{border-radius:10px}
-.tk-list .row:hover b{color:var(--accent-text)}
-.tk-mark{width:54px;height:54px;display:grid;place-items:center;background:var(--tint);color:var(--accent-text);border-radius:14px;flex:none}
-.tk-copy{flex:1;min-width:0;overflow-wrap:anywhere}
-.tk-date{white-space:nowrap}
+/* Private recording review. The video itself is never cropped. */
+.tk-review{max-width:80rem;margin-inline:auto}
+.tk-review .tk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem}
+.tk-top .link{font-size:.96rem;min-height:44px}
+.tk-top span,.tk-foot small,.tk-publishing,.tk-storage{color:var(--label-2);font-size:.88rem}
+.tk-review .tk-heading h1{font-size:clamp(1.65rem,2.7vw,2.85rem);letter-spacing:-.04em}
+.tk-review .tk-heading .round{flex:none}
+.tk-review .tk-state{font-size:1.08rem;font-weight:620;color:var(--label)}
+.tk-storage{margin-top:.34rem;line-height:1.43;text-wrap:pretty}
+.tk-storage a{color:var(--accent-text);font-weight:550}
+.tk-publishing{margin-top:.87rem;font-size:.84rem}
+.tk-review .tk-commands .btn{white-space:normal;text-align:center;min-height:44px}
+.tk-review .tk-commands [aria-expanded=true]{color:var(--label);box-shadow:inset 0 0 0 1.5px var(--accent-text)}
+.tk-review .tk-foot{margin-top:.88rem;padding-top:.38rem}
+.tk-foot .link{min-height:44px;font-size:.93rem}
+.tk-review #take-temporary{background:var(--tint);color:var(--accent-text)}
+.tk-review #take-temporary:not([hidden])~.tk-commands #take-export{order:-1}
+.tk-screen video{min-height:8rem}
+.tk-preview:has(audio){grid-template-columns:minmax(0,1fr)}
 .tk-heading,.tk-edit-header,.tk-foot{display:flex;align-items:center;gap:12px}
 .tk-heading h1{max-width:100%;min-width:0;overflow-wrap:anywhere}
 .tk-heading .round{color:var(--accent-text);background:var(--surface)}
-.tk-review .back{margin-bottom:8px}
 .tk-detail,.tk-state,.tk-edit-header span{color:var(--label-2)}
 .tk-detail{margin:10px 0 24px;font-variant-numeric:tabular-nums}
 .tk-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,28%);gap:clamp(20px,3vw,42px);align-items:start}
 .tk-preview{display:grid;justify-items:center;align-content:center;gap:16px;color:white;background:#101115;border-radius:21px;overflow:hidden}
-.tk-preview video{display:block;width:100%;max-height:65vh;object-fit:contain}
+.tk-preview video{display:block;width:100%;max-height:clamp(10rem,calc(100svh - 21rem),65svh);object-fit:contain}
+.tk-media{min-width:0}
+.tk-preview:has(video){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;align-items:center}
+.tk-screen{position:relative;display:grid;place-items:center;width:100%;min-width:0}
+.tk-screen video{cursor:pointer}
+.tk-screen #take-cover{position:absolute;display:grid;place-items:center;color:#fff;background:#07091e97;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px #ffffff50,0 3px 24px #0002;border-radius:50%;width:clamp(52px,6vw,74px);aspect-ratio:1;padding-left:3px}
+#take-cover .icon,#take-play .icon{fill:currentColor;stroke-width:1.6}
+#take-play[aria-label="Replay video"] .icon{fill:none}
+.tk-transport{display:flex;align-items:center;width:100%;gap:2px;min-height:54px;background:#171821;padding:4px 8px;box-shadow:inset 0 1px #ffffff16}
+.tk-transport button{flex:none;width:44px;min-height:44px;border-radius:50%;display:grid;place-items:center;position:relative}
+.tk-transport button:focus-visible,.tk-preview #take-cover:focus-visible{outline:2px solid white;outline-offset:-2px}
+.tk-transport button:hover{background:#ffffff17}
+.tk-transport #take-seek{flex:1;min-width:0;width:0;margin:0 6px 0 3px;height:44px;padding:0;cursor:pointer;accent-color:#fff;background:transparent;color-scheme:dark}
+.tk-transport #take-time{font-variant-numeric:tabular-nums;letter-spacing:0;color:#eeeef2;font-size:.82rem;white-space:nowrap;margin:0 3px}
+#take-mute[aria-pressed=true]::after{content:"";position:absolute;transform:rotate(-45deg);width:22px;height:2px;border-radius:3px;background:white;box-shadow:0 0 0 2px #171821}
+.tk-preview:fullscreen{border-radius:0;background:black}
+.tk-preview:fullscreen .tk-screen video{max-height:calc(100dvh - 54px)}
+.tk-origin{display:flex;flex-wrap:wrap;gap:0 .65rem;align-items:center;justify-content:space-between;font-size:.91rem;color:var(--label-2);margin-top:12px}
+.tk-origin .link{font-size:inherit}
 .tk-preview:has(audio){padding:clamp(18px,3vw,40px);background:linear-gradient(150deg,#101b34,#183d72 66%,#2e639c);min-height:300px}
 .tk-preview audio{width:100%;min-width:0;color-scheme:light}
 .tk-wave{display:block;width:100%;height:auto}
 .tk-audio-icon{padding:18px}
-.tk-state{font-weight:550}
 .tk-commands{display:grid;gap:10px;margin-top:18px}
 .tk-commands .btn{padding-inline:12px}
 .tk-foot,.tk-edit-header{justify-content:space-between;flex-wrap:wrap}
@@ -36,14 +64,24 @@
 @media(max-width:720px){
   .tk-layout,.tk-ranges{grid-template-columns:minmax(0,1fr)}
   .tk-layout{gap:17px}
-  .tk-preview video{max-height:55vh}
   .tk-preview:has(audio){min-height:210px}
-  .tk-commands{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px}
+  .tk-commands{gap:9px}
   .tk-commands .primary{grid-column:1/-1}
   .tk-ranges{gap:3px}
   .tk-heading h1{line-height:1.15}
-  .tk-list .tk-date{display:none}
-  .tk-list .row{gap:10px}
-  .tk-mark{width:44px;height:44px}
-  .tk-detail{font-size:.9rem}
+  .tk-detail{font-size:.87rem;margin:.38rem 0 .9rem}
+  .tk-review .tk-top{margin-bottom:.33rem}
+  .tk-top span,.tk-storage,.tk-publishing{font-size:.82rem}
+  .tk-commands{margin-top:.78rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tk-commands>.btn:last-child:nth-child(even){grid-column:1/-1}
+  .tk-review .tk-commands>.btn{font-size:.88rem;gap:.32rem;padding-inline:.45rem}
+  .tk-review .tk-origin{font-size:.83rem;line-height:1.36}
+  .tk-review .tk-origin .link{min-height:40px}
+}
+@media(max-width:51rem){
+  .tk-preview:not(:fullscreen) video{max-height:clamp(9rem,calc(100svh - 24.75rem - env(safe-area-inset-bottom)),62svh)}
+}
+@media(max-width:390px){
+  .tk-transport{padding-inline:2px;gap:0}
+  .tk-transport #take-time{margin:0;font-size:.74rem}
 }

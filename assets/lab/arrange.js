@@ -1,5 +1,7 @@
+import { generatedColour } from "./generated-backing.js";
 // Compile templates to the same poses and frequencies as the live instrument.
 // See ../music.js (Gesture Synth, Eric Wei) for the authoritative voicings.
+import { colour } from "./harmony.js";
 import { MAJOR_SCALE, TONE_PRESETS, chordNotes } from "../music.js";
 
 const KEYS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
@@ -151,6 +153,7 @@ export function arrange(template, { shift = 0, octave = 0, simplify = false, opt
       beats, durationMs: 60000 * beats / template.bpm,
     };
   }));
+  for (const step of phrases.flat()) step.colour=template.backing ? generatedColour(template.backing,step,simplify) : colour(template.id,step,shift,octave,simplify);
   return {
     mappingKey, tonicHz, shift, octave, phrases, steps: phrases.flat(), bpm: template.bpm,
     timing: template.timing, canSimplify: chords.some(chord => chord.canSimplify),

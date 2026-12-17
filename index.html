@@ -34,20 +34,31 @@
   <link rel="stylesheet" href="./assets/lab/base.css?v=studio-ui1">
   <link rel="stylesheet" href="./assets/lab/library.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/stage.css">
-  <link rel="stylesheet" href="./assets/lab/recording.css">
-  <link rel="stylesheet" href="./assets/lab/takes.css">
+  <link rel="stylesheet" href="./assets/lab/recording.css?v=hold1">
+  <link rel="stylesheet" href="./assets/lab/takes.css?v=hold1">
   <link rel="stylesheet" href="./assets/lab/auth.css">
   <link rel="stylesheet" href="./assets/lab/personal.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/apple.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/apple-editor.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/apple-stage.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/sections.css?v=1">
-  <script type="module" src="./assets/lab/app.js?v=sections-1"></script>
+  <link rel="stylesheet" href="./assets/lab/jam.css?v=jam1">
+  <link rel="stylesheet" href="./assets/lab/hold.css?v=next1">
+  <link rel="stylesheet" href="./assets/lab/shell.css">
+  <link rel="stylesheet" href="./assets/lab/discovery.css">
+  <link rel="stylesheet" href="./assets/lab/performances.css">
+  <link rel="stylesheet" href="./assets/lab/mini.css">
+  <link rel="stylesheet" href="./assets/lab/creation.css">
+  <link rel="stylesheet" href="./assets/lab/editor.css">
+  <link rel="stylesheet" href="./assets/lab/stage-v2.css">
+  <link rel="stylesheet" href="./assets/lab/studio.css">
+  <link rel="stylesheet" href="./assets/lab/sharing.css">
+  <script type="module" src="./assets/lab/app.js?v=architecture2"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header id="sidebar">
-    <a class="brand" href="#home"><img src="./favicon.svg?v=coda" width="42" height="42" alt=""><span>Gesture Music Lab</span></a>
+    <a class="brand" href="#explore"><img src="./favicon.svg?v=coda" width="42" height="42" alt=""><span>GestureLab</span></a>
     <nav aria-label="Main"><span class="selection" aria-hidden="true"></span></nav>
     <div class="user-tools">
       <button class="round" data-action="search" title="Search templates" aria-label="Search templates"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="10" cy="10" r="7.25"/><path d="m15.25 15.25 6 6"/></svg></button>
@@ -62,6 +73,7 @@
       <footer><span>Fanqi Zhu · Adapted from Eric Wei’s Gesture Synth</span> <a href="./LICENSE" target="_blank" rel="noopener">License</a></footer>
     </div>
   </div>
+  <aside id="mini" aria-label="Music preview" hidden></aside>
   <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
   <div id="notice" role="status" hidden></div>
 </body>

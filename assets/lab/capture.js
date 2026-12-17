@@ -1,4 +1,4 @@
-// The recorder taps only the live instrument's post-limiter output. Nothing in
+// The recorder taps the active performance after its limiter. Nothing in
 // this file starts a note, advances a lesson or reads pixels from the UI.
 import { makeStarfield } from "./recording-stars.js";
 
@@ -118,10 +118,10 @@ function monitor(context, input) {
 }
 
 // source belongs to the caller. It must be the post-limiter live instrument
-// node, not a speaker capture, scheduled accompaniment or template audition.
+// node of the active performance or game. It never captures system audio.
 export async function startCapture({
   source, video, mode="starfield", aspect="16:9", mic=false, musicGain=1, vocalGain=1,
-  signal, onChunk, onMeter, onError
+  signal, onChunk, onMeter, onError, drawFrame
 }={}) {
   if (signal?.aborted) throw abortError();
   if (!captureSupport(mode)) throw new Error("Recording is unavailable in this browser or format.");
@@ -198,7 +198,7 @@ export async function startCapture({
       canvas.height=height;
       const ctx=canvas.getContext("2d", {alpha:false});
       if (!ctx) throw new Error("This browser could not initialize the video canvas.");
-      draw=webcam ? drawCamera(ctx,video) : makeStarfield(ctx);
+      draw=webcam ? drawCamera(ctx,video) : drawFrame ? (...args)=>drawFrame(ctx,...args) : makeStarfield(ctx);
       draw(0,0,bands,binHz);
       const visualStream=ownStream(canvas.captureStream(30));
       const picture=visualStream.getVideoTracks()[0];

@@ -1,0 +1,106 @@
+.arrangement {
+  --panel-space:clamp(1rem,1.8vw,1.65rem);
+  max-width:75rem; margin:auto; padding-bottom:2rem;
+}
+.arr-row,.arr-actions,.arr-bpm {display:flex; align-items:center; gap:.75rem}
+.arr-row {justify-content:space-between}
+.arr-toolbar {margin-bottom:1.4rem; gap:1.35rem}
+.arr-toolbar small {margin-right:auto; color:var(--label-2)}
+.arr-toolbar .round {background:var(--surface)}
+#changes-history {font-size:.9rem; color:var(--label)}
+.arr-hero {
+  display:grid; align-items:center; grid-template-columns:clamp(10rem,14vw,12rem) minmax(0,1fr);
+  gap:.95rem clamp(1.3rem,2vw,2.1rem);
+}
+.arr-hero .cover.small {
+  grid-row:1/3; width:100%; aspect-ratio:1; border-radius:var(--curve);
+  box-shadow:0 5px 16px #11112812,0 0 0 1px var(--line);
+}
+.arr-hero h1 {font-size:clamp(2.1rem,3.7vw,3.5rem); margin:.2rem 0 .42rem; overflow-wrap:anywhere}
+.arr-hero p {color:var(--label-2); text-wrap:pretty; overflow-wrap:anywhere}
+.arr-hero .arr-meta {font-weight:590; color:var(--accent-text); font-size:.93rem}
+.arr-actions {align-self:start; flex-wrap:wrap}
+.arr-actions .btn:not(.primary) {background:var(--surface)}
+#arr-preview[aria-pressed=true] {background:var(--tint); color:var(--accent-text)}
+#arr-preview .icon {fill:currentColor}
+.arr-quick {margin:clamp(1.45rem,2.3vw,2.2rem) 0 1.4rem}
+.arrangement h2 {font-size:clamp(1.16rem,1.5vw,1.45rem)}
+.arr-quick h2 {margin-bottom:.85rem}
+.arr-quick .quick-picks {display:flex; flex-wrap:wrap; gap:.55rem}
+.arr-quick .quick-picks button {border:1px solid var(--line); box-shadow:none; border-radius:2rem; font-size:.9rem}
+.arr-body {display:grid; align-items:start; gap:var(--space); grid-template-columns:minmax(20rem,1fr) minmax(0,2fr)}
+.arr-controls,.arrangement .improv,.arr-score {
+  padding:var(--panel-space); border-radius:var(--curve); background:var(--bg-grouped);
+  box-shadow:0 1px 3px #08082008,0 0 0 1px var(--line);
+}
+.arr-controls {padding-block:calc(var(--panel-space) - .35rem)}
+.arr-controls .rule {padding-block:.48rem; min-height:3.55rem}
+.arr-controls .picker {max-width:60%}
+.arr-controls .arr-row {margin-bottom:.35rem}
+.arr-controls .stepper output {font-variant-numeric:tabular-nums}
+.arr-controls .pitch {margin:1rem 0}
+.arr-controls .arr-bpm {font-size:.9rem; color:var(--label-2); gap:.52rem}
+.arr-controls #bpm {
+  text-align:center; color:var(--label); background:var(--surface); width:5rem; height:44px;
+  font-size:1rem; font-weight:560; padding:.35rem; border-radius:.7rem;
+}
+.arrangement summary {min-height:44px; cursor:pointer; padding:.62rem 0; font-weight:590}
+.arr-controls summary {border-top:1px solid var(--line); color:var(--accent-text)}
+.arrangement .improv {margin:0}
+.arrangement .melody button {min-height:clamp(6rem,9.5vw,9rem)}
+.arrangement .improv .jam-chords button {min-width:2.85rem; padding-inline:.12rem}
+.arr-score {padding-block:.65rem}
+#arr-jam:not(:empty) + .arr-score {margin-top:var(--space)}
+.arr-score[open] {padding-bottom:var(--panel-space)}
+.arr-score[open] .phrases {margin-bottom:0}
+.arr-score .phrase {align-items:baseline}
+.arr-score .phrase span {width:auto; min-width:4rem}
+.arrangement .source {margin-top:1rem; font-size:.81rem}
+.variant>div {min-width:0; overflow-wrap:anywhere}
+@media(max-width:61rem) {
+  .arr-body {grid-template-columns:minmax(18rem,1fr) minmax(0,1.65fr)}
+  .arrangement .improv .jam-chords {display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); overflow:visible}
+  .arrangement .improv .jam-chords button {min-width:0; font-size:.92rem}
+  .arrangement .melody b {font-size:1.2rem}
+  .arr-controls .rule {font-size:.91rem}
+  .arr-controls .picker select {padding-left:.25rem}
+}
+@media(max-width:49rem) {
+  .arr-body {grid-template-columns:minmax(0,1fr)}
+  .arr-hero {grid-template-columns:clamp(6rem,21vw,9rem) minmax(0,1fr); gap:1rem}
+  .arr-actions {grid-column:1/-1}
+  .arr-hero .cover.small {grid-row:auto}
+  .arr-hero h1 {font-size:clamp(1.65rem,5.6vw,2.15rem)}
+  .arr-hero p {font-size:.92rem}
+  .arr-toolbar {margin-bottom:1.1rem; gap:.55rem}
+  .arr-toolbar .link {gap:.25rem}
+  .arr-toolbar .round {flex:none}
+  .arrangement .improv .jam-chords button {font-size:.88rem}
+  .arr-quick .quick-picks {gap:.5rem}
+}
+@media(max-width:35rem) {
+  .arr-hero {gap:.85rem; grid-template-columns:5.2rem minmax(0,1fr)}
+  .arr-hero .arr-meta {font-size:.78rem}
+  .arr-hero p:not(.arr-meta) {display:none}
+  .arr-actions {display:grid; grid-template-columns:auto auto; gap:.55rem}
+  .arr-actions .btn {font-size:.89rem; padding:.65rem .4rem}
+  #arr-play {grid-column:1/-1}
+  #arr-saved {font-size:.74rem}
+  #changes-history {font-size:.8rem}
+  .arr-toolbar {gap:.4rem}
+  .arr-quick {margin:1.25rem 0 1.2rem}
+  .arr-quick .quick-picks {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.42rem}
+  .arr-quick .quick-picks button {font-size:.84rem; justify-content:center; padding:.3rem}
+  .arrangement .melody b {font-size:clamp(.95rem,4.8vw,1.18rem)}
+  .arrangement .improv {padding-inline:.75rem}
+  .arr-score .phrase {display:block}
+  .arr-score .phrase span {display:block; margin-bottom:.35rem}
+}
+@media(max-width:24rem) {
+  .arrangement .improv .jam-chords {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .arr-toolbar .link .icon,.arr-quick .quick-picks .icon {display:none}
+  #arr-back .icon {display:block}
+  .arr-controls .stepper button {font-size:.85rem}
+}
+.arrangement .improv .jam-chords:has(button:nth-child(11)) {display:flex; overflow:auto}
+.arrangement .improv .jam-chords:has(button:nth-child(11)) button {min-width:4.65rem}

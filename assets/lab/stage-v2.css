@@ -1,0 +1,129 @@
+/* Keep the transport, gesture target and touch pads in the same viewport. */
+#instrument.stage-v2{display:flex;flex-direction:column;gap:.65rem;min-height:calc(100svh - 56px - var(--safe) - 1rem);background:none;box-shadow:none}
+#instrument.stage-v2.is-performing{min-height:100dvh;padding:calc(.55rem + env(safe-area-inset-top)) .55rem calc(.55rem + env(safe-area-inset-bottom));background:var(--bg)}
+.stage-v2 .stage-console,.stage-v2 .stage-pads{display:flex;align-items:center;justify-content:center;gap:.5rem}
+.stage-v2 .stage-console{flex-wrap:wrap}
+.stage-v2 .stage-console>.gs-select{min-width:0;margin-right:auto}
+.stage-v2 .stage-console :is(#toneSelect,#gsSettings,#cameraToggle,#audioToggle){background:var(--surface);border-radius:13px;white-space:nowrap}
+.stage-v2 .stage-console #toneSelect{width:100%;min-width:0}
+.stage-v2 .stage-console :is(#cameraToggle,#audioToggle)[aria-pressed=true]{background:var(--tint);color:var(--accent-text)}
+.stage-v2 .stage-console #capture-slot{order:0;margin:0;padding:0;align-self:center;border:0}
+.stage-v2 #capture-slot #rec-toggle{border-radius:13px;white-space:nowrap;min-height:44px;gap:.45rem;padding-inline:.75rem}
+.stage-v2 #capture-slot #rec-toggle i{flex:none;width:19px;height:19px}
+.stage-v2 .stage-console #gsMode{background:var(--surface);color:var(--label-2);gap:1px;border:0;padding:3px;margin:0 auto 0 0}
+.stage-v2 .stage-console #gsMode button{font-size:.88rem;min-width:0;min-height:40px;padding-inline:clamp(.55rem,1.2cqi,1.1rem)}
+.stage-v2 .stage-console #gsMode button[aria-pressed=true]{color:var(--label);background:var(--bg-grouped);box-shadow:0 1px 4px #12132124}
+.stage-v2 .stage-console #gsMode button:hover:not([aria-pressed=true]){color:var(--label)}
+#instrument.stage-v2 #stage{flex:1 0 auto;min-height:0;justify-content:space-evenly;gap:clamp(.5rem,1.35vh,1.15rem);padding:clamp(.65rem,1.15cqi,1.3rem);border-radius:var(--curve)}
+#instrument.stage-v2 #stage .gs-cue{flex:1;align-items:center;min-height:0}
+#instrument.stage-v2 #stage .ghost-anchor{height:clamp(84px,min(15cqi,17svh),190px)}
+#instrument.stage-v2 #stage .gs-live{min-height:clamp(175px,23svh,290px)}
+.stage-v2 #stageCoach{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;align-self:center;gap:.52rem;min-width:0;max-width:100%;border-radius:1.4rem;padding:3px 4px 3px .95rem;background:#0e1a32cc;color:#f2f6ff;font-size:.92rem;line-height:1.24;box-shadow:0 0 0 1px #ffffff24}
+.stage-v2 #stageCoach button{padding:0 .85rem;min-height:38px;color:#e4edff;font-size:.86rem;white-space:nowrap}
+.stage-v2 #stageCoach #coachNext{background:#e9f4ff;color:#092044}
+.stage-v2 #stageCoach #coachSkip{padding:0 .5rem}
+.stage-v2 .stage-indicators{display:flex;justify-content:space-between;gap:.5rem;position:absolute;inset:auto .9rem .9rem;pointer-events:none;z-index:1}
+.stage-v2 .stage-indicators span{font-size:.86rem;background:#10203edd;line-height:1.3;padding:.4rem .65rem;border-radius:.72rem}
+.stage-v2 #liveSound{margin-left:auto}
+.stage-v2 #stage:not([data-camera=live]) #liveSound,.stage-v2 #stage[data-performance-mode=guided] #liveSound{display:none}
+.stage-v2 #stage:not([data-performance-mode=guided]) .gs-transport,.stage-v2 #stage[data-performance-mode=free] :is(#stagePrompt,#gsCue,#gsNext){display:none}
+.stage-v2 #stage[data-performance-mode=free][data-idle-free=true] #gsNext{display:block;margin-top:.65rem;max-width:24rem;line-height:1.48}
+.stage-v2 #stage[data-performance-mode=free][data-idle-free=true][data-camera=live] #stagePrompt{display:block}
+.stage-v2 #stage[data-performance-mode=guided] #gsClock{background:white;border:0;color:#0c1e36;min-height:46px;font-weight:630}
+.stage-v2 #stage[data-performance-mode=guided]:is([data-camera=off],[data-camera=error])[data-phase=ready] #gsClock{background:white;color:#12233a;border:0}
+.stage-v2 #stage[data-assistance=assisted] :is(#changePair,#thenPair,#changeAction,#holdCombo,#holdCredit,.gs-hand,#gsLiveTips){display:none}
+.stage-v2 #stage[data-assistance=assisted] #changeCue{min-height:0;width:auto;max-width:100%;border-radius:1.4rem}
+.stage-v2 #stage[data-assistance=assisted] .change-ring{width:44px;height:44px}
+.stage-v2 #stage[data-assistance=assisted] .hold-status{grid-template-columns:auto 1fr}
+.stage-v2 #stage[data-assistance=assisted] #holdTime{text-align:right}
+.stage-v2 #stage[data-assistance=assisted] #holdRail{height:36px}
+.stage-v2 #stage[data-camera=live] :is(#gsLiveTarget,#stagePrompt,#gsLiveTips){margin-bottom:2rem}
+.stage-v2 #stage[data-camera=live][data-performance-mode=guided] #gsLiveTips{margin-bottom:0}
+.stage-v2 #gsRhythm{width:min(100%,58rem)}
+.stage-v2 .stage-pads{min-width:0}
+.stage-v2 .stage-pads #gsPads{flex:1;display:flex;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:.46rem;padding:4px;margin:0}
+#instrument.stage-v2 .stage-pads #gsPads button{min-width:3.75rem;min-height:52px;flex:1 0 auto;padding:.38rem .75rem;white-space:nowrap}
+#instrument.stage-v2 .stage-pads #gsPads button[aria-current]{background:var(--accent-fill);color:white}
+#instrument.stage-v2 .stage-pads #gsPads button.gs-hearing{color:#102c27;background:#81f4d2;box-shadow:none}
+.stage-v2 #gsRestart{background:var(--surface)}
+.stage-v2 .stage-pads:has(#gsPads:empty){display:none}
+#stage-settings{width:min(30rem,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:0 clamp(.95rem,3vw,1.55rem) 1rem;background:var(--bg);color:var(--label);font-size:.95rem}
+.stage-settings-top,.stage-setting{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.stage-settings-top{position:sticky;top:0;z-index:2;background:var(--bg);padding:.75rem 0 .45rem}
+.stage-settings-top h2{font-size:1.42rem}
+.stage-settings-top #gsClose{background:var(--surface);padding:0}
+#stage-settings .stage-setting{border-bottom:1px solid var(--line);min-height:3.5rem;padding:.35rem 0;font-weight:530}
+#stage-settings .stage-setting small{display:block;color:var(--label-2);font-size:.79rem;font-weight:450}
+#stage-settings h3{font-size:1rem;margin:1rem 0 .8rem}
+#stage-settings .gs-segment{background:var(--surface);border:0;color:var(--label);padding:3px;border-radius:.9rem}
+#stage-settings .gs-segment button{font-size:.88rem;min-width:0;padding:0 .76rem;min-height:38px}
+#stage-settings .gs-segment button[aria-pressed=true]{background:var(--bg);color:var(--label);box-shadow:0 1px 4px #14244721}
+#stage-settings #fullscreenToggle,#stage-settings #gsCalibrate,#stage-settings #coachAgain,#stage-settings #rec-use-camera{width:auto;min-height:44px;color:var(--accent-text);background:var(--tint);padding-inline:.85rem;flex:none;white-space:nowrap;font-size:.9rem}
+#stage-settings #fullscreenToggle span{position:static;clip-path:none;width:auto;height:auto}
+#stage-settings #coachAgain{margin-top:1.1rem}
+#stage-settings input[type=range]{accent-color:var(--accent-fill);padding:0;min-height:44px}
+#stage-settings :disabled{opacity:.6}
+#stage-settings #rec-levels{grid-template-columns:1fr;gap:.55rem}
+#stage-settings #rec-help,#stage-settings .include-beats{font-size:.88rem;line-height:1.4}
+#stage-settings #rec-help{color:var(--label-2)}
+#stage-settings .include-beats{display:flex;gap:.5rem;align-items:center;min-height:44px}
+#stage-settings .include-beats input{accent-color:var(--accent-fill);width:1rem;height:1rem}
+#stage-settings #stage-record-settings .gs-select{min-width:0}
+#stage-settings #stage-record-settings .gs-select:has(#rec-aspect){flex:0 0 6.4rem}
+#stage-settings .rec-options select{min-width:0}
+@container instrument (max-width:1100px){
+  .stage-v2 .stage-console :is(#cameraToggle,#audioToggle){position:relative;padding:0}
+  .stage-v2 .stage-console :is(#cameraToggle,#audioToggle) span{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
+  .stage-v2 .stage-console :is(#cameraToggle,#audioToggle)[aria-pressed=true]::after{content:"";position:absolute;right:5px;top:5px;background:var(--accent-text);height:6px;width:6px;border-radius:50%}
+}
+@container instrument (max-width:870px){
+  .stage-v2 .stage-console{gap:.35rem}
+  .stage-v2 .stage-console #gsMode{order:5;width:100%;max-width:none;flex-basis:100%;margin:0}
+  .stage-v2 .stage-console #gsMode button{flex:1;min-height:38px;font-size:.88rem}
+  .stage-v2 .stage-console #capture-slot{order:0}
+  #instrument.stage-v2 #stage{gap:.55rem}
+  #instrument.stage-v2 #stage .ghost-anchor{height:clamp(70px,min(21cqi,14svh),115px)}
+}
+@container instrument (max-width:530px){
+  #instrument.stage-v2{gap:.45rem}
+  .stage-v2 .stage-console>.gs-select{flex:1;min-width:0}
+  .stage-v2 .stage-console #gsSettings{padding:0}
+  .stage-v2 .stage-console #toneSelect{min-height:44px;padding-left:.65rem;padding-right:1.4rem;font-size:.84rem}
+  .stage-v2 .stage-console .gs-select::after{right:.65rem}
+  .stage-v2 .stage-console #gsMode button{padding-inline:.25rem;font-size:.8rem}
+  #instrument.stage-v2 #stage{padding:.57rem;gap:.55rem}
+  #instrument.stage-v2 #stage .gs-cue{padding:0}
+  .stage-v2 #stageCoach{gap:.26rem;font-size:.79rem}
+  .stage-v2 #stageCoach button{font-size:.79rem;padding-inline:.55rem}
+  .stage-v2 #stageCoach #coachSkip{padding-inline:.1rem}
+  .stage-v2 .stage-indicators{inset:auto .65rem .75rem}
+  .stage-v2 .stage-indicators span{font-size:.74rem;padding:.32rem .44rem}
+  .stage-v2 #stage[data-camera=live][data-performance-mode=guided] #handSignal{position:absolute;bottom:0;max-width:5.7rem}
+  #instrument.stage-v2 .stage-pads #gsPads button{min-width:3.45rem;padding-inline:.6rem;font-size:.95rem}
+  .stage-v2 .stage-pads{gap:.15rem}
+  #stage-settings .stage-setting{gap:.45rem;font-size:.89rem}
+  #stage-settings .gs-segment button{padding-inline:.55rem;font-size:.82rem}
+}
+@container instrument (max-width:415px){
+  .stage-v2 #capture-slot #rec-toggle{padding:0 .65rem;font-size:.81rem;min-width:44px}
+  .stage-v2 #capture-slot #rec-toggle b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .stage-v2 .stage-console #gsMode button{font-size:clamp(.7rem,3.6cqi,.8rem);padding-inline:.1rem}
+  #stage-settings #stage-record-settings .gs-select:has(#rec-aspect){flex-basis:5.4rem}
+  #stage-settings .rec-options select{font-size:.83rem;padding-left:.5rem;padding-right:1.5rem}
+}
+@media(max-height:760px){
+  #instrument.stage-v2{gap:.44rem}
+  #instrument.stage-v2 .stage-pads #gsPads{flex-wrap:nowrap;overflow-x:auto}
+  #instrument.stage-v2 #stage{gap:.4rem;padding:.5rem}
+  #instrument.stage-v2 #stage .ghost-anchor{height:clamp(54px,min(19cqi,12svh),100px)}
+  #instrument.stage-v2 #changeCue{min-height:0;padding-block:4px}
+  #instrument.stage-v2 #gsRhythm{padding-block:.35rem}
+  #instrument.stage-v2 #holdRail{height:40px}
+  #instrument.stage-v2 #stage .gs-hand span{font-size:.78rem;line-height:1.12}
+}
+@media(max-height:625px){
+  #instrument.stage-v2 #stage{gap:.35rem;padding:.4rem}
+  #instrument.stage-v2 #stage .gs-hand b,#instrument.stage-v2 #changeThen{display:none}
+  #instrument.stage-v2 #gsRhythm{padding-block:.25rem}
+  #instrument.stage-v2 #holdRail{height:35px}
+}
