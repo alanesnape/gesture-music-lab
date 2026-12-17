@@ -15,9 +15,8 @@ import {noteName,speeds} from "./preferences.js";
 import { templates } from "./catalog.js";
 import { arrange, customTemplate } from "./arrange.js?v=beat2";
 import { createPreview } from "./preview.js?v=beat2";
-import { mountStage } from "./stage.js?v=next1";
+import {beginPerformance,projectForRetake} from "./performance.js";
 import { icon } from "./icons.js?v=studio-ui1";
-import { mountRecording } from "./recording.js?v=next1";
 import { mountTake, mountTakes, mountUnsaved } from "./takes.js?v=hold1";
 import { tones, templateById, initial, chordText, signed, escapeHTML as esc, storageKey as guestKey,
   restoreSong, readLibrary, itemFor, matches } from "./library.js";
@@ -25,7 +24,7 @@ import { tones, templateById, initial, chordText, signed, escapeHTML as esc, sto
 const $ = s => document.querySelector(s);
 const main = $("#content"), sheet = $("#sheet"), notice = $("#notice");
 const router=createRouter();
-const firstSong = templateById("blue-hour") || templates[0];
+
 
 let session = await initAuth(next=>{
   if (next?.user.id===session?.user.id) {session=next;return;}
@@ -40,7 +39,7 @@ const storageKey=account ? guestKey+"."+account.id : guestKey;
 const customKey=account ? "gml.chords."+account.id : "gml.chords";
 selectMediaOwner(account?.id || "");
 let tryProfile=null,activeProject;
-let library = readLibrary(storageKey), song = firstSong, settings = initial(song);
+let library=readLibrary(storageKey);
 let dispose, noticeTimer, route = "", lastSection = "explore";
 let unsaved = false, retake = null, unsavedTake = null;
 let unmountList = null;
@@ -148,58 +147,20 @@ function clearHistory() {
   dialog("Clear arrangement history?",'<p>Saved versions and recordings will stay in My Studio. This removes the automatic comparison history.</p><div class="actions"><button data-action="close" class="btn">Cancel</button><button class="btn destructive" id="delete-history">Clear History</button></div>');
   $("#delete-history").onclick=()=>{library.history=[];sheet.close();persist("History cleared.");render();};
 }
-function perform(free) {
-  const t = free ? "Free Play" : activeProject.name;
-  const back = `<a class="link return" href="#${free ? "create" : "edit/"+activeProject.uid}">${icon("ChevronLeft",18)}${free ? "Create" : "Edit Arrangement"}</a>`;
-  main.innerHTML = heading(t,back) + '<div id="player"></div>';
-  const previous = retake;
-  retake = null;
-  const score = free ? null : arrange(song,settings);
-  const item = free ? null : itemFor(song,settings);
-  dispose = mountStage($("#player"), score, {
-    tone:previous?.tone || (free ? library.freeTone : settings.tone),
-    rate:free ? 1 : settings.rate, key:previous?.key || "C",
-    onRate:value=>{if(item){settings.rate=item.settings.rate=value;persist();}},
-    onComplete:()=>notify("You played every chord."),
-    onReady(controller) {
-      if (previous?.guideMode) controller.guide.setMode(previous.guideMode);
-      mountRecording(controller, {
-        title:t, restore:previous?.record,
-        session:()=>({
-          free, songId: free ? null : song.id, chords:free ? "" : chordText(song),
-          settings:free ? null : {...settings}, tone:$("#toneSelect").value,
-          key:$("#keySelect").selectedOptions[0].dataset.note
-        }),
-        onResult(media, saved) {
-          if (!saved) unsavedTake = media;
-          go("take/"+media.id);
-        }
-      });
-    }
+function perform(free){
+  const previous=retake;
+  retake=null;
+  dispose=beginPerformance(context(),free?null:activeProject,previous,(media,stored)=>{
+    if(!stored)unsavedTake=media;
+    go("take/"+media.id);
   });
-  if (!free) {
-    library.recent = [item,...library.recent.filter(r=>r.id !== song.id || r.chords !== item.chords)].slice(0,8);
-    persist();
-    $("#toneSelect").addEventListener("change",e => { settings.tone = e.target.value; item.settings.tone = settings.tone; persist(); },{once:false,signal:routeLife.signal});
-  }
 }
-function repeatSession(session) {
-  try {
-    if (!session.free) {
-      const template = session.songId === "custom" ? customTemplate(session.chords) : templateById(session.songId);
-      if (!template || chordText(template) !== session.chords || !Object.hasOwn(tones,session.tone)) {
-        throw new Error("Unknown template version");
-      }
-      const restored = {...initial(template),...session.settings,tone:session.tone};
-      if (session.rhythm && speeds.includes(session.speed)) restored.rate = session.speed;
-      arrange(template,restored);
-      activeProject=makeProject(template,restored);
-    }
-    retake = session;
-    if(session.free)go("create/free");else work.play(activeProject);
-  } catch {
-    notify("This arrangement is unavailable. Your recording is still here.");
-  }
+function repeatSession(session){
+  try{
+    const project=projectForRetake(session);
+    retake=session;
+    if(project)work.play(project);else go("create/free");
+  }catch{notify("This arrangement is unavailable. Your recording is still here.");}
 }
 function review(id) {
   document.title = "Recording · Gesture Music Lab";
@@ -317,13 +278,14 @@ const switchPage=pageMotion(main,sections.map(([key])=>key));
 const modal=sheetMotion(sheet);
 let routeLife = new AbortController();
 function render() {
-  const previous=route, previousId=song.id;
+  const previous=route, previousId=activeProject?.song.id;
   routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   dispose?.(); dispose = null;
   const {page,id,y}=router.read();
   route=page;
-  if(["perform","free","edit","take"].includes(route)||!mini.project)player.stop();
+  if(["perform","free"].includes(route))player.release();
+  else if(["edit","take"].includes(route)||!mini.project)player.stop();
   if (["edit","perform"].includes(route)) {
     try {
       activeProject=work.restore(id);
@@ -342,7 +304,7 @@ function render() {
         }
         work.projects.markOpened(activeProject);
       }
-      song=activeProject.song;settings=activeProject.settings;
+
     }catch{route="explore";notify("This arrangement isn’t available. Choose one from Explore.");}
   }
   if (sections.some(([key])=>key===route)) lastSection = route;

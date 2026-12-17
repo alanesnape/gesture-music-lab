@@ -46,3 +46,22 @@ body:is([data-page=free],[data-page=perform]) #content{min-height:100svh}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+body:is([data-page=perform],[data-page=free]) #content{padding-top:0}
+.stage-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.8rem;height:56px}
+.stage-bar h1{font-size:clamp(1.06rem,1.65vw,1.4rem);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:51vw}
+.stage-bar .link{justify-self:start;min-height:44px}
+.stage-bar #stage-voice{font-size:.9rem;color:var(--label-2);justify-self:end}
+@media(max-width:36rem){
+ .stage-bar #stage-voice{font-size:.77rem;text-align:right;max-width:4.5rem}
+ .stage-bar{gap:.45rem}
+}
+#stage-record-settings .rec-input{margin:.7rem 0}
+#stage-record-settings .rec-options .gs-select{flex:1}
+#stage-record-settings .rec-options .gs-select select{width:100%}
+#stage-record-settings :is(.rec-info,.include-beats){display:block;color:var(--label-2);font-size:.88rem;line-height:1.4;margin:.62rem 0}
+#stage-record-settings .include-beats{display:flex;align-items:center;gap:.7rem;min-height:44px}
+.include-beats input{accent-color:var(--accent-fill);width:20px;height:20px}
+.stage-bar #stage-voice::before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;margin-right:.38rem;background:var(--label-2);vertical-align:middle}
+.stage-bar #stage-voice.is-live::before{background:#22aa71}
+.stage-bar #stage-voice.is-recording::before{background:var(--accent-fill)}
+@media(max-width:28rem){.stage-bar #stage-voice{max-width:none;font-size:.72rem}}

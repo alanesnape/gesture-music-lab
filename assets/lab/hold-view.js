@@ -143,7 +143,7 @@ export function bindHoldView(station,clock,signal){
       const actual=(bpm%1?bpm.toFixed(1):bpm)+" BPM";
       if(phase==="ready"){
         main="Hold "+goal;duration=full+" · "+seconds(beats,bpm);counter=actual;
-        message=camera?"Four clicks to start. Change at the line.":"Match both hands. Change at the line.";
+        message=camera?"Four clicks to start. Change at the line.":"Hold a pad. Change at the line.";
       }else if(phase==="count"){
         main="Get ready · "+s.countIn;duration=goal+" · "+full;counter=actual;
         message=camera?"Get both hands ready for "+goal+".":"Hold the button or Space for "+goal+".";

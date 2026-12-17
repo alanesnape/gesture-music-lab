@@ -3,7 +3,7 @@
 import { SynthEngine } from "../music.js";
 import { ensemble } from "./ensemble.js";
 export function createPreview(update,fail) {
-  const synth=new SynthEngine();
+  let synth=new SynthEngine();
   let generation=0, active=null, band=null, hold=false, idle=0;
   let paused=false, toggleId=0, volume=1, gain=.36;
   let current=0, future=0, takeOver=null, startBeat=0, pulse=.4, voice="", recent=[];
@@ -45,6 +45,12 @@ export function createPreview(update,fail) {
     // Give releases time to fade. Reuse this same context on the next play.
     if(synth.ctx)idle=setTimeout(()=>synth.ctx.suspend().catch(()=>{}),650);
     update(null);
+  }
+  function release(){
+    stop();clearTimeout(idle);
+    if(synth.ctx)void synth.ctx.close().catch(()=>{});
+    synth=new SynthEngine();
+    band=null;
   }
   function ensure(){
     synth.ensureContext();
@@ -141,7 +147,7 @@ export function createPreview(update,fail) {
   }
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
   window.addEventListener("pagehide",stop);
-  return {play,stop,hit,waitPulse,togglePause,join(){return takeOver?.()||false;},
+  return {play,stop,release,hit,waitPulse,togglePause,join(){return takeOver?.()||false;},
     get paused(){return paused;},get volume(){return volume;},
     setVolume(value){
       if(!Number.isFinite(value))return;

@@ -25,6 +25,16 @@ function withBand(step,seconds,gesture=false,elapsed=0) {
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 let stabilizer = new PoseStabilizer();
+let responseMs=46, filterAmount=1, wristOffset=0;
+export function setExpression(response, filter) {
+  responseMs = [20,46,85].includes(response) ? response : 46;
+  filterAmount = Math.max(0,Math.min(1,filter));
+}
+export function calibrateWrist(reset=false) {
+  if (!reset && (!right || performance.now()-lastVideoFrameAt>200)) return false;
+  wristOffset = reset ? 0 : Math.max(-.5,Math.min(.5,.6-wristVolume(right)));
+  return true;
+}
 let progression = new Progression();
 let generation = 0;
 let detector = null;
@@ -582,9 +592,9 @@ function updateInstrument(now) {
   const fresh=now-lastVideoFrameAt<=110;
   const exact=fresh && guide?.step && stabilizer.same(raw,guide.step.pose)
     && isShape?.(guide.step,left,right);
-  const pose=stabilizer.update(raw,now,exact?0:46);
-  const volume = wristVolume(right);
-  const tilt = right ? wristTilt(right, "Right") : 0;
+  const pose=stabilizer.update(raw,now,exact?0:responseMs);
+  const volume = right ? Math.min(1,Math.max(0,wristVolume(right)+wristOffset)) : 0;
+  const tilt = right ? wristTilt(right, "Right")*filterAmount : 0;
   const trigger = horns(right);
   const timed=guide && guide.phase!=="ready";
   const sequence = timed ? null : progression.update(trigger, now, volume);
@@ -734,6 +744,7 @@ export function attachInstrument(onFrame,currentGoal,rate=1,getTiming=null,check
   audioState();
 }
 export function releaseInstrument() {
+  wristOffset=0;
   band?.stop();band=null;goal=null;accompaniment=null;timing=null;
   observeManualFrame = null;isShape=null;
   document.removeEventListener("visibilitychange", visibilityChanged);
