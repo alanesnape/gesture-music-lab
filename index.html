@@ -30,7 +30,7 @@
       window.addEventListener("appearancechange",apply);
     })();
   </script>
-  <link rel="icon" href="./favicon.svg?v=coda" type="image/svg+xml">
+  <link rel="icon" href="./favicon.svg?v=45c088d4f15b" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/lab/base.css?v=studio-ui1">
   <link rel="stylesheet" href="./assets/lab/library.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/stage.css">
@@ -38,13 +38,13 @@
   <link rel="stylesheet" href="./assets/lab/takes.css?v=hold1">
   <link rel="stylesheet" href="./assets/lab/auth.css">
   <link rel="stylesheet" href="./assets/lab/personal.css?v=apple-coda">
-  <link rel="stylesheet" href="./assets/lab/apple.css?v=apple-coda">
+  <link rel="stylesheet" href="./assets/lab/apple.css?v=61b972f8de1e">
   <link rel="stylesheet" href="./assets/lab/apple-editor.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/apple-stage.css?v=apple-coda">
   <link rel="stylesheet" href="./assets/lab/sections.css?v=1">
   <link rel="stylesheet" href="./assets/lab/jam.css?v=jam1">
   <link rel="stylesheet" href="./assets/lab/hold.css?v=next1">
-  <link rel="stylesheet" href="./assets/lab/shell.css">
+  <link rel="stylesheet" href="./assets/lab/shell.css?v=5f57d8ec23ad">
   <link rel="stylesheet" href="./assets/lab/discovery.css">
   <link rel="stylesheet" href="./assets/lab/performances.css">
   <link rel="stylesheet" href="./assets/lab/mini.css">
@@ -58,29 +58,35 @@
 {
   "imports": {
     "./assets/fullscreen.js": "./assets/fullscreen.js?v=e19a06772307",
-    "./assets/lab/account.js?v=studio-ui1": "./assets/lab/account.js?v=a06d52d38ea6",
+    "./assets/lab/account.js?v=studio-ui1": "./assets/lab/account.js?v=e6b0d6875963",
     "./assets/lab/arrange.js": "./assets/lab/arrange.js?v=107bcacc321f",
+    "./assets/lab/auth.js": "./assets/lab/auth.js?v=e3b961407bc6",
     "./assets/lab/capture.js": "./assets/lab/capture.js?v=28117cbadb7c",
+    "./assets/lab/catalog.js": "./assets/lab/catalog.js?v=87a5d2341906",
     "./assets/lab/change-cue.js": "./assets/lab/change-cue.js?v=0541ed79063d",
     "./assets/lab/cloud.js": "./assets/lab/cloud.js?v=08e2b5c7cf13",
     "./assets/lab/components.js": "./assets/lab/components.js?v=9611981ecf87",
-    "./assets/lab/creation.js": "./assets/lab/creation.js?v=1f136e861297",
-    "./assets/lab/discovery.js": "./assets/lab/discovery.js?v=dc5e8b5fc4ca",
+    "./assets/lab/creation.js": "./assets/lab/creation.js?v=c5eb7d18a744",
+    "./assets/lab/discovery.js": "./assets/lab/discovery.js?v=567ce90ce3b4",
     "./assets/lab/editor.js": "./assets/lab/editor.js?v=fd381bfb1adc",
+    "./assets/lab/ensemble.js": "./assets/lab/ensemble.js?v=43d4c40455a3",
     "./assets/lab/generated-backing.js": "./assets/lab/generated-backing.js?v=202fc946212a",
-    "./assets/lab/generator.js": "./assets/lab/generator.js?v=62eccba0cbf8",
+    "./assets/lab/generator.js": "./assets/lab/generator.js?v=4c8c4490f3f7",
     "./assets/lab/ghost.js": "./assets/lab/ghost.js?v=cf4f274e64de",
     "./assets/lab/ghost.js?v=next1": "./assets/lab/ghost.js?v=cf4f274e64de",
-    "./assets/lab/harmony.js": "./assets/lab/harmony.js?v=48d72dbadfbe",
+    "./assets/lab/harmony.js": "./assets/lab/harmony.js?v=736fae98f2d1",
     "./assets/lab/icons.js": "./assets/lab/icons.js?v=6b314faa0b98",
     "./assets/lab/icons.js?v=studio-ui1": "./assets/lab/icons.js?v=6b314faa0b98",
     "./assets/lab/intent.js": "./assets/lab/intent.js?v=edd0e95909b5",
+    "./assets/lab/jam.js?v=beat2": "./assets/lab/jam.js?v=c095cc3ca9b9",
     "./assets/lab/mini-player.js": "./assets/lab/mini-player.js?v=22a056c261b9",
     "./assets/lab/onboarding.js": "./assets/lab/onboarding.js?v=3f180903a42c",
     "./assets/lab/performances.js": "./assets/lab/performances.js?v=0d3e922fc48d",
+    "./assets/lab/preferences.js": "./assets/lab/preferences.js?v=dabb0f6b6cbb",
     "./assets/lab/preview.js?v=beat2": "./assets/lab/preview.js?v=a1bff429c6e7",
     "./assets/lab/profile.js": "./assets/lab/profile.js?v=69b29b250227",
     "./assets/lab/router.js": "./assets/lab/router.js?v=b7d0048cd3b4",
+    "./assets/lab/score.js": "./assets/lab/score.js?v=0f044bd1b1d2",
     "./assets/lab/stage.js?v=next1": "./assets/lab/stage.js?v=d182763fd707",
     "./assets/lab/studio.js": "./assets/lab/studio.js?v=d55a8494f274",
     "./assets/lab/sync.js": "./assets/lab/sync.js?v=1295a444d384",
@@ -93,7 +99,7 @@
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header id="sidebar">
-    <a class="brand" href="#explore"><img src="./favicon.svg?v=coda" width="42" height="42" alt=""><span>GestureLab</span></a>
+    <a class="brand" href="#explore"><img src="./favicon.svg?v=45c088d4f15b" width="42" height="42" alt=""><span>GestureLab</span></a>
     <nav aria-label="Main"><span class="selection" aria-hidden="true"></span></nav>
     <div class="user-tools">
       <button class="round" data-action="search" title="Search templates" aria-label="Search templates"></button>
@@ -105,7 +111,6 @@
       <main id="content" tabindex="-1">
         <noscript>Turn on JavaScript to play this browser instrument.</noscript>
       </main>
-      <footer><a href="./credits.html" rel="noopener" target="_blank">Credits</a></footer>
     </div>
   </div>
   <aside id="mini" aria-label="Music preview" hidden></aside>

@@ -7,7 +7,7 @@
 }
 :root[data-scheme=dark]{--focus:#8cbeff}
 html {scroll-padding-bottom:calc(var(--dock) + var(--player-height) + 1rem)}
-#shell{padding-bottom:calc(var(--dock) + var(--player-height))}
+#shell{padding-bottom:calc(var(--dock) + var(--player-height) + var(--space))}
 #sidebar .brand {font-weight:745;letter-spacing:-.04em}
 #sidebar nav a {min-width:7.7rem;font-weight:590}
 #sidebar nav a[aria-current]{color:var(--accent-text)}

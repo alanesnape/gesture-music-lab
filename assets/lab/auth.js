@@ -258,7 +258,7 @@ function openSheet(notice="") {
   d.setAttribute("aria-labelledby","auth-title");
   d.innerHTML=`
     <div class="dialog-head">
-      <img src="./favicon.svg" width="42" height="42" alt="">
+      <img src="./favicon.svg?v=45c088d4f15b" width="42" height="42" alt="">
       <button class="round" type="button" aria-label="Close">${icon("X",19)}</button>
     </div>
     <h2 id="auth-title" tabindex="-1">Sign in</h2>

@@ -22,6 +22,7 @@ export function accountSettings({account,dialog,sheet,freeTone,chooseTone,notify
     <label class="rule">Appearance${select("Appearance","appearance",[["auto","Automatic"],["light","Light"],["dark","Dark"]],document.documentElement.dataset.appearance)}</label>
     <label class="rule">Free Play sound${select("Free Play sound","preferred-tone",Object.entries(chooseTone.tones),freeTone)}</label>
     <button type="button" class="settings-link" data-action="import">${icon("Music2")}Open shared arrangement${icon("ChevronRight",17)}</button>
+    <a class="settings-link" href="./credits.html" target="_blank" rel="noopener">${icon("CircleHelp")}About &amp; licenses${icon("ChevronRight",17)}</a>
     <details class="rule-help"><summary>Help</summary><p>Choose Play This, enable sound, then tap a chord or use your camera. Follow the next hand pose as the beat fills. Record a take and find it under My Studio → Recordings.</p></details>
     <div class="actions"><button class="btn primary" id="prefs-save">Done</button><a class="link" href="#studio" data-action="close">My Studio</a>
       ${account?'<button class="link danger" id="sign-out">Sign Out</button>':""}</div>`);

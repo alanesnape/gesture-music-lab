@@ -10,6 +10,11 @@ export const soundNames = Object.freeze({
   warmSynth: "Warm Synth",
   brightSynth: "Bright Synth",
   retroSynth: "Retro Synth",
+  softPiano: "Soft Piano",
+  dreamPad: "Dream Pad",
+  electricPiano: "Electric Piano",
+  ambientBells: "Ambient Bells",
+  pluckedStrings: "Plucked Strings",
 });
 export const toneIds = Object.freeze(Object.keys(soundNames));
 

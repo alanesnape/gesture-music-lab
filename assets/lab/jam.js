@@ -11,7 +11,19 @@ const phrases={
   "after-rain":[2,null,1,0,null,0],
   "tidal-glass":[1,null,3,null,2,1,null,0],
   "paper-moons":[2,1,2,3,1,0],
-  "electric-bloom":[1,3,2,1,null,3,1,0]
+  "electric-bloom":[1,3,2,1,null,3,1,0],
+  "first-light":[1,3,null,2,1,0,null,1],
+  "citrus-club":[null,2,1,null,3,0,1,2],
+  "rose-window":[2,null,3,2,null,1],
+  "cloud-drift":[null,2,null,1,null,null,3,null],
+  "neon-steps":[3,0,1,3,null,2,0,2],
+  "slow-orbit":[null,3,2,null,1,0,null,1,null,3,2,null,null,0],
+  "velvet-room":[2,3,null,1,2,null,0,1],
+  "ember-train":[1,2,0,3,2,1],
+  "snow-globe":[null,1,3,null,2,0],
+  "palm-radio":[2,null,1,3,null,1,2,0],
+  "tape-loop":[null,1,2,null,2,1,null,3],
+  "sandcastle":[3,1,null,2,1,null]
 };
 export function jamView(score) {
   if(!score.steps[0]?.colour)return "";

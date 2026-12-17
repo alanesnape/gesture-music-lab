@@ -13,3 +13,15 @@ Make a cohesive editorial record sleeve artwork contact sheet. Landscape 16:10 a
 ## assets/lab/art/night.webp
 
 Create ONE landscape 16:10 image, a perfectly aligned 2x2 artwork contact sheet of four separate panoramic photographs used as album art. NO gutters, no stroke, no frame, no text, no mockups. Two panels over two panels, each the exact same size, clean straight seams through the exact center. Deliciously atmospheric, slightly surreal, dramatic cinematic photographs shot on analog 35mm film, subtle grain, moody Japanese ambient record album covers. Quiet silhouettes, elegant color grading, each one of the four with its own bold palette and a clear focal point close to the center of each frame. TOP LEFT: A breathtaking long-exposure photo through a car windscreen speeding along a curving urban expressway at night; transfixing luminous red and golden tail light trails bend elegantly toward a navy and deep violet city at night with motion blurred streaks of light, no signs. TOP RIGHT: a warm, contemplative film still of a simple white porcelain coffee cup and saucer next to a classic black vinyl record on a turntable on rich dark honey-brown wood, soft curl of steam backlit by a diagonal beam of golden sunlight and venetian blind shadows, intimate close up shot from slightly above. BOTTOM LEFT: a breathtaking turquoise sea wave in mid-curl seen extremely close, shining and translucent as rippling aquamarine glass with soft sunlight mist and suspended glittering spray against deep cyan shadows, fine art surf photography. BOTTOM RIGHT: mysterious unearthly long-exposure photo of a softly glowing enormous gracefully curving undulating diaphanous veil of luminous pale silvery blue filaments of light floating midair in sweeping ethereal waves over a dark midnight blue ocean. Like an aurora of sound. Elegant and spare. Exactly four different edge to edge artworks.
+
+## New Arrivals
+
+The following three original contact sheets were generated for GestureLab using the built-in image generator. Each is stored locally as WebP. The library crops them with CSS, with no external cover service. Each row below follows the order top left, top right, bottom left, bottom right.
+
+| Sheet in assets/lab/art | Covers |
+| --- | --- |
+| daybreak.webp | First Light, Citrus Club, Rose Window, Cloud Drift |
+| afterdark.webp | Neon Steps, Slow Orbit, Velvet Room, Ember Train |
+| postcards.webp | Snow Globe, Palm Radio, Tape Loop, Sandcastle |
+
+The vector mark in favicon.svg is drawn from paths for the open palm and a musical note. The new arrangements use synthesized instruments. No third-party music files or samples were added.

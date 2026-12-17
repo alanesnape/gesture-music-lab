@@ -104,6 +104,11 @@ nav .selection{position:absolute;width:100px;transform-origin:left center;z-inde
 .cover:is(.night-drive,.sunday-coffee,.tidal-glass,.dream,.custom){--art:url(art/night.webp)}
 .cover:is(.after-rain,.electric-bloom,.sunday-coffee,.dream,.custom){--x:100%}
 .cover:is(.paper-moons,.electric-bloom,.tidal-glass,.dream,.custom){--y:100%}
+.cover:is(.first-light,.citrus-club,.rose-window,.cloud-drift){--art:url(art/daybreak.webp)}
+.cover:is(.neon-steps,.slow-orbit,.velvet-room,.ember-train){--art:url(art/afterdark.webp)}
+.cover:is(.snow-globe,.palm-radio,.tape-loop,.sandcastle){--art:url(art/postcards.webp)}
+.cover:is(.citrus-club,.cloud-drift,.slow-orbit,.ember-train,.palm-radio,.sandcastle){--x:100%}
+.cover:is(.rose-window,.cloud-drift,.velvet-room,.ember-train,.tape-loop,.sandcastle){--y:100%}
 .cover.blue-hour::before{width:100%;height:100%;background:url(art/moon.webp) 84.5% center / cover}
 .cover.custom{display:grid;place-items:center;color:white}
 .cover.custom .icon{z-index:1}

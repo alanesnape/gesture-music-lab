@@ -1,4 +1,4 @@
-import { templates } from "./catalog.js";
+import { templates, newestFirst } from "./catalog.js";
 import { arrange } from "./arrange.js";
 import { drawPreview } from "./ghost.js";
 import { icon } from "./icons.js?v=studio-ui1";
@@ -8,7 +8,10 @@ import { mountPerformances } from "./performances.js";
 
 const moods={
   sunroom:"Peaceful","blue-hour":"Dreamy","night-drive":"Late Night","after-rain":"Cinematic",
-  "sunday-coffee":"Nostalgic","paper-moons":"Romantic","tidal-glass":"Melancholic","electric-bloom":"Energetic"
+  "sunday-coffee":"Nostalgic","paper-moons":"Romantic","tidal-glass":"Melancholic","electric-bloom":"Energetic",
+  "first-light":"Peaceful","citrus-club":"Sunny","rose-window":"Romantic","cloud-drift":"Dreamy",
+  "neon-steps":"Energetic","slow-orbit":"Cinematic","velvet-room":"Late Night","ember-train":"Energetic",
+  "snow-globe":"Nostalgic","palm-radio":"Sunny","tape-loop":"Melancholic",sandcastle:"Peaceful"
 };
 export const mood=song=>moods[song.id]||song.mood||song.style;
 const seconds=s=>Math.round(60*s.beats.flat().reduce((a,b)=>a+b,0)/s.bpm);
@@ -71,7 +74,7 @@ export function mountDiscovery(ctx,tab=""){
   const {main,sheet,signal,player,mini,projects}=ctx;
   const preference=ctx.library.profile;
   const rank=s=>(s.style===preference?.style?2:0)+(s.tone===preference?.tone?1:0);
-  const list=templates.map(ctx.template).sort((a,b)=>rank(b.song)-rank(a.song));
+  const list=(tab==="templates"?newestFirst:templates).map(ctx.template).sort((a,b)=>rank(b.song)-rank(a.song));
   const featured=list.find(p=>p.uid==="blue-hour");
   const score=arrange(featured.song);
   const lineup=new Map(list.map(p=>[p.uid,p]));
@@ -85,13 +88,16 @@ export function mountDiscovery(ctx,tab=""){
     const versions=ctx.library.versions.slice(0,3-recent.length).map(ctx.legacy);
     const continuing=recent.concat(versions.filter(p=>!recent.some(q=>p.uid===q.uid)));
     continuing.forEach(p=>lineup.set(p.uid,p));
-    const easy=list.filter(p=>p.song.difficulty==="Easy" && p!==featured);
-    const more=list.filter(p=>!easy.includes(p));
+    const arrivals=["first-light","citrus-club","velvet-room","slow-orbit"].map(get);
+    const picks=list.filter(p=>p!==featured && !arrivals.includes(p));
+    const easy=picks.filter(p=>p.song.difficulty==="Easy").slice(0,4);
+    const more=picks.filter(p=>!easy.includes(p)).slice(0,4);
     host.innerHTML=feature(featured,ctx,score)+
       (continuing.length?group("Continue Creating",resume(continuing),'<a class="link" href="#studio">My Studio</a>'):"")+
+      group("New Arrivals",albums(arrivals,ctx),`<a class="link" href="#explore/templates" data-all>All ${list.length} Templates</a>`)+
       group("Easy to Play",albums(easy,ctx),'<a class="link" href="#explore/templates" data-easy>See All</a>')+
       group("Featured Templates",albums(more,ctx),'<a class="link" href="#explore/templates" data-all>All Templates</a>')+
-      '<div id="made-here"></div>'+group("Discover by Mood",`<div class="mood-rail">${Object.values(moods).map(m=>`<button class="btn" data-mood="${m}">${m}</button>`).join("")}</div>`);
+      '<div id="made-here"></div>'+group("Discover by Mood",`<div class="mood-rail">${[...new Set(Object.values(moods))].map(m=>`<button class="btn" data-mood="${m}">${m}</button>`).join("")}</div>`);
     mountPerformances(host.querySelector("#made-here"),ctx,true);
   }else{
     host.innerHTML=`<div class="find-songs">

@@ -99,7 +99,6 @@ function generator(ctx, provider) {
     const score = arrange(song,settings);
     const duration = Math.round(score.steps.reduce((sum,s)=>sum+s.durationMs,0)/settings.rate/1000);
     const name = tones[settings.tone];
-    const unsupported = /piano|钢琴/i.test(JSON.parse(generatedFrom).prompt);
     host.innerHTML = `<div class="creation-result">
       <header>${art({id:covers[song.style] || "custom"})}<div>
         <small>${esc(song.mood)} · ${esc(song.style)} · ${esc(song.difficulty)}</small>
@@ -109,7 +108,6 @@ function generator(ctx, provider) {
       <div class="generated-steps" aria-label="Chord progression">${score.steps.map(step=>
         `<span data-step="${step.index}">${esc(step.chord)} <small>${step.beats}×</small></span>`).join("")}</div>
       <p>${esc(name)} · ${esc(accompaniment(song.style))}<br>Guided gestures · Starfield</p>
-      ${unsupported ? `<p class="muted">Piano is unavailable. This arrangement uses ${esc(name)}.</p>` : ""}
       <div class="creation-actions">
         ${previewButton()}<button class="btn primary" id="play-created">${icon("Play",16)}Play Now</button>
         <button class="btn" id="customize-created">Customize</button>

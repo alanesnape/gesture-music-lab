@@ -8,10 +8,16 @@ const spectra={
   bow:[1,.45,.29,.17,.104,.073,.038,.027,.015],
   velvet:[1,.17,.076,.023,.012],
   chime:[1,.14,.045,.13,.025,.014,.005],
+  piano:[1,.38,.105,.064,.028,.016,.005,.009],
+  tines:[1,.19,.031,.155,.01,.012,.052],
+  pluck:[1,.54,.15,.12,.08,.026,.04,.02,.01],
   reed:[1,.17,.31,.095,.086,.034,.038],
   glass:[1,.28,.12,.08,.046,.015]
 };
-const palette={guitar:"nylon",cello:"bow",warmSynth:"felt",brightSynth:"glass",retroSynth:"reed"};
+const palette={
+  guitar:"nylon",cello:"bow",warmSynth:"felt",brightSynth:"glass",retroSynth:"reed",
+  softPiano:"piano",dreamPad:"velvet",electricPiano:"tines",ambientBells:"chime",pluckedStrings:"pluck"
+};
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function room(ctx){
   const size=Math.floor(ctx.sampleRate*1.9),b=ctx.createBuffer(2,size,ctx.sampleRate);
@@ -72,7 +78,8 @@ export function ensemble(ctx,dest){
         }else{
           const dip=bass?.82:type==="nylon"?.58:.72;
           v.exponentialRampToValueAtTime(peak*dip,start+Math.min(.12,len*.6));
-          v.exponentialRampToValueAtTime(Math.max(.0001,peak*dip*Math.exp(-len*(bass?.52:type==="nylon"?2:1.12))),end);
+          const decay=bass?.52:type==="nylon"?2:type==="pluck"?3.1:type==="piano"?1.48:1.12;
+          v.exponentialRampToValueAtTime(Math.max(.0001,peak*dip*Math.exp(-len*decay)),end);
         }
         v.exponentialRampToValueAtTime(.00002,end+release);
         const position=ctx.createStereoPanner();
@@ -133,7 +140,66 @@ export function ensemble(ctx,dest){
       arr.forEach((idx,i)=>put(mid[idx%mid.length],i*spacing+first,1.28,
         [ .25,.164,.193,.146,.203,.175 ][i%6],t,i%2?.27:-.29,human[i%6]));
     }
-    if(drive || pop){
+    if(id==="first-light"){
+      put(c.bass,0,b,.36,"bass");
+      pick([0,1,2,1,3,2,0,1],.5);
+      put(mid[0]+12,1.5,.75,.087,t,.17);
+    }else if(id==="citrus-club"||id==="palm-radio"){
+      // A bossa pattern anticipates the downbeat. The tropical part leaves
+      // the entire beat clear for the bass and answers on each offbeat.
+      const bossa=id==="citrus-club";
+      put(c.bass,0,bossa?.8:1.28,.44,"bass");
+      put(c.bass+12,bossa?1:1.5,.56,.26,"bass");
+      if(bossa){
+        roll(0,.47,.14,t,.012);
+        roll(.75,.23,.12,t,.007,true);
+        roll(1.5,.4,.15,t,.01);
+        roll(2.25,.2,.09,t,.006,true);
+      }else{
+        for(let k=.5;k<b;k+=1)roll(k,.31,.121,t,.007,true);
+        put(mid[2],.25,.19,.143,"nylon",-.37);
+        put(mid[3],1.75,.19,.143,"nylon",.37);
+      }
+    }else if(id==="rose-window"||id==="snow-globe"){
+      const bells=id==="snow-globe";
+      for(let k=0;k<b;k+=3){
+        put(c.bass,k,2.7,.37,"bass");
+        roll(k,2.86,bells?.056:.089,bells?"velvet":t,.024);
+        for(const up of [1,2]){
+          put(mid[up],k+up,bells?.42:1.24,.135,"felt",up===1?-.36:.36);
+          put(mid[up+1],k+up,bells?.42:1.12,.104,"felt",up===1?-.23:.23,.018);
+        }
+      }
+    }else if(id==="cloud-drift"||id==="slow-orbit"){
+      put(c.bass,0,b,.349,"bass");
+      roll(0,b,.09,"velvet",.045,step.index%2===1);
+      const spacing=id==="slow-orbit"?.75:1;
+      [1,3,2,0,3,1].forEach((n,i)=>put(mid[n]+12,i*spacing+.5,1.44,.11,"chime",i%2?-.47:.47));
+    }else if(id==="neon-steps"){
+      for(let k=0;k<b;k++){
+        put(c.bass,k,.6,.41,"bass");
+        put(c.bass+12,k+.75,.23,.28,"bass");
+        roll(k+.5,.29,.114,t,.004);
+        put(mid[k%mid.length]+12,k+.25,.21,.1,"glass",k%2?.4:-.4);
+      }
+    }else if(id==="velvet-room"||id==="tape-loop"){
+      const tape=id==="tape-loop";
+      put(c.bass,0,1.3,.41,"bass");
+      put(c.bass+7,1.5,.46,.22,"bass");
+      roll(.012,.81,.148,t,tape?.032:.013);
+      roll(tape?1.25:.75,.33,.108,t,.009,true);
+      roll(tape?2:1.75,.8,.141,t,.015);
+      if(tape)put(mid[1],.5,.62,.135,"velvet",-.4);
+    }else if(id==="ember-train"||id==="sandcastle"){
+      const quick=id==="ember-train";
+      put(c.bass,0,1.46,.405,"bass");
+      put(c.bass+12,1.5,1.32,.25,"bass");
+      pick(quick?[0,1,3,0,2,1]:[0,2,3,1,3,2],.5);
+      if(quick){
+        roll(.75,.35,.08,t,.005,true);
+        roll(2.25,.35,.08,t,.005,true);
+      }
+    }else if(drive || pop){
       for(let k=0;k<b-.01;k+=.5){
         put(c.bass+(k%1?12:0),k,.42,k%1?.22:.43,"bass");
         if(k%1)roll(k,.28,drive?.14:.115,t,.007,true);

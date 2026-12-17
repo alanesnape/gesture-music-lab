@@ -1,17 +1,13 @@
-<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-  <title>Gesture Music Lab</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>GestureLab</title>
   <defs>
-    <linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="10" y1="71" x2="61" y2="5">
-      <stop stop-color="#d60c5d"/><stop offset=".4" stop-color="#ff1650"/><stop offset=".77" stop-color="#ff4c44"/><stop offset="1" stop-color="#ff9b63"/>
-    </linearGradient>
-    <linearGradient id="turn" gradientUnits="userSpaceOnUse" x1="65" y1="9" x2="38" y2="89">
-      <stop stop-color="#ff9059"/><stop offset=".23" stop-color="#ff304c"/><stop offset=".65" stop-color="#f20951"/><stop offset="1" stop-color="#b00955"/>
-    </linearGradient>
-    <linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="10" y1="93" x2="93" y2="43">
-      <stop stop-color="#ac064d"/><stop offset=".44" stop-color="#ff0b51"/><stop offset=".85" stop-color="#ff574c"/><stop offset="1" stop-color="#ff9672"/>
+    <linearGradient id="pulse" x1="72" y1="5" x2="35" y2="95" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff9953"/>
+      <stop offset=".36" stop-color="#ff4a46"/>
+      <stop offset=".71" stop-color="#f81254"/>
+      <stop offset="1" stop-color="#c00856"/>
     </linearGradient>
   </defs>
-  <path fill="url(#rise)" d="M4 63C4 35 36 4 62 4c14 0 23 8 24 21C71 7 23 45 23 78L16 84Q4 77 4 63Z"/>
-  <path fill="url(#turn)" d="M4 63C4 91 54 74 83 44L98 31C89 64 60 94 32 94 15 94 4 82 4 63Z"/>
-  <path fill="url(#arc)" d="M56 41C66 29 78 28 98 31 79 37 73 57 53 61 27 67 35 40 56 41Z"/>
+  <path fill="url(#pulse)" fill-rule="evenodd" transform="rotate(-8 50 50)" d="M23 53V23a6.6 6.6 0 0 1 13.2 0v14a2.4 2.4 0 1 0 4.8 0V11a6.6 6.6 0 0 1 13.2 0v21a2.4 2.4 0 0 0 4.8 0V17a6.6 6.6 0 0 1 13.2 0v23a2.4 2.4 0 0 0 4.8 0V31a6.6 6.6 0 0 1 13.2 0v29C90.2 81 77 96 56 96c-14 0-24-5-33-17L4.5 53.2C-1 45 8.7 37.4 15.4 44Z
+    M53 65V49C53 45 56 43.2 59.5 45L73 52c3.2 1.7 5 6 3 12.2L62.5 58v14.3C62.5 79 55 84 48 84c-5.7 0-10.2-3.6-10.2-8.2C37.8 69 45 64 53 65Z"/>
 </svg>

@@ -26,6 +26,9 @@ const genres = {
   Electronic:[/electro|synth|retro|disco|电子|合成器/,"retroSynth","Offbeat synth"]
 };
 const sounds = {
+  electricPiano:/electric piano|rhodes|电钢琴|电钢/,softPiano:/piano|钢琴/,
+  dreamPad:/dream pad|synth pad|氛围铺底|梦幻音垫/,ambientBells:/bells?|chimes?|钟声|铃声/,
+  pluckedStrings:/plucked strings|pizzicato|拨弦/,
   cello:/cello|大提琴/,guitar:/guitar|吉他/,brightSynth:/bright synth|明亮合成器/,
   retroSynth:/retro synth|复古合成器/,warmSynth:/warm synth|温暖合成器/
 };
