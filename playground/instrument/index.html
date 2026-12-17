@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instrument · Gesture Music Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./instrument.css">
+  <script type="module" src="./instrument.js"></script>
+</head>
+<body>
+  <header>
+    <div class="page nav">
+      <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="currentColor"/><path d="M8 20v-3m5 9V12m6 19V7m6 19V12m5 8v-3" stroke="#122824" stroke-width="3.3" stroke-linecap="round"/></svg>
+        <strong>Gesture Music Lab</strong><span class="crumb">/</span><span class="sub">Instrument</span></div>
+      <div class="nav-buttons">
+        <button id="midi" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 21v-3h6v3M6.7 12h.4m1.3-3.7h.4M12 7h.1m3.1 1.3h.4m1.3 3.7h.4"/></svg>MIDI</button>
+        <button id="audio"><i></i><span>Enable audio</span></button>
+        <button id="panic" title="Stop all notes and sequencing (Escape)"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l6 6m0-6-6 6"/></svg>All notes off <kbd>Esc</kbd></button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <div id="notice" hidden role="status"></div>
+    <section class="card voice" aria-label="Instrument and effects">
+      <div class="sound">
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <div class="sound-menu">
+          <div class="kicker"><span id="serial">01 / 10</span> Synthesized</div>
+          <h1><label><span id="name">Soft Piano</span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg>
+            <select id="preset" aria-label="Instrument"></select></label></h1>
+          <div class="browse">
+            <button id="prev" aria-label="Previous instrument"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button id="next" aria-label="Next instrument"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+            <span id="voicing">Ready to play</span>
+          </div>
+        </div>
+        <span class="meter" id="voices">0 voices</span>
+      </div>
+      <div id="mix"></div>
+    </section>
+    <section class="card gesture">
+      <div class="bar">
+        <h2>Gesture input</h2>
+        <button id="camera"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></svg><span>Start camera</span></button>
+      </div>
+      <div class="preview">
+        <video id="video" playsinline muted aria-hidden="true"></video>
+        <canvas id="hands" aria-label="Mirrored hand preview"></canvas>
+        <span id="input">Simulation</span><span id="detail">Right hand</span>
+        <button id="demo">Hold to pinch</button>
+      </div>
+      <div class="routes">
+        <select id="profile" aria-label="Mapping preset"></select>
+        <button id="edit"><svg viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Mappings</button>
+      </div>
+      <p id="hint"></p>
+    </section>
+    <section class="card sequence">
+      <div class="bar">
+        <h2>Chord loop</h2>
+        <div class="transport">
+          <label class="bpm"><input id="bpm" type="number" value="96" step="1" min="30" max="240" aria-label="Tempo in beats per minute"> BPM</label>
+          <button id="edit-loop" aria-expanded="false" aria-controls="editor">Edit</button>
+          <button id="play" class="primary"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4 20 12 7 20z"/></svg><span>Play loop</span></button>
+        </div>
+      </div>
+      <form id="editor" hidden>
+        <label>Chords and beats<input id="score" type="text" spellcheck="false" maxlength="500" value="Cmaj7:4 Em7:4 Am7:4 Fmaj7:4"></label>
+        <label class="check"><input type="checkbox" id="lead" checked> Voice leading</label>
+        <button class="primary" type="submit">Apply</button>
+        <small>Separate chords with spaces. Add a colon and the number of beats to set a duration.</small>
+        <small id="parseError" role="alert"></small>
+      </form>
+      <div id="pads"></div>
+      <div class="help"><span>Hold a pad or a number key to play. Pinch to replay the selection.</span><span id="beat"></span></div>
+    </section>
+    <section class="card keys">
+      <div class="bar">
+        <h2>Keyboard</h2>
+        <div class="tuning">
+          <div>Octave <div class="steppers"><button id="down" aria-label="Lower octave">−</button><output id="octave">3</output><button id="up" aria-label="Raise octave">+</button></div></div>
+          <div>Transpose <div class="steppers"><button id="flat" aria-label="Transpose down">−</button><output id="shift">0</output><button id="sharp" aria-label="Transpose up">+</button></div></div>
+        </div>
+      </div>
+      <div id="keyboard"></div>
+    </section>
+    <footer><span>Plays locally · No recording or uploads</span><span>Web Audio &nbsp; / &nbsp; <span id="sampleRate">Standby</span></span></footer>
+  </main>
+  <dialog id="mapping">
+    <div class="bar"><h2>Gesture mappings</h2><button id="close">Done</button></div>
+    <p>Choose a target, then set its input. Changes apply to this session only.</p>
+    <div id="list"></div>
+    <form id="route">
+      <label>Target<select id="target"></select></label>
+      <label>Hand<select id="side"><option>Right</option><option>Left</option></select></label>
+      <label>Input<select id="signal"></select></label>
+      <label id="slotLabel">Chord slot<input type="number" id="slot" min="1" max="128" value="1"></label>
+      <label id="patternsLabel">Finger patterns · thumb to pinky, 1 means extended
+        <input id="patterns" type="text" spellcheck="false" placeholder="01000=1 00100=2">
+        <small>Assign each shape to a pad. Gesture Learn adds the current shape to the chosen slot.</small>
+      </label>
+      <label id="invertLabel">Invert<input type="checkbox" id="invert"></label>
+      <label id="sensitivityLabel">Sensitivity<input type="range" id="sensitivity" min="0.25" max="2" step="0.05" value="1"></label>
+      <label id="zoneLabel">Dead zone<input type="range" id="zone" min="0" max="0.4" step="0.01" value="0.05"></label>
+      <label id="timeLabel">Smoothing (ms)<input type="number" min="0" max="500" id="smooth" value="60"></label>
+      <div class="bar"><button id="learn" type="button">Gesture Learn</button><button class="primary" type="submit">Apply mapping</button></div>
+    </form>
+    <p id="learn-status" role="status"></p>
+    <button id="restore">Reset to preset</button>
+  </dialog>
+</body>
+</html>

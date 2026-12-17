@@ -5,14 +5,17 @@ import { extname, resolve } from 'node:path';
 import { model } from '../src/engine/tracking/model.js';
 
 const host = '127.0.0.1';
-const port = Number(process.env.PORT || 4388);
+const instrument = process.argv[2] === 'instrument';
+const entry = instrument ? 'instrument' : 'gestures';
+const port = Number(process.env.PORT || (instrument ? 4389 : 4388));
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
   '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.task': 'application/octet-stream' };
 const allowed = [
-  /^playground\/gestures\/[\w-]+\.(?:html|css|js)$/,
+  /^playground\/(?:gestures|instrument)\/[\w-]+\.(?:html|css|js)$/,
   /^src\/engine\/(?:[\w-]+\/)*[\w-]+\.js$/,
   /^node_modules\/@mediapipe\/tasks-vision\/(?:vision_bundle\.mjs|wasm\/vision_wasm_(?:module_|nosimd_)?internal\.(?:js|wasm))$/,
 ];
+if (process.env.MUSIC_TEST === '1') allowed.push(/^tests\/music\/offline\.js$/);
 
 const server = createServer(async (req, res) => {
   const origin = host + ':' + server.address().port;
@@ -21,11 +24,11 @@ const server = createServer(async (req, res) => {
     return;
   }
   let file = req.url.split('?')[0].slice(1);
-  if (file === '' || file === 'playground/gestures') {
-    res.writeHead(302, { Location: '/playground/gestures/' }).end();
+  if (file === '' || /^playground\/(?:gestures|instrument)$/.test(file)) {
+    res.writeHead(302, { Location: file ? '/' + file + '/' : '/playground/' + entry + '/' }).end();
     return;
   }
-  if (file === 'playground/gestures/') file += 'index.html';
+  if (/^playground\/(?:gestures|instrument)\/$/.test(file)) file += 'index.html';
   try {
     if (file !== model.file && !allowed.some(pattern => pattern.test(file))) throw Error();
     if (await realpath(file) !== resolve(file)) throw Error();
@@ -40,4 +43,4 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end();
   }
 });
-server.listen(port, host, () => console.log(`Gesture playground at http://${host}:${server.address().port}/playground/gestures/`));
+server.listen(port, host, () => console.log(`Engine playground at http://${host}:${server.address().port}/playground/${entry}/`));

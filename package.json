@@ -8,7 +8,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test tests/engine/*.test.mjs",
+    "test": "node --test tests/engine/*.test.mjs tests/music/*.test.mjs",
+    "test:music": "node --test tests/music/*.test.mjs",
+    "test:audio": "node tests/music/browser.mjs",
+    "instrument": "node tools/gestures-serve.mjs instrument",
     "model": "node tools/gestures-model.mjs",
     "playground": "node tools/gestures-serve.mjs",
     "test:browser": "node tests/engine/browser.mjs"
