@@ -1,7 +1,7 @@
 import { drawTiles } from "./ghost.js"
 import { createGestureEngine } from '../../src/engine/index.js'
 import { model } from '../../src/engine/tracking/model.js'
-import { VisualEngine, createProjection } from '../../src/engine/visual/index.js'
+import { createProjection } from '../../src/engine/visual/projection.js'
 import { createPlayer } from './player.js'
 import { bindFreePads, createControls } from './controls.js'
 import { noteName } from './preferences.js'
@@ -11,27 +11,24 @@ import { noteName } from './preferences.js'
 const sdk = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35'
 export const assets = Object.freeze({ module: sdk + '/vision_bundle.mjs', wasm: sdk + '/wasm', model: model.url })
 
-const displayKey = 'gestureMusicLab.displayMode'
 function text(node, value) {
   if (node.textContent !== value) node.textContent = value
 }
 
-export function mountLive({ station, signal, guide, score, rate, theme, freePlay = false }) {
+export function mountLive({ station, signal, guide, score, rate, freePlay = false }) {
   const $ = id => station.querySelector('#' + id)
   const stage = $('stage'), video = $('webcam'), canvas = $('overlay')
-  // Free Play uses the native mirrored video. Its only canvas content is
-  // interactive guidance, never a background or a recording input.
-  const visual = freePlay ? null : new VisualEngine(canvas)
-  if (freePlay) canvas.hidden = true
+  // The native preview and guidance share the same crop. Only the camera
+  // stream is a video source for recording.
+  stage.dataset.mode = 'camera'
+  canvas.hidden = true
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const bpm = freePlay ? null : (score().bpm || 100) * rate
   let hands = [], selection, raf, lastDraw = -Infinity, fps = 0
-  const buttons = [...station.querySelectorAll('[data-mode]')]
   const bars = [...station.querySelectorAll('.vol-bar')]
   const stepFor = slot => score().steps.find(s => s.slot === slot)
   const live = () => stage.dataset.camera === 'live'
   const cameraOn = () => live() || stage.dataset.camera === 'requesting'
-  const background = () => live() && stage.dataset.mode === 'camera' ? video : null
 
   function alert(message) {
     $('startupStatus').hidden = !message
@@ -102,7 +99,6 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
     controls.reset()
     player.neutral()
     text($('distortionDisplay'), '—')
-    visual?.reset()
   }
   let cameraError = ''
   function stateChanged({ state, reason }) {
@@ -111,11 +107,9 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
     const pending = ['requesting','loading'].includes(state)
     stage.dataset.camera = running ? 'live' : pending ? 'requesting' : state==='error' ? 'error' : 'off'
     stage.dataset.trackingReady = String(running)
-    if (freePlay) {
-      // Show the playsinline element during startup, including on Safari.
-      video.hidden = !running && !pending
-      if (!running) canvas.hidden = true
-    }
+    // Show the playsinline element during startup, including on Safari.
+    video.hidden = !running && !pending
+    if (!running) canvas.hidden = true
     if (!running) clearHands()
     label('cameraToggle', running ? 'Stop camera' : pending ? 'Cancel' : freePlay ? 'Start camera' : 'Enable camera', running)
     sessionLabel()
@@ -147,11 +141,8 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
     if (signal.aborted) return
     if (event.type === 'frame') {
       hands = event.ambiguous ? [] : event.hands
-      // The native video and VisualEngine both use a centered cover crop.
-      // Keep the original landmarks in sensor space for drawing.
-      const surface = freePlay ? video : canvas
-      const w = surface.clientWidth || 1, h = surface.clientHeight || 1
-      const project = createProjection(w, h, false, background())
+      const w = video.clientWidth || 1, h = video.clientHeight || 1
+      const project = createProjection(w, h, false, video)
       event = { ...event, hands: hands.map(hand => {
         const p = project(hand.center)
         return { ...hand, center: { x: p.x / w, y: p.y / h } }
@@ -231,17 +222,6 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
   if (!freePlay) $('patternToggle').addEventListener('click', async () => {
     if (await player.start()) pattern()
   }, { signal })
-  function setMode(mode, save) {
-    stage.dataset.mode = freePlay || mode === 'camera' ? 'camera' : 'starfield'
-    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.mode === stage.dataset.mode))
-    if (save && !freePlay) {
-      try { localStorage.setItem(displayKey, stage.dataset.mode) } catch {}
-    }
-  }
-  for (const b of buttons) b.addEventListener('click', () => setMode(b.dataset.mode, true), { signal })
-  let mode
-  try { mode = localStorage.getItem(displayKey) } catch {}
-  setMode(theme || mode, false)
   stateChanged({ state: 'idle' })
   label('audioToggle', 'Enable audio', false)
 
@@ -287,36 +267,24 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
     }
   }
 
-  // Keep a fixed translation between the audio and animation clocks. The
-  // visual engine identifies an onset by its timestamp as well as its ID.
-  let audioOrigin
   function frame(timestamp) {
     if (signal.aborted) return
     raf = requestAnimationFrame(frame)
     if (document.hidden || timestamp - lastDraw < (live() || player.ready() ? 15 : reduce.matches ? 120 : 32)) return
     lastDraw = timestamp
     const density = Math.min(2, devicePixelRatio || 1)
-    visual?.resize(canvas.clientWidth, canvas.clientHeight, density)
-    const sample = player.sample()
-    showPlayer(sample)
+    showPlayer(player.sample())
     const time = timestamp / 1000
-    if (!sample.notes.length) audioOrigin = undefined
-    else audioOrigin ??= time - sample.time
-    visual?.render({ theme: 'Galaxy', time, video: background(), hands, mirror: true,
-      reducedMotion: reduce.matches, beat: sample.beat, level: sample.level,
-      notes: sample.notes.map(n => ({ ...n, at: audioOrigin + n.at })) })
     // Keep the target hand still between real gestures in Free Play.
     guide.render(time,selection,labels,guide.snapshot(),freePlay || reduce.matches)
     const tiles = guide.mode === 'free' && live()
-    if (freePlay && canvas.hidden === tiles) canvas.hidden = !tiles
+    if (canvas.hidden === tiles) canvas.hidden = !tiles
     if (tiles) {
-      if (freePlay) {
-        const width = Math.round(canvas.clientWidth * density)
-        const height = Math.round(canvas.clientHeight * density)
-        if (canvas.width !== width) canvas.width = width
-        if (canvas.height !== height) canvas.height = height
-        canvas.getContext('2d').clearRect(0, 0, width, height)
-      }
+      const width = Math.round(canvas.clientWidth * density)
+      const height = Math.round(canvas.clientHeight * density)
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
+      canvas.getContext('2d').clearRect(0, 0, width, height)
       // Free play keeps a neutral instrument surface, with no target,
       // scoring, upcoming chord or corrective demonstration.
       drawTiles(canvas, labels, { step: { slots: labels.length, slot: -1 }, selection })
@@ -328,7 +296,6 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
     player.quiet()
     clearHands()
     selection = null
-    audioOrigin = undefined
     showPlayer(player.sample())
     labels = []
     for (const step of score().steps) labels[step.slot] = step.chord
@@ -338,7 +305,6 @@ export function mountLive({ station, signal, guide, score, rate, theme, freePlay
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(raf)
     camera.dispose()
-    visual?.dispose()
   }, { once: true })
   return {
     tap:player.tap, recordingSource:player.recordingSource, prepareCamera, refresh,

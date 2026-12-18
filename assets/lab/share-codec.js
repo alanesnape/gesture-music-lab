@@ -73,7 +73,8 @@ export function encodeArrangement(project) {
   try{
     const data=fields(project);
     restore(data);
-    return pack(data);
+    // Verify V1 metadata before retiring the display choice in new links.
+    return pack({...data,theme:"camera"});
   }catch{throw invalid();}
 }
 
@@ -87,7 +88,7 @@ export function decodeArrangement(payload) {
     // Accept exactly the canonical V1 shape. Extra fields at any depth,
     // duplicate keys, alternate encodings and noncanonical padding are invalid.
     check(pack(fields({song,settings:data.settings,guide:data.guide,theme:data.theme}))===payload);
-    return makeProject(song,data.settings,{guide:data.guide,theme:data.theme,
+    return makeProject(song,data.settings,{guide:data.guide,
       ...(song.id!=="custom" && {rootId:song.id,parentId:song.id})});
   }catch{throw invalid();}
 }

@@ -23,8 +23,6 @@
 .mix-line meter::-webkit-meter-optimum-value{background:#17884d}
 #capture-slot .rec-info{font-size:.865rem;color:var(--gs-muted);margin:8px 0 0;line-height:1.43}
 #capture-slot .rec-error{color:#a52529;font-weight:530}
-#capture-slot #rec-use-camera{background:var(--tint);color:var(--accent-text);min-height:44px;margin-top:7px;padding-inline:16px}
-#capture-slot #rec-use-camera[hidden]{display:none}
 #capture-slot .rec-options select{font-size:.94rem}
 #instrument[data-recording="true"] #sessionToggle{display:none}
 .gml-stage #capture-slot :disabled{opacity:.65}

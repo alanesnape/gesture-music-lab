@@ -42,7 +42,6 @@ function controls(p) {
       </div>
       ${row("Practice speed","rate",speeds.map(r=>[r,r+"×"]))}
       ${row("Accompaniment","octave",[[-1,"Low"],[0,"Original"],[1,"High"]])}
-      ${row("Visual theme","theme",[["starfield","Starfield"],["camera","Camera"]])}
       <label class="rule">Simplify seventh chords <input type="checkbox" id="simplify"></label>
       <label class="rule">Shorter hand movements <input type="checkbox" id="optimize"></label>
       <a class="link" href="#profile">${icon("AudioLines",17)} Music Preferences</a>
@@ -167,7 +166,6 @@ export function mountEditor(ctx,project,tryProfile) {
     $("#key").value=score.mappingKey;
     $("#bpm").value=song.bpm;
     $("#guide").value=project.guide;
-    $("#theme").value=project.theme;
     $(".stepper output").textContent=signed(settings.shift);
     for(const b of main.querySelectorAll("[data-shift]"))b.disabled=Math.abs(settings.shift+Number(b.dataset.shift))>12;
     const easier=arrange(song,{...settings,optimize:true}).movementCost < arrange(song,{...settings,optimize:false}).movementCost;
@@ -221,7 +219,7 @@ export function mountEditor(ctx,project,tryProfile) {
     const edits=project.edits??=[];
     const previous=edits[0];
     if(previous && sameSettings(previous.settings,p.settings) && previous.bpm===p.song.bpm &&
-       previous.guide===p.guide && previous.theme===p.theme)return;
+       previous.guide===p.guide)return;
     edits.unshift({name,settings:{...p.settings},bpm:p.song.bpm,guide:p.guide,theme:p.theme,savedAt:Date.now()});
     project.edits=edits.slice(0,24);
   }
@@ -235,7 +233,7 @@ export function mountEditor(ctx,project,tryProfile) {
       button.onclick=()=>audition(index==="0"?project:next,"compare"+index);
     }
     modal("#apply-change").onclick=()=>{
-      const updated={...project,song:structuredClone(next.song),settings:{...next.settings},guide:next.guide,theme:next.theme};
+      const updated={...project,song:structuredClone(next.song),settings:{...next.settings},guide:next.guide};
       if(restore && !ctx.saveVersion(updated,("Restored · "+name).slice(0,72))){
         modal("[role=alert]").textContent="Couldn’t create a version. Your current arrangement is unchanged.";
         return;
@@ -303,8 +301,8 @@ export function mountEditor(ctx,project,tryProfile) {
       const delta=keys.indexOf(input.value)-keys.indexOf(score.mappingKey);
       const offsets=[delta,delta+12,delta-12].filter(d=>Math.abs(s.shift+d)<=12);
       s.shift+=offsets.sort((a,b)=>Math.abs(a)-Math.abs(b))[0];
-    }else if(id==="guide"||id==="theme"){
-      project[id]=input.value;
+    }else if(id==="guide"){
+      project.guide=input.value;
       persist();
       return;
     }else s[id]=input.type==="checkbox"?input.checked:id==="tone"?input.value:Number(input.value);

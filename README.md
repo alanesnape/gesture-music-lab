@@ -20,13 +20,13 @@ The V2 interface uses the independent recognition, mapping, Web Audio and Canvas
 
 Open [Free Play](https://alanesnape.github.io/gesture-music-lab/#create/free) and type `C F G`, paste your chords or choose **Try guide**. **Now** and **Next** show the two hand poses for each chord. The guide waits until you play the current chord. Use **Hide guide** to improvise. Clearing the field restores the seven pads in your selected key. There is no click track, countdown or automatic accompaniment.
 
-Choose **Record** to start the camera and instrument audio together, or **Start camera** to practise first. The microphone is off by default. The camera video excludes the guides and controls. **Stop** opens the recording review. To play without a camera, tap or slide across the pads and choose **Audio only** in Settings to record. Template performances still offer rhythm guidance and Starfield video.
+Choose **Record** to start the camera and instrument audio together, or **Start camera** to practise first. The microphone is off by default. The camera video excludes the guides and controls. **Stop** opens the recording review. To play without a camera, tap or slide across the pads and choose **Audio only** in Settings to record. Template performances retain rhythm guidance.
 
 ## Original project
 
 [Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)
 
-Play one of 20 original arrangements, change the key and sound, and record with a camera, Starfield, or audio only. Try **My Studio → Music Profile** and listen to two versions side by side. You can use the chord pads without camera access.
+Play one of 20 original arrangements, change the key and sound, and record camera video or audio only. Try **My Studio → Music Profile** and listen to two versions side by side. You can use the chord pads without camera access.
 
 Guest recordings stay in the current browser. Export a copy before clearing site data. Email access is limited to project team members during testing. Open the latest sign-in link in the same browser on the same device. Cloud transfers require **Sync Now**. Public posts, chat and online AI arrangement are not enabled.
 

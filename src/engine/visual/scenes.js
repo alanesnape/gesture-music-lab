@@ -5,7 +5,6 @@ export const clamp = v => Math.max(0, Math.min(v, 1))
 
 export const palettes = {
   Minimal: ['#d5dde6', '#fff5d5', '#ff9675', '#a7e9d3'],
-  Galaxy: ['#c5acff', '#ffd496', '#ff77ad', '#94dfff'],
   Aurora: ['#a7a3ff', '#ffe0a6', '#ff95b4', '#68f9d9'],
   Ink: ['#142f3a', '#c13522', '#ab351f', '#166567'],
   Neon: ['#ff68ea', '#fff464', '#ff684f', '#52fbff'],
@@ -103,39 +102,6 @@ function aurora(c, w, h) {
   c.putImageData(data, 0, 0)
 }
 
-function stars(c, w, h, rnd) {
-  const count = Math.min(1700, w * h / 480)
-  for (let i = 0; i < count; i++) {
-    const x = rnd() * w, y = rnd() * h
-    const size = rnd() ** 6
-    if (size > .93) halo(c, x, y, 7, '#aad8ff', .28)
-    if (size > .988) {
-      halo(c, x, y, 10, '#b4ebff', .72, .075)
-      halo(c, x, y, .85, '#b4ebff', .72, 13)
-    }
-    disc(c, x, y, .42 + .9 * size, i % 4 ? '#d5edff' : '#ffe9ce', .12 + .64 * rnd())
-  }
-}
-
-function galaxy(c, w, h, rnd) {
-  wash(c, w, h, [[0, '#09081f'], [1, '#140d29']])
-  c.globalCompositeOperation = 'lighter'
-  c.translate(w * .5, h * .49)
-  c.rotate(-.34)
-  c.scale(1, .55)
-  const size = Math.max(w * .52, h * .72)
-  halo(c, 0, 0, size, '#5a247a', .5)
-  for (let i = 0; i < 9800; i++) {
-    const r = rnd()
-    const a = 5.4 * r + i * PI + (rnd() + rnd() - 1) * 1.18
-    const x = r * cos(a) * size, y = r * sin(a) * size
-    const tint = r < .23 ? '#ffd8ba' : i % 2 ? '#8e77ff' : '#ce70dc'
-    if (i < 720) halo(c, x, y, size * (.03 + rnd() * .1), tint, .049 * (1 - r))
-    disc(c, x, y, .32 + rnd() ** 5 * 1.23, tint, (.02 + rnd() * .56) * (1 - r))
-  }
-  halo(c, 0, 0, size * .22, '#ffd6ce', .46)
-}
-
 function ink(c, w, h, rnd) {
   wash(c, w, h, [[0, '#e7e4d8'], [.7, '#fffced'], [1, '#dedbcc']])
   disc(c, .72 * w, .27 * h, .088 * Math.min(w, h), '#c24b35', .95)
@@ -187,9 +153,8 @@ function ocean(c, w, h, rnd) {
   }
 }
 
-function neon(c, w, h, rnd) {
+function neon(c, w, h) {
   wash(c, w, h, [[0, '#10052c'], [.48, '#54205f'], [.66, '#f33693'], [.66, '#2b0b57'], [1, '#0b041d']])
-  stars(c, w, h * .51, rnd)
   const r = .225 * Math.min(w, h)
   halo(c, w * .5, h * .45, 2 * r, '#fb4680', .53)
   c.beginPath()
@@ -222,10 +187,10 @@ export function landscape(canvas, theme) {
   const c = tile.getContext('2d', { alpha: false })
   const rnd = randomStream(671)
   c.save()
-  const painter = { Minimal: minimal, Aurora: aurora, Galaxy: galaxy, Ink: ink, Neon: neon, Ocean: ocean }
-  painter[theme](c, width, height, rnd)
+  const painter = { Minimal: minimal, Aurora: aurora, Ink: ink, Neon: neon, Ocean: ocean }
+  const paint = Object.hasOwn(painter, theme) ? painter[theme] : minimal
+  paint(c, width, height, rnd)
   c.restore()
-  if (theme === 'Aurora' || theme === 'Galaxy') stars(c, width, height, rnd)
   return tile
 }
 
@@ -266,18 +231,6 @@ export function animateScene(c, w, h, theme, t, energy) {
       c.lineTo(w, y)
     }
     c.stroke()
-  } else if (theme !== 'Ink' && theme !== 'Galaxy') waves(c, w, h, theme, t, energy)
-  if (theme === 'Aurora' || theme === 'Galaxy' || theme === 'Ocean') {
-    const sea = theme === 'Ocean'
-    const rnd = randomStream(7054)
-    for (let i = 0; i < 76; i++) {
-      const size = rnd()
-      const x = (rnd() + .007 * sin(t * .3 + i)) * w
-      const y = ((rnd() + 1 - (t * (sea ? .052 : .006) * size) % 1) % 1) * h
-      const a = (.49 + .35 * sin(t * (size + 1) + i) + energy * .14) * sin(y / h * PI)
-      if (size > .8) halo(c, x, y, 11, '#abf5ff', a * .44)
-      disc(c, x, y, .45 + (sea ? 2 : 1) * size, '#eeffff', a)
-    }
-  }
+  } else if (theme !== 'Ink') waves(c, w, h, theme, t, energy)
   c.restore()
 }

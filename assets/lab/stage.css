@@ -55,14 +55,14 @@
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  background: #101319;
+  background: #19191d;
   color: #fff;
   border-radius: 24px;
   min-height: clamp(340px, 40cqi, 480px);
   padding: clamp(12px, 2.2cqi, 24px);
   gap: 14px;
 }
-.gml-stage #overlay, .gml-stage #stage::before {
+.gml-stage #overlay, .gml-stage #webcam {
   position: absolute;
   inset: 0;
   display: block;
@@ -71,17 +71,12 @@
   z-index: -2;
   pointer-events: none;
 }
-.gml-stage #stage::before {
-  content: "";
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 46% 125%, #3585cb80, transparent 57%),
-    radial-gradient(ellipse at 68% 110%, #535cc454, transparent 46%),
-    radial-gradient(ellipse at 12% 110%, #26898d33, transparent 45%),
-    linear-gradient(150deg, #07121d73, #0b0d24a6);
+.gml-stage #webcam {
+  object-fit: cover;
+  object-position: center;
+  transform: scaleX(-1);
+  z-index: -3;
 }
-.gml-stage #stage[data-mode="camera"]::before { background: linear-gradient(155deg, #253543bb, #1c1e2599) }
-.gml-stage #stage[data-camera="live"]::before { background: linear-gradient(#0004, transparent 25%, transparent 65%, #0007) }
 .gml-stage .gs-tools, .gml-stage .gs-row, .gml-stage .gs-line, .gml-stage .gs-reading {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }

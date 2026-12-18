@@ -4,7 +4,7 @@ import { startCapture, captureSupport } from "./capture.js";
 import { createDraft, appendChunk, finishDraft, deleteTake } from "./take-store.js";
 import { icon } from "./icons.js";
 
-const modes = {starfield:"Starfield video", camera:"Camera video", audio:"Audio only"};
+const modes = {camera:"Camera video", audio:"Audio only"};
 const ratios = ["16:9","9:16","1:1"];
 const clock = ms => [Math.floor(ms/60000),Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,"0")).join(":");
 const select = (id,label,items) => `<label class="gs-select"><select id="${id}" aria-label="${label}">${items.map(([key,text])=>`<option value="${key}">${text}</option>`).join("")}</select></label>`;
@@ -12,11 +12,11 @@ const level = (id,name) => `<label class="mix-line"><span>${name}</span>
   <input id="${id}" type="range" min="0" max="150" value="100" step="1"><output for="${id}">100%</output>
   <meter min="0" max="1" value="0" aria-label="${name} level"></meter></label>`;
 
-export function mountRecording({ station, instrument, guide, signal }, { title, session, restore, onResult, notify, freePlay=false }) {
+export function mountRecording({ station, instrument, guide, signal }, { title, session, restore, onResult, notify }) {
   const $ = s=>station.querySelector(s);
   const host = $("#capture-slot");
   const panel=$("#stage-record-settings");
-  const formats = Object.entries(modes).filter(([m])=>(!freePlay || m!=="starfield") && captureSupport(m));
+  const formats = Object.entries(modes).filter(([m])=>captureSupport(m));
   if (!formats.length) {
     host.innerHTML = '<p class="rec-info">This browser can play music but does not support recording here. Try a current browser on HTTPS or localhost.</p>';
     return;
@@ -32,30 +32,21 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       </div>
     </div>
     <div id="rec-levels" hidden>${level("rec-music","Instrument")}${level("rec-voice","Voice")}</div>
-    <p id="rec-help" class="rec-info" role="status"></p>
-    <button id="rec-use-camera" type="button" hidden>Use camera video</button>`;
+    <p id="rec-help" class="rec-info" role="status"></p>`;
   if(panel){
-    panel.replaceChildren(...host.querySelectorAll(".rec-options,.rec-input,#rec-levels,#rec-use-camera,#rec-help"));
+    panel.replaceChildren(...host.querySelectorAll(".rec-options,.rec-input,#rec-levels,#rec-help"));
   }
   const format = $("#rec-format"), aspect = $("#rec-aspect"), mic = $("#rec-mic"), mix = $("#rec-mix");
   const button = $("#rec-toggle"), message = $("#rec-help"), time = button.querySelector("time");
   const music = $("#rec-music"), voice = $("#rec-voice"), video = $("#webcam");
-  const chooseCamera = $("#rec-use-camera"), stage = $("#stage");
-  const cameraAvailable = formats.some(([m])=>m==="camera");
-  const views = freePlay ? [] : [...station.querySelectorAll("button[data-mode]")];
-  const toggles = [$("#cameraToggle"),$("#audioToggle"),$("#sessionToggle"),...views].filter(Boolean);
+  const stage = $("#stage");
+  const toggles = [$("#cameraToggle"),$("#audioToggle"),$("#sessionToggle")].filter(Boolean);
   let status = "idle", includeVoice = false, task = null, controller = null;
   let draftWarning = false;
   if (formats.some(([m])=>m===restore?.mode)) format.value = restore.mode;
   if (ratios.includes(restore?.aspect)) aspect.value = restore.aspect;
   if (Number.isFinite(restore?.musicGain)) music.value = Math.round(restore.musicGain*100);
   if (Number.isFinite(restore?.vocalGain)) voice.value = Math.round(restore.vocalGain*100);
-  // A reused stage can still have the previous take’s monitor selected.
-  // Reset it to the requested output without asking for camera permissions.
-  function alignMonitor() {
-    if (!freePlay && format.value !== "audio") station.querySelector('button[data-mode="'+format.value+'"]')?.click();
-  }
-  if(restore?.mode)alignMonitor();
   const levels = ()=>({musicGain:Number(music.value)/100, vocalGain:Number(voice.value)/100});
   const locked = ()=>status !== "idle";
   const readGuide = ()=>guide.mode==="guided" ? guide.snapshot?.() : null;
@@ -65,17 +56,14 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     button.title=title;
   }
   function hint() {
-    const camera = format.value === "camera", live = stage.dataset.camera === "live";
-    chooseCamera.hidden = freePlay || locked() || !cameraAvailable || camera || (!live && stage.dataset.mode!=="camera");
     if (locked()) return;
-    const info = camera ? (live ? "Camera video includes only your camera picture and sound. Guides stay on screen." :
-      freePlay ? "Press Record to start the camera and sound. Guides stay out of the video." :
-      "Enable the camera on stage. Your video will exclude the guides.") :
-      format.value === "audio" ? "Sound only. This recording won’t include a video." :
-      "Only the stars and sound are recorded. Your camera and practice guides stay out of the video.";
+    const camera = format.value === "camera";
+    const info = !camera ? "Sound only. This recording won’t include a video." :
+      stage.dataset.camera === "live" ? "Camera video includes only your camera picture and sound. Guides stay on screen." :
+      "Press Record to start the camera and sound. Guides stay out of the video.";
     message.textContent = info + (includeVoice ? " Allow the microphone when you record." : "");
-    if (freePlay && camera) buttonLabel("Record","Record camera video without guides");
-    else buttonLabel(camera ? "Record camera" : format.value==="audio" ? "Record audio" : "Record stars");
+    if (camera) buttonLabel("Record","Record camera video without guides");
+    else buttonLabel("Record audio");
     message.classList.remove("rec-error");
   }
   function showLevels() {
@@ -131,15 +119,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     if (!signal.aborted) error("This browser couldn’t keep a draft. Stop and export before leaving.");
   }
   async function start() {
-    if (freePlay && !guide.prepareTake()) return;
-    if (!freePlay && format.value === "camera" && (!video.srcObject || video.readyState < 2 || stage.dataset.trackingReady !== "true")) {
-      error("Enable the camera and wait for the picture and hand tracker, then press Record.");
-      return;
-    }
-    if (!freePlay && (stage.dataset.camera === "requesting" || (stage.dataset.camera === "live" && stage.dataset.trackingReady !== "true"))) {
-      error("Wait for the camera to finish starting, or cancel it to record with the pads.");
-      return;
-    }
+    if (!guide.prepareTake()) return;
     if (Number(music.value)===0 && !(includeVoice && Number(voice.value)>0)) {
       error("Turn up the instrument or microphone in Mix before recording.");
       return;
@@ -160,7 +140,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       }
       // Start or join the live session from this click. Capture still reads
       // only the raw camera and instrument mix, never the guide layer.
-      if (freePlay && record.mode==="camera") {
+      if (record.mode==="camera") {
         openingCamera=true;
         message.textContent="Starting camera and sound…";
         await instrument.prepareCamera(abort);
@@ -238,25 +218,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     area.hidden = !area.hidden;
     mix.setAttribute("aria-expanded",String(!area.hidden));
   },{signal});
-  format.addEventListener("change",()=>{
-    alignMonitor();
-    refresh();
-  },{signal});
-  chooseCamera.addEventListener("click",()=>{
-    if(locked() || !cameraAvailable)return;
-    format.value="camera";
-    format.dispatchEvent(new Event("change"));
-    format.focus({preventScroll:true});
-  },{signal});
-  // The camera may be used purely for hand tracking. Viewing it must never
-  // silently switch to recording it. Returning to stars is privacy-safe.
-  for(const view of views){
-    view.addEventListener("click",()=>{
-      if(locked())return;
-      if(view.dataset.mode==="starfield" && format.value==="camera")format.value="starfield";
-      hint();
-    },{signal});
-  }
+  format.addEventListener("change",refresh,{signal});
   for (const input of [music,voice]) input.addEventListener("input",showLevels,{signal});
   document.addEventListener("gesturelab:session",hint,{signal});
   for (const mode of station.querySelectorAll("button[data-guide]")) mode.addEventListener("click",hint,{signal});

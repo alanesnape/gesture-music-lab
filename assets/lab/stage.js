@@ -124,12 +124,6 @@ function buildStation() {
       <div class="stage-setting"><span>Key <small id="gsMap"></small></span>
         <label class="gs-select" id="gsKey"><select id="keySelect" aria-label="Instrument key"></select></label>
       </div>
-      <div class="stage-setting"><span>Theme</span>
-        <div role="group" aria-label="Background" class="gs-segment">
-          <button type="button" data-mode="starfield">Starfield</button>
-          <button type="button" data-mode="camera">Live camera</button>
-        </div>
-      </div>
       <div class="stage-setting">
         <label for="gsSense">Gesture sensitivity</label>
         <label class="gs-select"><select id="gsSense">
@@ -173,7 +167,6 @@ function buildStation() {
       <button type="button" id="sessionToggle">${glyph("Camera",19)}<span>Start camera &amp; audio</span></button>
       <span id="gsTitle"></span><span id="gsInstruction"></span><span id="gsPractice"></span>
       <button id="previewChord" type="button"></button>
-      <select id="displaySelect" aria-label="Background"><option value="starfield">Starfield</option><option value="camera">Live camera</option></select>
       <span id="cameraStatus"></span><span id="audioStatus"></span><span id="qualityDisplay"></span>
       <span id="noteDisplay"></span><span id="chordClasses"></span>
     </div>`;
@@ -663,7 +656,7 @@ export function mountStage(host, arrangement, options = {}) {
   buildPads();
   guide.reset();
   bindFullscreen(station,signal);
-  instrument=mountLive({station,signal,guide,freePlay,rate:options.rate??1,score:()=>score,theme:options.theme});
+  instrument=mountLive({station,signal,guide,freePlay,rate:options.rate??1,score:()=>score});
   instrument.setExpression(Number($("gsSense").value),$("gsFilter").valueAsNumber/100);
   status($("stage").dataset);
   station.inert=false;

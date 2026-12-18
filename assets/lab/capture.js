@@ -1,6 +1,5 @@
 // The recorder taps the active performance after its limiter. Nothing in
 // this file starts a note, advances a lesson or reads pixels from the UI.
-import { makeStarfield } from "./recording-stars.js";
 
 const sizes = { "16:9":[1280,720], "9:16":[720,1280], "1:1":[960,960] };
 const videoTypes = [
@@ -25,8 +24,8 @@ function candidates(video) {
 }
 
 export function captureSupport(mode) {
-  const video = mode !== "audio";
-  return ["camera", "starfield", "audio"].includes(mode) &&
+  const video = mode === "camera";
+  return (video || mode === "audio") &&
     Boolean(globalThis.AudioContext || globalThis.webkitAudioContext) &&
     (!video || Boolean(globalThis.HTMLCanvasElement?.prototype.captureStream)) &&
     candidates(video).length > 0;
@@ -136,7 +135,7 @@ function monitor(context, input) {
 // source belongs to the caller. It must be the post-limiter live instrument
 // node of the active performance or game. It never captures system audio.
 export async function startCapture({
-  source, video, mode="starfield", aspect="16:9", mic=false, musicGain=1, vocalGain=1,
+  source, video, mode="camera", aspect="16:9", mic=false, musicGain=1, vocalGain=1,
   signal, onChunk, onMeter, onError
 }={}) {
   if (signal?.aborted) throw abortError();
@@ -205,19 +204,16 @@ export async function startCapture({
     const music=monitor(context,musicInput), vocal=monitor(context,voiceInput), master=monitor(context,mix);
     nodes.push(music.node,vocal.node,master.node);
     master.node.connect(output);
-    const bands=new Uint8Array(master.node.frequencyBinCount);
-    const binHz=context.sampleRate/master.node.fftSize;
     let canvas=null, draw=null;
-    if (mode!=="audio") {
+    if (mode==="camera") {
       canvas=document.createElement("canvas");
       canvas.width=width;
       canvas.height=height;
       const ctx=canvas.getContext("2d", {alpha:false});
       if (!ctx) throw new Error("This browser could not initialize the video canvas.");
-      // Always render from the raw video or the audio mix. A live lesson
-      // (including one restored from an older take) cannot paint here.
-      draw=webcam ? drawCamera(ctx,video) : makeStarfield(ctx);
-      draw(0,0,bands,binHz);
+      // Read the raw camera only. The live guide stays outside the recording.
+      draw=drawCamera(ctx,video);
+      draw();
       const visualStream=ownStream(canvas.captureStream(30));
       const picture=visualStream.getVideoTracks()[0];
       if (!picture) throw new Error("Unable to capture video. Try audio only.");
@@ -293,20 +289,14 @@ export async function startCapture({
       if (missingCamera()) return finish("The camera stopped.");
       if (micTrack && micTrack.readyState!=="live") return finish("The microphone stopped.");
       try {
-        const time=Math.max(0,now-start);
-        let mix;
         if (now-lastMeter>=45) {
           lastMeter=now;
-          mix=read();
-          onMeter?.({music:music.read(),vocal:micTrack ? vocal.read() : 0,mix,elapsedMs:Math.round(time)});
+          const mix=read();
+          onMeter?.({music:music.read(),vocal:micTrack ? vocal.read() : 0,mix,elapsedMs:elapsed()});
         }
         if (draw && now-lastDraw>=31) {
           lastDraw=now;
-          if (webcam) draw();
-          else {
-            master.node.getByteFrequencyData(bands);
-            draw(time,Math.min(1,mix ?? read()),bands,binHz);
-          }
+          draw();
         }
         if (!stopped) raf=requestAnimationFrame(frame);
       } catch (error) {

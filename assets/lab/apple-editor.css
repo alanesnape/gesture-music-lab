@@ -91,7 +91,7 @@
 
 /* Hand diagrams and the vocal meter remain legible over art in both appearances. */
 :is(#pose,[data-exit="pose"]),.voice .pitch-display{
-  background:linear-gradient(#04143348,#030e2299),url(art/moon.webp) left 60% / 205% auto no-repeat,#0a193e;
+  background:#19191d;
   color:#fff;border-radius:16px;
 }
 :is(#pose,[data-exit="pose"]){margin-top:18px;padding:20px 12px 22px;gap:13px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}

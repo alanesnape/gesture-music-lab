@@ -63,7 +63,6 @@ export function beginPerformance(ctx,source,previous,onResult) {
     storageKey:ctx.storageKey, freePlay:free, tone, key:previous?.key||ctx.sketch?.key||"C",
     rate:project?.settings.rate??1,
     guideMode:previous?.guideMode==="self"?"self":project?.guide||"free",
-    theme:free?"camera":project.theme||"starfield",
     applyChords:()=>applyFreeChords(),
     onKey:free?null:key=>{
       if(!project||status()!=="idle"||key===score.mappingKey)return;
@@ -104,7 +103,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
       station.addEventListener("recordingchange",indicate,{signal});
       indicate();
       mountRecording(controller,{
-        title,freePlay:free,restore:previous?.record,notify,
+        title,restore:previous?.record,notify,
         session:()=>({
           free,songId:playing?.song.id||null,chords:playing?chordText(playing.song):"",
           settings:playing?{...playing.settings}:null,tone:selector.value,

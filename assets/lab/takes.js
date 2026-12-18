@@ -6,7 +6,7 @@ import { canEdit, decodeAudio, renderEdit } from "./trim.js";
 export { createDraft, appendChunk, finishDraft, getTake, listTakes, deleteTake } from "./take-store.js";
 
 const rhythm = t => t.rhythm===true || t.session?.rhythm===true;
-const modeLabel = t => rhythm(t) ? "Rhythm game" : t.mode === "camera" ? "Camera video" : t.mode === "starfield" ? "Starfield video" : "Audio";
+const modeLabel = t => rhythm(t) ? "Rhythm game" : t.mode === "camera" ? "Camera video" : t.mode === "starfield" ? "Visualizer video" : "Audio";
 const typeOf = take => String(take.mime || take.mimeType || take.blob?.type || "").split(";")[0];
 const suffix = t => ({"audio/mp4":"m4a","video/mp4":"mp4","audio/wav":"wav","audio/x-wav":"wav","audio/mpeg":"mp3","audio/ogg":"ogg","video/quicktime":"mov"})[typeOf(t)] || "webm";
 const filename = t => (t.title || "Recording").replace(/[\/\\:*?"<>|\x00-\x1f]/g, "_") + "." + suffix(t);
@@ -213,7 +213,7 @@ function show(host,t,options,signal,stored) {
   const tag = audio?"audio":"video";
   const isSaved = stored && t.status==="saved" && t.complete;
   const hasEdit = canEdit(t);
-  const stars = t.mode==="starfield" && !rhythm(t);
+  const legacyVideo = t.mode==="starfield" && !rhythm(t);
   const alerts = [
     t.silent && "No sound was detected. Check the instrument and microphone levels before another take.",
     t.interrupted && "Recording ended early. The recovered file may be incomplete."
@@ -232,7 +232,7 @@ function show(host,t,options,signal,stored) {
           <audio controls preload="auto" aria-label="Recording preview"></audio>`:moviePlayer()}
         </div>
         <p class="tk-warning" id="take-error" role="alert" hidden></p>
-        ${stars?`<div class="tk-origin">No camera image was recorded.
+        ${legacyVideo?`<div class="tk-origin">No camera image was recorded.
           ${options.onRetake && t.session?'<button type="button" class="link" id="take-camera">Retake with camera</button>':""}</div>`:""}
       </div>
       <div class="tk-info">

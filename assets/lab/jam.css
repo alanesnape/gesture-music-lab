@@ -66,7 +66,6 @@
  .jam-desktop{display:none}
  .jam-mobile{display:inline}
  .practice-cover:has(+.improv){min-height:clamp(16.4rem,36svh,22.5rem);padding:1.2rem 1.2rem 2.1rem}
- .practice-cover:has(+.improv) .moon-art{background-size:auto 93%;background-position:84% -5%}
  .practice-cover:has(+.improv) .sky::after{background:linear-gradient(180deg,#0000 16%,#030b2277 42%,#071125e6 84%),linear-gradient(40deg,#030b225e,transparent 64%)}
  .practice-cover:has(+.improv) h1{font-size:clamp(2.1rem,9.4vw,3rem);margin:.32rem 0 .48rem}
  .practice-cover:has(+.improv) .actions{margin-top:1rem}
@@ -125,7 +124,6 @@
 @media(max-width:40.625rem) and (max-height:50rem) {
  .practice-cover:has(+.improv){min-height:clamp(11rem,calc(80svh - 22rem),17rem);padding-block:.78rem 1.64rem}
  .practice-cover:has(+.improv) .actions{margin-top:.65rem}
- .practice-cover:has(+.improv) .moon-art{background-size:auto 116%;background-position:72% center}
  .improv{margin-top:.8rem;padding-block:.72rem .82rem}
  .jam-chords{margin:.45rem 0 .62rem}
  .melody button{min-height:clamp(4.42rem,calc(24svh - 5.25rem),6.75rem)}

@@ -4,7 +4,7 @@ import { createRecorder, captureSupport } from "./capture.js";
 
 const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
 export function canEdit(take) {
-  return !!Context && (take.mode === "audio" || captureSupport(take.mode));
+  return !!Context && (take.mode === "audio" || captureSupport(take.mode === "starfield" ? "camera" : take.mode));
 }
 
 function check(signal) {

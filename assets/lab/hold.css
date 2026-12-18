@@ -116,7 +116,7 @@
 .gml-stage [data-phase=ready] #holdMarks {max-width:32%}
 @container instrument (max-width:610px){
   .gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:232px}
-  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer){top:-15px}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#webcam,#overlay,#ghost-layer){top:-15px}
   .gml-stage #stage[data-performance-mode=guided] #gsLiveTips div {padding:4px 6px;font-size:.76rem}
   .gml-stage .hold-foot {gap:6px}
   .gml-stage #holdCredit {font-size:.74rem;min-width:56px}
@@ -205,7 +205,7 @@
   .gml-stage #changeBeats {display:none}
   .gml-stage .change-copy {gap:3px}
   .gml-stage #stage[data-performance-mode=guided][data-camera=live] .gs-live {min-height:189px}
-  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer) {top:0}
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#webcam,#overlay,#ghost-layer) {top:0}
   .gml-stage #stage[data-performance-mode=guided] .gs-hand span {line-height:1.22}
 }
 @container instrument (max-width:335px){
@@ -221,7 +221,7 @@
    mirrored gesture drawing must share the same fit rectangle. */
 @container instrument (min-width:611px){
   .gml-stage #stage[data-performance-mode=guided][data-camera=live] {background:#111}
-  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#overlay,#ghost-layer) {
+  .gml-stage #stage[data-performance-mode=guided][data-camera=live] :is(#webcam,#overlay,#ghost-layer) {
     top:58px;height:calc(100% - 58px)
   }
 }

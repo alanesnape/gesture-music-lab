@@ -6,8 +6,6 @@ import { icon } from "./icons.js?v=studio-ui1";
 export function freeGuide(station, signal) {
   const $=id=>station.querySelector("#"+id);
   station.classList.add("camera-play");
-  $("stage").dataset.mode="camera";
-  $("stage-settings").querySelector('[data-mode="starfield"]').closest(".stage-setting").hidden=true;
   const room=document.createElement("div");
   room.className="free-workspace";
   $("stage").before(room);

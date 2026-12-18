@@ -2,7 +2,13 @@
 
 These local WebP assets were created with the built-in image generator. The cover sheets share one coordinate system so the same crops appear in the library, editor and studio. The album title, playback indicators and other controls are rendered separately in HTML, SVG and CSS.
 
-## assets/lab/art/moon.webp
+## Current Blue Hour and Slow Orbit artwork
+
+The Blue Hour cover and home demo use a CSS record design. Slow Orbit uses the second panel in the top row of the existing collection.webp sheet. The old planet panel in afterdark.webp is unused.
+
+## assets/lab/art/moon.webp (retired)
+
+The original Blue Hour background has been removed. The generation prompt is retained for provenance.
 
 Create a single EXTRA WIDE, panoramic 2.65:1 aspect ratio edge-to-edge, extremely beautiful fine-art cinematic photograph / analog dreamscape. This will be a panoramic backdrop for a sophisticated ambient record 'Blue Hour'. Absolutely NO letters, text, design elements or type. A quiet, expansive cobalt blue ocean lagoon on a clear summer night. A giant luminous pale creamy silvery full moon with soft texture hangs in the sky in the RIGHT THIRD, centered at x=72% y=43%, its diameter about 32% of image HEIGHT, perfectly circular, above the horizon with some space underneath. A shimmering, long vertical path of beautiful broken silvery-white light falls on the rippled water directly underneath the moon. At the base of this path of light, exactly aligned with the center of the moon, a single solitary distant small human silhouette, standing upright, back to the viewer, shin-deep in the water, contemplating the moon. Horizon around y=60%. Far away an atmospheric Japanese mountainous coast silhouettes, low layers of bluish ridges trail into mist from far left AND extreme right edge like ink wash, framing the open water and person. Some long sweeping wispy gossamer clouds softly lit dusty powder-blue near the horizon. A sparse field of real pinprick stars across the upper inky midnight-blue sky. The deepest navy at top shifts into luminous ultramarine and hazy periwinkle near the horizon with barely a hint of peach at horizon on right. Soft romantic halation on bright areas, very fine 35mm film grain, tactile photography, carefully restrained tonal precision and deep indigo shadows. Immersive, graphic, poised, ethereal, mysterious, timeless like a beautiful Japanese ambient vinyl cover, minimal shapes, richly detailed water texture in foreground darkening to ink near bottom edge. Crucial to composition: beautiful clear luminous moon and person on the right 72% horizontal, the entire left 45% a very quiet uninterrupted dark navy scene with shadowy mountain, water and deep night sky, NO competing focal detail, intended as negative space. No title, mockup, signature, frame, graphic lines, lens flare or lettering.
 
@@ -21,7 +27,7 @@ The following three original contact sheets were generated for GestureLab using 
 | Sheet in assets/lab/art | Covers |
 | --- | --- |
 | daybreak.webp | First Light, Citrus Club, Rose Window, Cloud Drift |
-| afterdark.webp | Neon Steps, Slow Orbit, Velvet Room, Ember Train |
+| afterdark.webp | Neon Steps, unused panel (formerly Slow Orbit), Velvet Room, Ember Train |
 | postcards.webp | Snow Globe, Palm Radio, Tape Loop, Sandcastle |
 
 The vector mark in favicon.svg is drawn from paths for the open palm and a musical note. The new arrangements use synthesized instruments. No third-party music files or samples were added.

@@ -10,7 +10,8 @@ const duration = ms => {
   const seconds=Math.round(ms/1000);
   return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 };
-const mode = take => take.mode==="audio"?"Audio":take.mode==="camera"?"Camera video":"Starfield video";
+const mode = take => take.rhythm===true || take.session?.rhythm===true ? "Rhythm game" :
+  take.mode==="audio"?"Audio":take.mode==="camera"?"Camera video":"Visualizer video";
 
 function arrangement(p,label=kinds[p.kind],date=p.savedAt,editable=false) {
   const detail=[label,tones[p.settings.tone],Math.round(p.song.bpm*p.settings.rate)+" BPM"].join(" · ");
@@ -51,7 +52,7 @@ function row(item,index) {
   const title=esc(name);
   const href=take?"#take/"+encodeURIComponent(take.id):"";
   const content=take?
-    `<a class="st-open st-review" href="${href}"><span class="st-icon">${icon(take.mode==="audio"?"AudioLines":take.mode==="camera"?"Play":"Sparkles",24)}</span>${text}</a>`:
+    `<a class="st-open st-review" href="${href}"><span class="st-icon">${icon(take.mode==="audio"?"AudioLines":"Play",24)}</span>${text}</a>`:
     `<button data-studio-preview aria-label="Preview ${title}" class="st-cover">${art(p.song,"thumb")}<i></i></button>
      <button class="st-open" data-studio-open>${text}</button>`;
   return `<article class="st-track" data-studio-id="${index}">

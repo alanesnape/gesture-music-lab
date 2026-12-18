@@ -84,7 +84,7 @@ export function mountShared(ctx,payload){
     <div><p class="overline">Shared arrangement</p>
       <h1>${esc(p.name)}</h1>
       <p>${esc(tones[p.settings.tone])} · ${esc(score.mappingKey)} · ${Math.round(score.bpm*p.settings.rate)} BPM</p>
-      <p>${esc(p.song.difficulty)} · ${labels[p.guide]} · ${p.theme==="camera"?"Live camera":"Starfield"}</p>
+      <p>${esc(p.song.difficulty)} · ${labels[p.guide]}</p>
       <div class="shared-chords">${score.steps.map(s=>`<b>${esc(s.chord)}</b>`).join("")}</div>
       <div class="actions">
         <button class="btn primary" id="play-shared">${icon("Hand",17)}Play This</button>

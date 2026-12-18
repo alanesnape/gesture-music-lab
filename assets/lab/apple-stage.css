@@ -25,26 +25,6 @@
   border-radius: 22px 22px 0 0;
   min-height: clamp(345px,46dvh,470px);
 }
-.gml-stage #stage[data-mode="starfield"]:not([data-camera="live"])::before {
-  background: linear-gradient(#08172f8c, #10244352 55%, #050c18db),
-    url(art/moon.webp) left 45% / 185% auto no-repeat;
-  opacity: .64;
-}
-@container instrument (max-width: 640px) {
-  .gml-stage #stage[data-mode="starfield"]:not([data-camera="live"])::before {
-    background-size: auto, auto 115%;
-  }
-}
-/* Five flowing voices meet at the current chord, fading under the hand cues. */
-.gml-stage #stage[data-mode="starfield"][data-camera="off"]::after {
-  content: "";
-  position: absolute;
-  inset: 5% 0;
-  z-index: -1;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23bcd9ff' stroke-width='.9' opacity='.36'%3E%3Cpath d='M-30 144C212 75 261 313 600 207S951 37 1230 219'/%3E%3Cpath d='M-30 162C212 77 261 298 600 207S951 64 1230 232'/%3E%3Cpath d='M-30 180C212 79 261 283 600 207S951 91 1230 245'/%3E%3Cpath d='M-30 198C212 81 261 268 600 207S951 118 1230 258'/%3E%3Cpath d='M-30 216C212 83 261 253 600 207S951 145 1230 271'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  mask-image: linear-gradient(90deg, black, #0004 25%, transparent 47%, transparent 53%, #0004 75%, black);
-}
 .gml-stage #stage:not([data-camera="live"]) .gs-target strong {
   font-family: var(--display);
   font-weight: 670;

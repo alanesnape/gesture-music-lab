@@ -105,11 +105,27 @@ nav .selection{position:absolute;width:100px;transform-origin:left center;z-inde
 .cover:is(.after-rain,.electric-bloom,.sunday-coffee,.dream,.custom){--x:100%}
 .cover:is(.paper-moons,.electric-bloom,.tidal-glass,.dream,.custom){--y:100%}
 .cover:is(.first-light,.citrus-club,.rose-window,.cloud-drift){--art:url(art/daybreak.webp)}
-.cover:is(.neon-steps,.slow-orbit,.velvet-room,.ember-train){--art:url(art/afterdark.webp)}
+.cover:is(.neon-steps,.velvet-room,.ember-train){--art:url(art/afterdark.webp)}
 .cover:is(.snow-globe,.palm-radio,.tape-loop,.sandcastle){--art:url(art/postcards.webp)}
-.cover:is(.citrus-club,.cloud-drift,.slow-orbit,.ember-train,.palm-radio,.sandcastle){--x:100%}
+.cover:is(.citrus-club,.cloud-drift,.ember-train,.palm-radio,.sandcastle){--x:100%}
 .cover:is(.rose-window,.cloud-drift,.velvet-room,.ember-train,.tape-loop,.sandcastle){--y:100%}
-.cover.blue-hour::before{width:100%;height:100%;background:url(art/moon.webp) 84.5% center / cover}
+.cover.slow-orbit::before {
+  width:max(100cqw,100cqh);height:max(100cqw,100cqh);
+  background:url(art/collection.webp) 33.333% 0 / 402% 201% no-repeat;
+}
+/* Blue Hour shares a record sleeve with the interactive home demo. */
+:root {
+  --blue-sleeve:linear-gradient(115deg,#111827 0%,#203c67 60%,#46729e 100%);
+  --blue-vinyl:
+    radial-gradient(circle closest-side,#111320 0 1%,#fadbc9 1.1% 1.35%,#ef5544 1.55% 11%,#b83832 11.15% 11.38%,#ec4b40 11.5% 18.1%,#17171c 18.3% 19.3%,transparent 19.5%),
+    repeating-radial-gradient(circle closest-side,transparent 0 1px,#8da3cd22 1.35px 1.8px,transparent 2.25px 3.1px),
+    conic-gradient(from -36deg,#0c111b,#34415a 12%,#090e16 24%,#101728 43%,#425374 58%,#0a111d 72%,#172033 86%,#0c111b);
+}
+.cover.blue-hour{background:var(--blue-sleeve)}
+.cover.blue-hour::before{
+  width:max(88cqh,88cqw);height:max(88cqh,88cqw);background:var(--blue-vinyl);
+  border-radius:50%;box-shadow:0 3px 8px #05070954
+}
 .cover.custom{display:grid;place-items:center;color:white}
 .cover.custom .icon{z-index:1}
 .cover.thumb,.cover.small{border-radius:7px}
@@ -125,12 +141,11 @@ nav .selection{position:absolute;width:100px;transform-origin:left center;z-inde
   min-height:clamp(22.5rem,31.9vw,33rem);overflow:hidden;color:white;background:#151b2d;
   border-radius:var(--radius);padding:3.55rem clamp(2.25rem,4.1vw,5rem)
 }
-.sky,.sky::after,.backdrop,.moon-art{position:absolute;inset:0;pointer-events:none}
+.sky,.sky::after,.backdrop{position:absolute;inset:0;pointer-events:none}
 .sky{z-index:-1;overflow:hidden;isolation:isolate}
 .backdrop{width:100%;height:100%;aspect-ratio:auto;z-index:-2}
 .sky::after{content:"";background:linear-gradient(90deg,#040819c4,#0003 60%,transparent),linear-gradient(0deg,#04091664,transparent 38%)}
 .slide[data-song=blue-hour] .sky::after{background:linear-gradient(90deg,#0208256b,transparent 65%),linear-gradient(0deg,#000c2544,transparent 38%)}
-.moon-art{background:url(art/moon.webp) 72% 45% / cover no-repeat}
 .slide>.save,.slide>.lead{opacity:var(--copy,1)}
 .lead{position:relative;max-width:72%}
 .kicker,.hero .eyebrow{display:flex;align-items:center;gap:.52rem;font-size:.82rem;text-transform:none;color:#fffffff5;
@@ -224,7 +239,7 @@ body[data-page="home"] footer{margin-top:1rem}
 :is(#chords,[data-exit="chords"]) .link{margin-inline:.45rem}
 .studio-tools .pref-icon,.pref-icon{background:var(--tint);color:var(--accent-text);border-radius:50%}
 .profile-launch+.profile-launch .pref-icon{color:white}
-.first-take{background:linear-gradient(90deg,#0c1730,#0c214680),url(art/moon.webp) left 42%/170% auto no-repeat;color:white;border-radius:var(--radius)}
+.first-take{background:linear-gradient(118deg,#141922,#243955);color:white;border-radius:var(--radius)}
 .first-take .btn{color:#141417;background:#fff}
 .first-take p{color:#e3ecff}
 .jacket-stack .cover{box-shadow:0 10px 22px #09183169}
@@ -331,11 +346,9 @@ html:has(dialog[open]){overflow:hidden}
   .credits,.hero p{font-size:.87rem;gap:.5rem}
   .slide>.save,.hero>.save{width:2.45rem;height:2.45rem;min-height:2.45rem;top:.95rem;right:.95rem}
   .slide>.save svg{width:1.11rem}
-  .moon-art{background-size:auto 72%;background-position:77% -2%;background-color:#09163b}
   .slide .sky::after,.slide[data-song=blue-hour] .sky::after{
     background:linear-gradient(180deg,transparent 18%,#04102b0d 37%,#040b1cc9 71%,#060d1ce0),
       linear-gradient(30deg,#040b1e8a 5%,transparent 64%)}
-  .slide[data-song=blue-hour] .moon-art{mask-image:linear-gradient(black 58%,transparent 72%)}
   .turn{display:none}
   .pages button{width:1.5rem}
   .play-strip{top:calc(100% + .34rem)}
@@ -365,7 +378,6 @@ html:has(dialog[open]){overflow:hidden}
   .free-strip{margin-top:2rem;padding:1.35rem 1.18rem}
   .free-strip b{font-size:1.5rem}
   .free-strip small{font-size:.86rem}
-  .first-take{background-size:auto,cover}
   .create-option{min-height:10.5rem}
   .create-pair{gap:1rem}
   .messages{grid-template-columns:1fr}

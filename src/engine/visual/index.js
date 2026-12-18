@@ -1,22 +1,9 @@
+import { cover, createProjection } from './projection.js'
 import { animateScene, clamp, landscape, palettes } from './scenes.js'
 import { prepareHands, drawHands, drawMusic } from './feedback.js'
 
+export { createProjection }
 export const THEMES = Object.freeze(Object.keys(palettes))
-
-function cover(width, height, video) {
-  if (!video?.videoWidth || !video.videoHeight) return { width, height }
-  const k = Math.max(width / video.videoWidth, height / video.videoHeight)
-  return { width: video.videoWidth * k, height: video.videoHeight * k }
-}
-
-/** Maps normalized sensor points to CSS pixels, including center crop. */
-export function createProjection(width, height, mirror = true, video = null) {
-  const box = cover(width, height, video)
-  return ({ x, y }) => ({
-    x: width / 2 + (x - .5) * box.width * (mirror ? -1 : 1),
-    y: height / 2 + (y - .5) * box.height,
-  })
-}
 
 function camera(c, w, h, video, mirror) {
   const box = cover(w, h, video)
@@ -63,7 +50,7 @@ export class VisualEngine {
   render({ time = 0, theme = 'Aurora', hands = [], notes = [], level = 0, beat = 0,
     mirror = true, reducedMotion = false, video = null } = {}) {
     if (!this.ctx || !Number.isFinite(time)) return
-    if (!THEMES.includes(theme)) theme = 'Aurora'
+    if (!THEMES.includes(theme)) theme = 'Minimal'
     if (!video?.videoWidth || !video.videoHeight || video.readyState < 2) video = null
     const space = [theme, mirror, reducedMotion, video?.videoWidth, video?.videoHeight].join('/')
     if (this.space !== space || (this.lastTime !== null && (time < this.lastTime || time - this.lastTime > 1))) this.reset()
@@ -104,7 +91,7 @@ export class VisualEngine {
         this.theme = theme
       }
       const t = reducedMotion ? 0 : time
-      const drift = theme === 'Aurora' || theme === 'Galaxy'
+      const drift = theme === 'Aurora'
       const zoom = drift && !reducedMotion ? .031 + .015 * Math.sin(t * .34) + frame.energy * .014 : 0
       const dx = zoom * (.5 + .42 * Math.sin(t * .48))
       const dy = zoom * (.5 + .4 * Math.cos(t * .37))

@@ -1,5 +1,4 @@
-.overture{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;overflow:hidden;border-radius:var(--curve);padding:clamp(2rem,3.5vw,3.75rem);background:#0a1637 url(art/moon.webp) 72% center/cover;color:white;gap:1rem}
-.overture::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#07122de8,#131b414d 65%,#14193920);z-index:-1}
+.overture{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;overflow:hidden;border-radius:var(--curve);padding:clamp(2rem,3.5vw,3.75rem);background:var(--blue-sleeve);color:white;gap:1rem}
 .overline{display:flex;align-items:center;gap:.45rem;letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;font-weight:700}
 .overture h1{font-weight:700;letter-spacing:-.028em;font-size:clamp(2.45rem,4.3vw,4.45rem);line-height:1.1;margin:1.1rem 0 .65rem}
 .overture p{font-size:clamp(1rem,1.24vw,1.25rem);color:#f1f4ff}
@@ -10,9 +9,13 @@
 .overture .btn{color:white;background:#102349b8;border:1px solid #ffffff54}
 .overture .btn.primary{color:#111f42;background:white;border:1px solid white}
 .overture .btn:hover{background:#405482;color:white}
-/* Keep the moon in the space between the two vector hands. */
-.pose-demo{flex:0 0 46%;margin-right:3%;display:flex;flex-direction:column;align-items:center;gap:1rem;text-shadow:0 1px 5px #05112e}
-#featured-pose{display:flex;justify-content:space-between;width:min(100%,31rem)}
+.pose-demo{position:relative;isolation:isolate;flex:0 0 52%;margin-left:-3%;padding-inline:3%;display:flex;flex-direction:column;align-items:center;gap:1rem;text-shadow:0 1px 5px #05112e}
+#featured-pose{position:relative;display:flex;justify-content:space-between;width:min(100%,31rem)}
+.pose-demo::before{
+  content:"";position:absolute;left:50%;top:calc(50% - 3.25rem);transform:translate(-50%,-50%);
+  width:min(100%,40rem);aspect-ratio:1;z-index:-1;border-radius:50%;pointer-events:none;
+  background:var(--blue-vinyl);box-shadow:inset 0 0 0 3px #0b0f18,0 8px 28px #0507095c
+}
 #featured-pose img{display:block;width:33%;aspect-ratio:1;filter:drop-shadow(0 5px 12px #12234099)}
 .pose-keys{display:grid;grid-template-columns:1fr 1.23fr 1.2fr .86fr;width:min(100%,26rem);padding:5px;gap:.26rem;border-radius:1rem;background:#091d40d9;box-shadow:inset 0 0 0 1px #ffffff59}
 .pose-keys button{border-radius:.72rem;min-height:46px;min-width:0;padding:0 .16rem;font-weight:620;transition:background var(--ease)}
@@ -63,22 +66,22 @@
  .album-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .overture{padding:1.65rem;gap:.65rem}
  .pose-keys button{font-size:.88rem}
+ .pose-demo::before{display:none}
+ #featured-pose::before{
+   content:"";position:absolute;inset:0;margin:auto;width:32%;aspect-ratio:1;
+   background:var(--blue-vinyl);border-radius:50%;box-shadow:0 4px 10px #0507094d;
+   pointer-events:none
+ }
 }
 @media(max-width:48rem){
  .album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .resume-tracks{grid-template-columns:1fr}
- .overture{flex-direction:column;align-items:flex-start;padding:1.38rem;gap:1.4rem;background:#081638}
- /* Reframe the moon from 72% across the photograph to the middle of the demo.
-    At wider tablet sizes the taller crop must also move down to stay between the hands. */
- .overture::after{content:"";position:absolute;z-index:-2;inset:0;
-   background:url(art/moon.webp) calc(72% - 20vw) calc(100% + max(0px,37vw - 11rem))/auto max(56%,62vw) no-repeat;
-   mask-image:linear-gradient(transparent 44%,#000 59%)}
- .overture::before{background:linear-gradient(165deg,#091939a6,#111f4c33)}
+ .overture{flex-direction:column;align-items:flex-start;padding:1.38rem;gap:1.4rem}
  .overture h1{font-size:clamp(1.94rem,8.6vw,3rem);margin:.68rem 0 .55rem}
  .overture h2{margin:1rem 0 .65rem;font-size:1.07rem}
  .overture h2 span,.overture p{font-size:.89rem}
  .overture-copy{width:100%}
- .pose-demo{flex:none;width:100%;margin-right:0;gap:.78rem}
+ .pose-demo{flex:none;width:100%;margin:0;padding:0;gap:.78rem}
  #featured-pose{width:min(100%,24rem)}
  .pose-keys{width:min(100%,24rem);gap:.16rem;padding:4px}
  .pose-keys button{font-size:.85rem;min-height:44px}

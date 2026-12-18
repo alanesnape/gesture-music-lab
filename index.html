@@ -8,7 +8,6 @@
   <meta name="description" content="Explore music templates, personalize your sound and play chords with your hands.">
   <meta name="theme-color" media="(prefers-color-scheme:light)" content="#f7f7f9">
   <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#101012">
-  <link rel="preload" href="./assets/lab/art/moon.webp" as="image" fetchpriority="high">
   <title>Gesture Music Lab</title>
   <script>
     // Resolve the device preference before the first paint.
@@ -33,28 +32,28 @@
   <link rel="icon" href="./favicon.svg?v=45c088d4f15b" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/lab/base.css?v=studio-ui1">
   <link rel="stylesheet" href="./assets/lab/library.css?v=apple-coda">
-  <link rel="stylesheet" href="./assets/lab/stage.css">
-  <link rel="stylesheet" href="./assets/lab/recording.css?v=hold1">
+  <link rel="stylesheet" href="./assets/lab/stage.css?v=114b6e32c85f">
+  <link rel="stylesheet" href="./assets/lab/recording.css?v=2d0fe31e9e31">
   <link rel="stylesheet" href="./assets/lab/takes.css?v=hold1">
   <link rel="stylesheet" href="./assets/lab/auth.css">
   <link rel="stylesheet" href="./assets/lab/personal.css?v=apple-coda">
-  <link rel="stylesheet" href="./assets/lab/apple.css?v=61b972f8de1e">
-  <link rel="stylesheet" href="./assets/lab/apple-editor.css?v=apple-coda">
-  <link rel="stylesheet" href="./assets/lab/apple-stage.css?v=apple-coda">
+  <link rel="stylesheet" href="./assets/lab/apple.css?v=06122fbcfea3">
+  <link rel="stylesheet" href="./assets/lab/apple-editor.css?v=5a8afd978675">
+  <link rel="stylesheet" href="./assets/lab/apple-stage.css?v=3784c8388aab">
   <link rel="stylesheet" href="./assets/lab/sections.css?v=1">
-  <link rel="stylesheet" href="./assets/lab/jam.css?v=jam1">
-  <link rel="stylesheet" href="./assets/lab/hold.css?v=next1">
+  <link rel="stylesheet" href="./assets/lab/jam.css?v=523588985ff7">
+  <link rel="stylesheet" href="./assets/lab/hold.css?v=7462eaf65c57">
   <link rel="stylesheet" href="./assets/lab/shell.css?v=8f47973cb4e6">
-  <link rel="stylesheet" href="./assets/lab/discovery.css?v=c87c4da31b02">
+  <link rel="stylesheet" href="./assets/lab/discovery.css?v=47b776c93546">
   <link rel="stylesheet" href="./assets/lab/performances.css">
   <link rel="stylesheet" href="./assets/lab/mini.css">
   <link rel="stylesheet" href="./assets/lab/creation.css">
   <link rel="stylesheet" href="./assets/lab/editor.css">
-  <link rel="stylesheet" href="./assets/lab/stage-v2.css?v=f614219d6fe6">
+  <link rel="stylesheet" href="./assets/lab/stage-v2.css?v=0896ce24d437">
   <link rel="stylesheet" href="./assets/lab/studio.css">
   <link rel="stylesheet" href="./assets/lab/sharing.css">
   <link rel="stylesheet" href="./assets/lab/music-icons.css?v=86ad891dc4d2">
-  <link rel="stylesheet" href="./assets/lab/free-play.css?v=e0095e6ee517">
+  <link rel="stylesheet" href="./assets/lab/free-play.css?v=e0a1db33fb39">
   <script type="importmap">
 {
   "imports": {
@@ -62,17 +61,17 @@
     "./assets/lab/account.js?v=studio-ui1": "./assets/lab/account.js?v=e6b0d6875963",
     "./assets/lab/arrange.js": "./assets/lab/arrange.js?v=107bcacc321f",
     "./assets/lab/auth.js": "./assets/lab/auth.js?v=e3b961407bc6",
-    "./assets/lab/capture.js": "./assets/lab/capture.js?v=eea506f2f749",
+    "./assets/lab/capture.js": "./assets/lab/capture.js?v=64384b4c930d",
     "./assets/lab/catalog.js": "./assets/lab/catalog.js?v=87a5d2341906",
     "./assets/lab/change-cue.js": "./assets/lab/change-cue.js?v=0541ed79063d",
     "./assets/lab/cloud.js": "./assets/lab/cloud.js?v=08e2b5c7cf13",
     "./assets/lab/components.js": "./assets/lab/components.js?v=9611981ecf87",
     "./assets/lab/controls.js": "./assets/lab/controls.js?v=ee570cafc8b6",
-    "./assets/lab/creation.js": "./assets/lab/creation.js?v=c5eb7d18a744",
+    "./assets/lab/creation.js": "./assets/lab/creation.js?v=03b66cd0d8f1",
     "./assets/lab/discovery.js": "./assets/lab/discovery.js?v=54f919e3d084",
-    "./assets/lab/editor.js": "./assets/lab/editor.js?v=fd381bfb1adc",
+    "./assets/lab/editor.js": "./assets/lab/editor.js?v=5757b475456e",
     "./assets/lab/ensemble.js": "./assets/lab/ensemble.js?v=43d4c40455a3",
-    "./assets/lab/free-guide.js": "./assets/lab/free-guide.js?v=ae6cec4cd0fc",
+    "./assets/lab/free-guide.js": "./assets/lab/free-guide.js?v=b5eeb996e846",
     "./assets/lab/free-play.js": "./assets/lab/free-play.js?v=a419e16d3ab5",
     "./assets/lab/generated-backing.js": "./assets/lab/generated-backing.js?v=202fc946212a",
     "./assets/lab/generator.js": "./assets/lab/generator.js?v=4c8c4490f3f7",
@@ -83,25 +82,30 @@
     "./assets/lab/icons.js?v=studio-ui1": "./assets/lab/icons.js?v=6b314faa0b98",
     "./assets/lab/intent.js": "./assets/lab/intent.js?v=edd0e95909b5",
     "./assets/lab/jam.js?v=beat2": "./assets/lab/jam.js?v=c095cc3ca9b9",
-    "./assets/lab/live.js": "./assets/lab/live.js?v=6087433da20d",
+    "./assets/lab/live.js": "./assets/lab/live.js?v=4db5fb99f305",
     "./assets/lab/mini-player.js": "./assets/lab/mini-player.js?v=22a056c261b9",
     "./assets/lab/onboarding.js": "./assets/lab/onboarding.js?v=3f180903a42c",
-    "./assets/lab/performance.js": "./assets/lab/performance.js?v=1952c1abb100",
+    "./assets/lab/performance.js": "./assets/lab/performance.js?v=071fbe3006e4",
     "./assets/lab/performances.js": "./assets/lab/performances.js?v=a1cf4568073a",
     "./assets/lab/player.js": "./assets/lab/player.js?v=1dfa1e2b4183",
     "./assets/lab/preferences.js": "./assets/lab/preferences.js?v=dabb0f6b6cbb",
     "./assets/lab/preview.js?v=beat2": "./assets/lab/preview.js?v=a1bff429c6e7",
     "./assets/lab/profile.js": "./assets/lab/profile.js?v=69b29b250227",
-    "./assets/lab/recording-stars.js": "./assets/lab/recording-stars.js?v=883b360da8a7",
-    "./assets/lab/recording.js?v=next1": "./assets/lab/recording.js?v=6a1700f94123",
+    "./assets/lab/projects.js": "./assets/lab/projects.js?v=17ecf8d74a90",
+    "./assets/lab/recording.js?v=next1": "./assets/lab/recording.js?v=5ae76aa953d1",
     "./assets/lab/router.js": "./assets/lab/router.js?v=b7d0048cd3b4",
     "./assets/lab/score.js": "./assets/lab/score.js?v=0f044bd1b1d2",
-    "./assets/lab/stage.js?v=next1": "./assets/lab/stage.js?v=ba8704f3e70e",
-    "./assets/lab/studio.js": "./assets/lab/studio.js?v=d55a8494f274",
+    "./assets/lab/share-codec.js": "./assets/lab/share-codec.js?v=127a1af8d328",
+    "./assets/lab/sharing.js": "./assets/lab/sharing.js?v=c440c068c764",
+    "./assets/lab/stage.js?v=next1": "./assets/lab/stage.js?v=c52744897fbc",
+    "./assets/lab/studio.js": "./assets/lab/studio.js?v=bb3e7e562f95",
     "./assets/lab/sync.js": "./assets/lab/sync.js?v=1295a444d384",
+    "./assets/lab/takes.js?v=hold1": "./assets/lab/takes.js?v=b06f53f6ae9e",
+    "./assets/lab/trim.js": "./assets/lab/trim.js?v=4f8d9b574a49",
     "./assets/lab/workspace.js": "./assets/lab/workspace.js?v=8d55882921f2",
     "./src/engine/tracking/frames.js": "./src/engine/tracking/frames.js?v=88c5721116f6",
-    "./src/engine/visual/index.js": "./src/engine/visual/index.js?v=079d8b34ec3c"
+    "./src/engine/visual/projection.js": "./src/engine/visual/projection.js?v=539130adfd1e",
+    "./src/engine/visual/scenes.js": "./src/engine/visual/scenes.js?v=267983c8d8a4"
   }
 }
   </script>

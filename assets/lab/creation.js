@@ -107,7 +107,7 @@ function generator(ctx, provider) {
       </div></header>
       <div class="generated-steps" aria-label="Chord progression">${score.steps.map(step=>
         `<span data-step="${step.index}">${esc(step.chord)} <small>${step.beats}×</small></span>`).join("")}</div>
-      <p>${esc(name)} · ${esc(accompaniment(song.style))}<br>Guided gestures · Starfield</p>
+      <p>${esc(name)} · ${esc(accompaniment(song.style))}<br>Guided gestures</p>
       <div class="creation-actions">
         ${previewButton()}<button class="btn primary" id="play-created">${icon("Play",16)}Play Now</button>
         <button class="btn" id="customize-created">Customize</button>
@@ -135,14 +135,14 @@ function generator(ctx, provider) {
     try {
       arrange(snapshot.project.song,snapshot.project.settings);
       JSON.parse(snapshot.generatedFrom);
-      project = snapshot.project;
+      project = {...snapshot.project,theme:"camera"};
       generatedFrom = snapshot.generatedFrom;
       iteration = snapshot.iteration || 0;
       // Returning from Customize must never overwrite that editor's draft.
       const edited = ctx.projects.get(project.uid);
       if (edited && (JSON.stringify(edited.song)!==JSON.stringify(project.song) ||
           JSON.stringify(edited.settings)!==JSON.stringify(project.settings) || edited.name!==project.name ||
-          edited.theme!==project.theme || edited.guide!==project.guide)) {
+          edited.guide!==project.guide)) {
         project=makeProject(project.song,project.settings);
         persist();
       } else if (project.kind==="project" && !edited) project.kind="draft";
