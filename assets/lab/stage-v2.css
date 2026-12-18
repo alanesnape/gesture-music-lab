@@ -64,10 +64,8 @@
 #stage-settings input[type=range]{accent-color:var(--accent-fill);padding:0;min-height:44px}
 #stage-settings :disabled{opacity:.6}
 #stage-settings #rec-levels{grid-template-columns:1fr;gap:.55rem}
-#stage-settings #rec-help,#stage-settings .include-beats{font-size:.88rem;line-height:1.4}
+#stage-settings #rec-help{font-size:.88rem;line-height:1.4}
 #stage-settings #rec-help{color:var(--label-2)}
-#stage-settings .include-beats{display:flex;gap:.5rem;align-items:center;min-height:44px}
-#stage-settings .include-beats input{accent-color:var(--accent-fill);width:1rem;height:1rem}
 #stage-settings #stage-record-settings .gs-select{min-width:0}
 #stage-settings #stage-record-settings .gs-select:has(#rec-aspect){flex:0 0 6.4rem}
 #stage-settings .rec-options select{min-width:0}
@@ -126,4 +124,37 @@
   #instrument.stage-v2 #stage .gs-hand b,#instrument.stage-v2 #changeThen{display:none}
   #instrument.stage-v2 #gsRhythm{padding-block:.25rem}
   #instrument.stage-v2 #holdRail{height:35px}
+}
+
+/* The progression belongs to the instrument controls, outside both
+   the Ghost Gesture drawing surface and the exported video stream. */
+#instrument .free-chords{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;align-self:center;width:min(100%,47rem);margin:0;color:var(--label)}
+#instrument .free-chords label{display:flex;align-items:center;gap:.5rem;color:var(--label);font-size:.93rem;font-weight:620;white-space:nowrap}
+#instrument .free-chords label svg{color:var(--accent-text)}
+#instrument .chord-entry{display:flex;flex:1;min-width:0;align-items:center;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+#instrument .chord-entry:focus-within{outline:2px solid var(--accent-text);outline-offset:1px}
+#instrument #free-chords{flex:1;width:0;min-width:0;min-height:44px;color:var(--label);background:transparent;border:0;outline:none;font-size:1rem;padding:.46rem .8rem;border-radius:inherit}
+#instrument #free-chords::placeholder{color:var(--label-2);opacity:.85}
+#instrument #guide-chords,#instrument #clear-chords{min-height:44px;border:0;white-space:nowrap;box-shadow:none}
+#instrument #guide-chords{color:white;background:var(--accent-fill);padding:.45rem 1.12rem;border-radius:14px;font-size:.93rem}
+#instrument #clear-chords{background:transparent;color:var(--label-2);padding:0;min-width:40px}
+#instrument #chord-error{width:100%;text-align:center;font-size:.87rem;color:var(--accent-text);overflow-wrap:anywhere}
+#instrument[data-recording=true] .free-chords{display:none}
+@container instrument (max-width:650px){
+  #instrument .free-chords{gap:.5rem}
+  #instrument #guide-chords{font-size:.87rem;padding:.4rem .8rem}
+  #instrument #free-chords{padding:.4rem .62rem}
+  #instrument .free-chords label{font-size:.84rem}
+}
+@container instrument (max-width:450px){
+  #instrument .free-chords label{font-size:.82rem;gap:.3rem;white-space:normal;max-width:5rem;line-height:1.16}
+  #instrument #guide-chords{padding-inline:.7rem}
+}
+@container instrument (max-width:335px){
+  #instrument .free-chords label{max-width:3.1rem}
+  #instrument .free-chords label svg{display:none}
+  #instrument #guide-chords{font-size:.82rem;padding-inline:.6rem}
+  #instrument .stage-console #toneSelect{padding-inline:.45rem 1rem;font-size:.78rem}
+  #instrument .stage-console .gs-select::after{right:.28rem}
+  #instrument .stage-console{gap:.25rem}
 }

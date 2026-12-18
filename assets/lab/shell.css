@@ -58,9 +58,7 @@ body:is([data-page=perform],[data-page=free]) #content{padding-top:0}
 #stage-record-settings .rec-input{margin:.7rem 0}
 #stage-record-settings .rec-options .gs-select{flex:1}
 #stage-record-settings .rec-options .gs-select select{width:100%}
-#stage-record-settings :is(.rec-info,.include-beats){display:block;color:var(--label-2);font-size:.88rem;line-height:1.4;margin:.62rem 0}
-#stage-record-settings .include-beats{display:flex;align-items:center;gap:.7rem;min-height:44px}
-.include-beats input{accent-color:var(--accent-fill);width:20px;height:20px}
+#stage-record-settings .rec-info{display:block;color:var(--label-2);font-size:.88rem;line-height:1.4;margin:.62rem 0}
 .stage-bar #stage-voice::before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;margin-right:.38rem;background:var(--label-2);vertical-align:middle}
 .stage-bar #stage-voice.is-live::before{background:#22aa71}
 .stage-bar #stage-voice.is-recording::before{background:var(--accent-fill)}

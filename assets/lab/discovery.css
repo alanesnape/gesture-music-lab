@@ -1,21 +1,24 @@
-.overture{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;overflow:hidden;border-radius:var(--curve);padding:clamp(2rem,3.5vw,3.75rem);background:#0a1637 url(art/moon.webp) 70% 55%/cover;color:white;gap:1rem}
+.overture{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;overflow:hidden;border-radius:var(--curve);padding:clamp(2rem,3.5vw,3.75rem);background:#0a1637 url(art/moon.webp) 72% center/cover;color:white;gap:1rem}
 .overture::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#07122de8,#131b414d 65%,#14193920);z-index:-1}
 .overline{display:flex;align-items:center;gap:.45rem;letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;font-weight:700}
-.overture h1{font-weight:735;letter-spacing:-.056em;font-size:clamp(2.6rem,4.45vw,4.65rem);line-height:1.01;margin:1.1rem 0 .65rem}
+.overture h1{font-weight:700;letter-spacing:-.028em;font-size:clamp(2.45rem,4.3vw,4.45rem);line-height:1.1;margin:1.1rem 0 .65rem}
 .overture p{font-size:clamp(1rem,1.24vw,1.25rem);color:#f1f4ff}
 .overture h2{font-size:1.22rem;letter-spacing:-.02em;margin:clamp(1.5rem,3vw,2.7rem) 0 1rem}
 .overture h2 span{font-weight:490;font-size:.94rem;letter-spacing:0}
 .album-actions,.album-ctas,.mood-rail,.find-songs,.facets,.search-box{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.overture .album-actions{gap:clamp(.55rem,1vw,.95rem)}
 .overture .btn{color:white;background:#102349b8;border:1px solid #ffffff54}
 .overture .btn.primary{color:#111f42;background:white;border:1px solid white}
 .overture .btn:hover{background:#405482;color:white}
-.pose-demo{align-self:stretch;min-width:36%;margin-right:2%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.92rem;text-shadow:0 1px 5px #05112e}
-.pose-demo canvas{display:block;width:clamp(14rem,21vw,22rem);aspect-ratio:136/72;filter:drop-shadow(0 5px 12px #12234099)}
-.pose-keys{display:flex;border-radius:.8rem;background:#091d40bf;box-shadow:inset 0 0 0 1px #ffffff5e;padding:4px}
-.pose-keys button{border-radius:.58rem;min-height:44px;min-width:clamp(4.2rem,5.7vw,6rem);padding:0 .45rem;font-weight:640;transition:background var(--ease)}
+/* Keep the moon in the space between the two vector hands. */
+.pose-demo{flex:0 0 46%;margin-right:3%;display:flex;flex-direction:column;align-items:center;gap:1rem;text-shadow:0 1px 5px #05112e}
+#featured-pose{display:flex;justify-content:space-between;width:min(100%,31rem)}
+#featured-pose img{display:block;width:33%;aspect-ratio:1;filter:drop-shadow(0 5px 12px #12234099)}
+.pose-keys{display:grid;grid-template-columns:1fr 1.23fr 1.2fr .86fr;width:min(100%,26rem);padding:5px;gap:.26rem;border-radius:1rem;background:#091d40d9;box-shadow:inset 0 0 0 1px #ffffff59}
+.pose-keys button{border-radius:.72rem;min-height:46px;min-width:0;padding:0 .16rem;font-weight:620;transition:background var(--ease)}
 .pose-keys button:hover{background:#ffffff26}
 .pose-keys button[aria-pressed=true]{color:#0c2148;background:#b5eeff}
-.pose-demo small{font-weight:560;font-size:var(--caption)}
+.pose-demo small{font-weight:550;font-size:.875rem;letter-spacing:.01em;text-shadow:0 1px 4px #071735,0 2px 8px #071735}
 .collection-group .section-head{margin:var(--shelf) 0 1rem}
 .album-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space)}
 .album-card{min-width:0;position:relative}
@@ -52,26 +55,34 @@
 .as-tracks .album-card{display:grid;grid-template-columns:6rem 1fr auto;gap:1rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line)}
 .as-tracks .album-copy{margin:0}
 .as-tracks .listen-circle{right:.4rem;bottom:.4rem}
+@media(min-width:48.001rem) and (max-width:67rem){
+ .overture .btn{padding-inline:clamp(.45rem,4vw - 1.45rem,1.24rem);font-size:.89rem}
+ #featured-pose{margin-top:clamp(0rem,6rem - 9vw,1.5rem)}
+}
 @media(max-width:62rem){
  .album-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .overture{padding:1.65rem;gap:.65rem}
- .overture .btn{padding-inline:.86rem}
- .pose-demo{margin-right:0}
- .pose-keys button{min-width:3.72rem;font-size:.91rem}
+ .pose-keys button{font-size:.88rem}
 }
 @media(max-width:48rem){
  .album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .resume-tracks{grid-template-columns:1fr}
- .overture{flex-direction:column;align-items:flex-start;padding:1.38rem;gap:1.2rem;background-position:72% center}
- .overture::before{background:linear-gradient(120deg,#0a1637d9,#111f4c59)}
- .overture h1{font-size:clamp(2.05rem,8.8vw,3rem);margin:.68rem 0 .55rem}
+ .overture{flex-direction:column;align-items:flex-start;padding:1.38rem;gap:1.4rem;background:#081638}
+ /* Reframe the moon from 72% across the photograph to the middle of the demo.
+    At wider tablet sizes the taller crop must also move down to stay between the hands. */
+ .overture::after{content:"";position:absolute;z-index:-2;inset:0;
+   background:url(art/moon.webp) calc(72% - 20vw) calc(100% + max(0px,37vw - 11rem))/auto max(56%,62vw) no-repeat;
+   mask-image:linear-gradient(transparent 44%,#000 59%)}
+ .overture::before{background:linear-gradient(165deg,#091939a6,#111f4c33)}
+ .overture h1{font-size:clamp(1.94rem,8.6vw,3rem);margin:.68rem 0 .55rem}
  .overture h2{margin:1rem 0 .65rem;font-size:1.07rem}
  .overture h2 span,.overture p{font-size:.89rem}
  .overture-copy{width:100%}
- .pose-demo{gap:.45rem}
- .pose-demo canvas{width:11.6rem}
- .pose-keys{width:min(100%,23rem)}
- .pose-keys button{flex:1;min-width:0;padding:0 .16rem;font-size:.85rem}
+ .pose-demo{flex:none;width:100%;margin-right:0;gap:.78rem}
+ #featured-pose{width:min(100%,24rem)}
+ .pose-keys{width:min(100%,24rem);gap:.16rem;padding:4px}
+ .pose-keys button{font-size:.85rem;min-height:44px}
+ .pose-demo small{font-size:.81rem}
  .overture .album-actions{gap:.38rem}
  .overture .btn{padding:.45rem .64rem;font-size:.84rem;gap:.32rem}
  .album-image [data-info],.album-image .cover.album{aspect-ratio:1}
@@ -86,16 +97,18 @@
  .as-tracks .album-ctas{max-width:15rem}
  .listen-circle{bottom:.38rem;right:.38rem}
 }
+@media(min-width:31rem) and (max-width:48rem){
+ .overture-copy{text-align:center}
+ .overture .overline{justify-content:center}
+ .overture .album-actions{margin-inline:auto}
+}
 @media(max-width:25rem){
  .overture{padding:1.08rem}
  .overture .btn{padding:.46rem .56rem}
- .overture .btn:not(.primary) svg{display:none}
  .album-grid{gap:.78rem}
 }
 @media(max-width:22rem){
  .album-grid{grid-template-columns:1fr}
- .overture .btn svg{display:none}
 }
 
 .screen-name{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
-@media(min-width:66rem){.pose-demo{margin-right:8%}}

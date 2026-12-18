@@ -137,7 +137,7 @@ function monitor(context, input) {
 // node of the active performance or game. It never captures system audio.
 export async function startCapture({
   source, video, mode="starfield", aspect="16:9", mic=false, musicGain=1, vocalGain=1,
-  signal, onChunk, onMeter, onError, drawFrame
+  signal, onChunk, onMeter, onError
 }={}) {
   if (signal?.aborted) throw abortError();
   if (!captureSupport(mode)) throw new Error("Recording is unavailable in this browser or format.");
@@ -214,7 +214,9 @@ export async function startCapture({
       canvas.height=height;
       const ctx=canvas.getContext("2d", {alpha:false});
       if (!ctx) throw new Error("This browser could not initialize the video canvas.");
-      draw=webcam ? drawCamera(ctx,video) : drawFrame ? (...args)=>drawFrame(ctx,...args) : makeStarfield(ctx);
+      // Always render from the raw video or the audio mix. A live lesson
+      // (including one restored from an older take) cannot paint here.
+      draw=webcam ? drawCamera(ctx,video) : makeStarfield(ctx);
       draw(0,0,bands,binHz);
       const visualStream=ownStream(canvas.captureStream(30));
       const picture=visualStream.getVideoTracks()[0];
@@ -292,15 +294,19 @@ export async function startCapture({
       if (micTrack && micTrack.readyState!=="live") return finish("The microphone stopped.");
       try {
         const time=Math.max(0,now-start);
+        let mix;
         if (now-lastMeter>=45) {
           lastMeter=now;
-          const mix=read();
+          mix=read();
           onMeter?.({music:music.read(),vocal:micTrack ? vocal.read() : 0,mix,elapsedMs:Math.round(time)});
         }
         if (draw && now-lastDraw>=31) {
           lastDraw=now;
-          if (!webcam) master.node.getByteFrequencyData(bands);
-          draw(time,Math.min(1,read()),bands,binHz);
+          if (webcam) draw();
+          else {
+            master.node.getByteFrequencyData(bands);
+            draw(time,Math.min(1,mix ?? read()),bands,binHz);
+          }
         }
         if (!stopped) raf=requestAnimationFrame(frame);
       } catch (error) {

@@ -3,7 +3,7 @@ import { createGestureEngine } from '../../src/engine/index.js'
 import { model } from '../../src/engine/tracking/model.js'
 import { VisualEngine, createProjection } from '../../src/engine/visual/index.js'
 import { createPlayer } from './player.js'
-import { createControls } from './controls.js'
+import { bindFreePads, createControls } from './controls.js'
 import { noteName } from './preferences.js'
 
 // Static Pages has no node_modules. Only a successful, requested camera
@@ -187,6 +187,14 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
   stateChanged({ state: 'idle' })
   label('audioToggle', 'Enable audio', false)
 
+  const rail = $('gsPads')
+  const resetSlide = bindFreePads({
+    rail, stage, signal, lift: player.liftPointer, canSlide: guide.canSlide,
+    async press(index) {
+      const step = score().steps[index]
+      if (step && await player.tap(step, false, true)) guide.padPlayed(step, index)
+    },
+  })
   let lastStep, lastPad, lastIndex, lastLevel, labels
   function showPlayer({ pad, step, index, level }) {
     if (lastStep !== step) {
@@ -204,8 +212,10 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
       lastIndex = index
     }
     if (lastPad !== pad) {
-      for (const button of $('gsPads').children) {
-        const playing = button === $('gsPads').children[pad?.index]
+      for (const item of [lastPad, pad]) {
+        const button = item && rail.children[item.index]
+        if (!button) continue
+        const playing = item === pad
         button.classList.toggle('gs-hearing', playing)
         button.setAttribute('aria-pressed', String(playing))
       }
@@ -234,7 +244,7 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
     if (!sample.notes.length) audioOrigin = undefined
     else audioOrigin ??= time - sample.time
     visual.render({ theme: 'Galaxy', time, video: background(), hands, mirror: true,
-      reducedMotion: reduce.matches, beat: sample.time * bpm / 60, level: sample.level,
+      reducedMotion: reduce.matches, beat: sample.beat, level: sample.level,
       notes: sample.notes.map(n => ({ ...n, at: audioOrigin + n.at })) })
     guide.render(time,selection,labels,guide.snapshot(),reduce.matches)
     if (guide.mode === 'free' && live()) {
@@ -245,8 +255,12 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
   }
 
   function refresh() {
+    resetSlide()
     player.quiet()
     clearHands()
+    selection = null
+    audioOrigin = undefined
+    showPlayer(player.sample())
     labels = []
     for (const step of score().steps) labels[step.slot] = step.chord
   }
@@ -259,9 +273,9 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
   }, { once: true })
   return {
     tap:player.tap, recordingSource:player.recordingSource, refresh,
-    releaseGuide:player.releasePad,
+    releaseGuide:player.releasePad, setTempo:player.setTempo,
     setExpression(response,depth) {
-      controls.setDwell(response + 19)
+      controls.setDwell(response)
       filterDepth=depth
     },
     calibrateWrist(reset) {

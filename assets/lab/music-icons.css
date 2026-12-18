@@ -28,8 +28,8 @@
 }
 
 /* Preserve a stable footprint when preview becomes pause. */
-.overture [data-listen] { min-width:8rem }
-.overture .btn { gap:.5rem }
+.overture [data-listen] { min-width:8.35rem }
+.overture .btn { gap:.66rem }
 .overture .btn[aria-pressed=true] { background:#314973; border-color:#ffffffa6 }
 .album-actions [data-favorite][aria-pressed=true] svg { fill:currentColor }
 /* The trailing auto column of a list gets its width from the buttons. */
@@ -60,16 +60,16 @@
 }
 .listen-circle[aria-pressed=true], .listen-circle:hover { color:#fff; background:var(--accent-fill) }
 @media(max-width:62rem) {
-  .overture [data-listen] { min-width:7.2rem }
+  .overture [data-listen] { min-width:6.7rem }
+  .overture .btn { gap:.48rem }
 }
 @media(max-width:48rem) {
   .overture .album-actions { display:grid; grid-template-columns:1.08fr 1fr .94fr; max-width:22rem }
-  .overture .btn { min-width:0; min-height:44px; gap:.3rem; padding-inline:.25rem; white-space:nowrap }
+  .overture .btn { min-width:0; min-height:44px; gap:.39rem; padding-inline:.25rem; white-space:nowrap }
   .overture .album-actions .btn svg { display:block; width:1rem; height:1rem }
 }
 @media(max-width:22rem) {
   .pose-keys button { font-size:.76rem; padding-inline:0 }
-  .pose-keys button:nth-child(2), .pose-keys button:nth-child(3) { flex:1.27 }
   .overture .btn { font-size:.77rem; gap:.2rem; padding-inline:.1rem }
   .overture .album-actions .btn svg { width:.84rem; height:.84rem }
 }

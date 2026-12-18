@@ -1,7 +1,6 @@
 // One control surface per mounted stage. No camera or microphone is requested
 // on mount, on retake, or when changing the output format.
 import { startCapture, captureSupport } from "./capture.js";
-import { makeStarfield } from "./recording-stars.js?v=next1";
 import { createDraft, appendChunk, finishDraft, deleteTake } from "./take-store.js";
 import { icon } from "./icons.js";
 
@@ -37,16 +36,14 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     <button id="rec-use-camera" type="button" hidden>Use camera video</button>`;
   if(panel){
     panel.replaceChildren(...host.querySelectorAll(".rec-options,.rec-input,#rec-levels,#rec-use-camera,#rec-help"));
-    panel.insertAdjacentHTML("beforeend",'<label class="include-beats"><input type="checkbox" id="include-beats"> Include beat timing in video</label>');
   }
-  const beats=$("#include-beats");
   const format = $("#rec-format"), aspect = $("#rec-aspect"), mic = $("#rec-mic"), mix = $("#rec-mix");
   const button = $("#rec-toggle"), message = $("#rec-help"), time = button.querySelector("time");
   const music = $("#rec-music"), voice = $("#rec-voice"), video = $("#webcam");
   const chooseCamera = $("#rec-use-camera"), stage = $("#stage");
   const cameraAvailable = formats.some(([m])=>m==="camera");
   const views = [...station.querySelectorAll("button[data-mode]")];
-  const toggles = [$("#cameraToggle"),$("#audioToggle"),$("#sessionToggle"),beats,...views].filter(Boolean);
+  const toggles = [$("#cameraToggle"),$("#audioToggle"),$("#sessionToggle"),...views].filter(Boolean);
   let status = "idle", includeVoice = false, task = null, controller = null;
   let draftWarning = false;
   if (formats.some(([m])=>m===restore?.mode)) format.value = restore.mode;
@@ -64,30 +61,15 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
   const readGuide = ()=>guide.mode==="guided" ? guide.snapshot?.() : null;
   function hint() {
     const camera = format.value === "camera", live = stage.dataset.camera === "live";
-    if(beats)beats.parentElement.hidden=format.value!=="starfield"||guide.mode!=="guided";
     chooseCamera.hidden = locked() || !cameraAvailable || camera || (!live && stage.dataset.mode!=="camera");
     if (locked()) return;
-    const info = camera ? (live ? "Your camera picture will appear in the video without guides." :
-      "Enable the camera on stage. Press Record camera when you see your picture.") :
+    const info = camera ? (live ? "Camera video includes only your camera picture and sound. Guides stay on screen." :
+      "Enable the camera on stage. Your video will exclude the guides.") :
       format.value === "audio" ? "Sound only. This recording won’t include a video." :
-      guide.mode==="guided" && beats?.checked ? "The stars show your music and the beat guide. No camera picture is saved." :
-      "Your chords will appear over the stars. No camera picture is saved.";
+      "Only the stars and sound are recorded. Your camera and practice guides stay out of the video.";
     message.textContent = info + (includeVoice ? " Allow the microphone when you record." : "");
     button.querySelector("b").textContent = camera ? "Record camera" : format.value==="audio" ? "Record audio" : "Record stars";
     message.classList.remove("rec-error");
-  }
-  // Read the sounding chord only. The practice cursor and the next suggested
-  // pose can be different from what the musician actually played.
-  const sounding = $("#chordDisplay"), classes = $("#chordClasses"), pads = $("#gsPads");
-  function playedChord(){
-    const name = sounding.textContent.split(" (")[0];
-    if (!name || name==="—" || !Number(music.value)) return null;
-    const pad=pads.querySelector("button.gs-hearing");
-    if(pad?.title && pad.textContent===name){
-      const [label,...tones]=pad.title.split(" · ");
-      return {name:label,tones};
-    }
-    return {name,tones:classes.textContent.split(" · ").filter(n=>n && n!=="—")};
   }
   function showLevels() {
     for (const input of [music,voice]) input.nextElementSibling.value = input.value+"%";
@@ -174,13 +156,8 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       try { await createDraft(meta); hasDraft=true; }
       catch { savingFailed(); }
       abort.throwIfAborted();
-      let sky;
       task = await startCapture({
         source,video, ...record,mic:includeVoice,signal:abort,onMeter,
-        drawFrame:record.mode==="starfield" ? (ctx,...args)=>{
-          sky ||= makeStarfield(ctx,playedChord,beats?.checked?readGuide:null);
-          sky(...args);
-        } : undefined,
         onChunk: async (blob,index,info) => {
           if (!hasDraft || draftWarning) return;
           try { await appendChunk(meta.id,blob,info.elapsedMs); hasPart=true; }
@@ -233,7 +210,6 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       void task.stop();
     } else if (status==="idle") void start();
   },{signal});
-  beats?.addEventListener("change",hint,{signal});
   mic.addEventListener("click",()=>{includeVoice=!includeVoice;refresh();},{signal});
   mix.addEventListener("click",()=>{
     const area = $("#rec-levels");

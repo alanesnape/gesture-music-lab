@@ -1,6 +1,6 @@
 import { templates, newestFirst } from "./catalog.js";
 import { arrange } from "./arrange.js";
-import { drawPreview } from "./ghost.js";
+import { cueImage, cues } from "./cues.js";
 import { icon } from "./icons.js?v=studio-ui1";
 import { art, subnav, select, empty } from "./components.js";
 import { escapeHTML as esc, tones, matches, templateById } from "./library.js";
@@ -60,7 +60,7 @@ function feature(p,ctx,score){
       <div class="album-actions">${actions(p,ctx)}</div>
     </div>
     <div class="pose-demo">
-      <canvas id="featured-pose" role="img"></canvas>
+      <div id="featured-pose" role="img"><img alt=""><img alt=""></div>
       <div class="pose-keys" aria-label="Play a chord">${score.steps.slice(0,4).map((step,i)=>
         `<button data-demo="${i}" aria-pressed="false">${esc(step.colour?.label||step.chord)}</button>`).join("")}</div>
       <small>Interactive demo · Tap a chord</small>
@@ -135,10 +135,18 @@ export function mountDiscovery(ctx,tab=""){
       b.dataset.label=label;b.setAttribute("aria-pressed",active);
       b.setAttribute("aria-label",label+" "+get(b.dataset.listen)?.name);
     }
-    const canvas=host.querySelector("#featured-pose");
-    if(canvas){
+    const pose=host.querySelector("#featured-pose");
+    if(pose){
       const step=now===featured.uid?score.steps[player.current]:player.active==="sample"?score.steps[Number(host.dataset.note)]:null;
-      drawPreview(canvas,step||score.steps[0],null,"next");
+      const shown=step||score.steps[0];
+      if(pose.dataset.index!==String(shown.index)){
+        const hint=cues(shown);
+        pose.setAttribute("aria-label",(shown.colour?.label||shown.chord)+". Left hand, "+hint.left+". Right hand, "+hint.right+".");
+        // Use the original vector cues at device resolution. Only the tile changes.
+        pose.children[0].src=cueImage(shown,"left");
+        if(!pose.children[1].src)pose.children[1].src=cueImage(shown,"right");
+        pose.dataset.index=String(shown.index);
+      }
       for(const b of host.querySelectorAll("[data-demo]"))b.setAttribute("aria-pressed",Number(b.dataset.demo)===step?.index);
     }
   }

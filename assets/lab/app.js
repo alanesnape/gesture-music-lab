@@ -109,10 +109,10 @@ function playState(key, step) {
   mini.update(key,step);
   document.dispatchEvent(new CustomEvent("gml-preview",{detail:{key,step}}));
 }
-function perform(free){
+function perform(free,sketch){
   const previous=retake;
   retake=null;
-  dispose=beginPerformance(context(),free?null:activeProject,previous,(media,stored)=>{
+  dispose=beginPerformance({...context(),sketch},free?null:activeProject,previous,(media,stored)=>{
     if(!stored){
       temporary.set(media.id,media);
       window.addEventListener("beforeunload",protectTab);
@@ -195,6 +195,11 @@ function render() {
     notice.hidden=true;
   }
   const previous=route, previousId=activeProject?.song.id;
+  // Hand off only the visible composer, never a stale draft from storage.
+  const sketch=previous==="create" && main.querySelector("#progression")?.value.trim() ? {
+    text:$("#progression").value, tone:$("#pad-tone").value,
+    key:$("#pad-key").value, bpm:Number($("#pad-bpm").value)
+  } : null;
   routeLife.abort(); routeLife = new AbortController();
   if (sheet.open) sheet.close();
   dispose?.(); dispose = null;
@@ -231,7 +236,7 @@ function render() {
     create:()=>mountCreation(context(),id),studio:()=>mountStudio(context(),id),profile,cloud:cloudPage,
     share:()=>mountShared(context(),id),take:()=>review(id),
     edit:()=>{mountEditor(context(),activeProject,tryProfile);tryProfile=null;},
-    perform:()=>perform(false),free:()=>perform(true)
+    perform:()=>perform(false),free:()=>perform(true,sketch)
   };
   if (!Object.hasOwn(pages,route)) { route = "explore"; nav(route); }
   const top=y;

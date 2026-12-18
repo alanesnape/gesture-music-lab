@@ -10,7 +10,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
   const clock = () => audio.currentTime
   const voices = new Map()
   const samples = new Float32Array(512)
-  let padRevision=0
+  let padRevision=0, pointerRevision, beatOffset=0
   let enabled = false, ticket = 0, padTimer, pad = null, gesture = null, phrase = []
 
   function send(event) {
@@ -76,6 +76,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
 
   function releasePad() {
     clearTimeout(padTimer)
+    padTimer = null
     if (pad) bus.handle({ type: 'release', source: 'pad', id: 'tap' })
     pad = null
   }
@@ -92,6 +93,13 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
 
   return {
     start, disable, ready, quiet, release,
+    setTempo(value) {
+      if (!Number.isFinite(value)) return
+      const next = Math.min(400, Math.max(20, value))
+      // Change the beat rate without jumping to a different visual phase.
+      beatOffset += clock() * (sequencer.bpm - next) / 60
+      sequencer.setBpm(next)
+    },
     setTone(key) { audio.setPreset(presetFor(key)) },
     control: event => bus.handle(event),
     neutral() {
@@ -101,21 +109,42 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
     },
     get gesture() { return ready() ? gesture?.step : null },
     releasePad() { padRevision++; releasePad() },
-    async tap(step, sustain=false) {
+    liftPointer(cancelled = false) {
+      if (pointerRevision !== padRevision) return
+      pointerRevision = undefined
+      if (cancelled) {
+        padRevision++
+        releasePad()
+        return
+      }
+      // Some browsers grant audio activation only at the end of a touch.
+      if (!enabled && audio.context?.state === 'suspended') {
+        void audio.context.resume().catch(() => {})
+      }
+      if (pad && !padTimer) releasePad()
+    },
+    async tap(step, sustain=false, pointer=false) {
       const revision=++padRevision
-      if (!await start() || !ready() || revision!==padRevision) return false
+      if (pointer) pointerRevision = revision
+      if (!ready() && !await start()) return false
+      if (document.hidden || !ready() || revision !== padRevision) return false
       releasePad()
       if (gesture) release(gesture.id)
       sequencer.stop()
       if (bus.handle({ type: 'press', id: 'tap', source: 'pad', notes: step.notes })) {
         pad = step
-        if (!sustain) padTimer = setTimeout(releasePad, 1050)
+        // A quick tap rings out. A longer press continues until lifted.
+        if (!sustain) padTimer = setTimeout(() => {
+          padTimer = null
+          if (pointerRevision !== revision) releasePad()
+        }, 1050)
         document.dispatchEvent(new CustomEvent("gesturelab:preview",{detail:{chord:step.chord}}))
         return true
       }
     },
     strike(step, { id, velocity }) {
       if (!ready() || !step || gesture) return false
+      padRevision++
       sequencer.stop()
       releasePad()
       if (!bus.handle({ type: 'press', id, velocity, source: 'gesture', notes: step.notes })) return false
@@ -126,6 +155,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
     pattern(steps) {
       if (sequencer.playing) return sequencer.stop()
       if (!ready()) return
+      padRevision++
       releasePad()
       if (gesture) release(gesture.id)
       phrase = steps.slice(0, 4)
@@ -151,7 +181,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
         for (const n of samples) energy += n * n
       }
       const index = sequencer.position?.index
-      return { notes, time, level: Math.sqrt(energy / samples.length),
+      return { notes, time, beat: beatOffset + time * sequencer.bpm / 60, level: Math.sqrt(energy / samples.length),
         step: gesture?.step ?? pad ?? phrase[index], pad, index }
     },
   }

@@ -16,6 +16,12 @@ From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open 
 
 The V2 interface uses the independent recognition, mapping, Web Audio and Canvas modules in [src/engine](src/engine). Move your left palm over a chord tile and pinch your right thumb and index finger to play it. Release to play again. Use the pads without a camera. The original attribution, license texts and library notices are available to guests and signed-in users in **Settings → [About & licenses](credits.html)**.
 
+### Free Play and Ghost Gesture
+
+Open [Free Play](https://alanesnape.github.io/gesture-music-lab/#create/free) and type `C Am F G`, paste a progression, or choose **Try example**. Switching directly from Composer brings your current chords, tempo and sound with you. The guide waits for each correct chord in **Self-paced** mode. Select **Guided** to follow the beat, **Assisted** for fewer cues or **Freestyle** to hide the demonstration. Clearing the field restores the seven pads in your selected key.
+
+Enable sound and camera to play with your hands. With the camera off, tap a pad, press and hold to sustain, or slide across the pads. On narrow screens, longer rows scroll horizontally. During recording you can still follow the hands on screen. Camera and Starfield videos exclude the guide, chord labels and timing graphics.
+
 ## Original project
 
 [Open Gesture Music Lab](https://alanesnape.github.io/gesture-music-lab/) · [Development source](https://github.com/alanesnape/gesture-music-lab/tree/dev/phase-3-personalization) · [Project roadmap](https://github.com/alanesnape/gesture-music-lab/blob/dev/phase-3-personalization/docs/ROADMAP.md)

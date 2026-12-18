@@ -2,6 +2,7 @@ import { escapeHTML as esc, chordText, itemFor, tones, initial, templateById } f
 import { arrange, customTemplate } from "./arrange.js";
 import { mountStage } from "./stage.js?v=next1";
 import { mountRecording } from "./recording.js?v=next1";
+import { mountFreeChords } from "./free-play.js";
 import { makeProject } from "./projects.js";
 import { speeds } from "./preferences.js";
 import { icon } from "./icons.js?v=studio-ui1";
@@ -25,7 +26,8 @@ export function beginPerformance(ctx,source,previous,onResult) {
   const project=source?structuredClone(source):null;
   const free=!project, title=free?"Free Play":project.name;
   const score=free?null:arrange(project.song,project.settings);
-  const tone=previous?.tone||(free?library.freeTone:project.settings.tone);
+  let playing=project;
+  const tone=previous?.tone||(free?ctx.sketch?.tone||library.freeTone:project.settings.tone);
   document.title=title+" · GestureLab";
   main.innerHTML=`<div class="stage-bar">
     <button class="link" id="leave-performance">${icon("ChevronLeft",18)}Exit</button>
@@ -58,11 +60,11 @@ export function beginPerformance(ctx,source,previous,onResult) {
   for(const type of ["gesturelab:manual-chord","gesturelab:preview"])
     document.addEventListener(type,heard,{signal});
   return mountStage(player,score,{
-    storageKey:ctx.storageKey, tone, key:previous?.key||"C",
+    storageKey:ctx.storageKey, freePlay:free, tone, key:previous?.key||ctx.sketch?.key||"C",
     rate:project?.settings.rate??1,
     guideMode:previous?.guideMode==="self"?"self":project?.guide||"free",
     theme:project?.theme||"starfield",
-    onKey:key=>{
+    onKey:free?null:key=>{
       if(!project||status()!=="idle"||key===score.mappingKey)return;
       const notes=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
       if(!notes.includes(key))return;
@@ -74,15 +76,16 @@ export function beginPerformance(ctx,source,previous,onResult) {
       });
       ctx.play(transposed);
     },
-    onRate:value=>{if(project)project.settings.rate=value;},
-    onMode:value=>{if(project&&value!=="self")project.guide=value;},
+    onRate:value=>{if(playing)playing.settings.rate=value;},
+    onMode:value=>{if(playing&&value!=="self")playing.guide=value;},
     onComplete:()=>notify("You played every chord."),
     onReady(controller){
       const {station}=controller;
       const selector=station.querySelector("#toneSelect");
+      if(free)mountFreeChords(controller,ctx.sketch,next=>{playing=next;});
       selector.addEventListener("change",()=>{
-        if(project)project.settings.tone=selector.value;
-        else {library.freeTone=selector.value;ctx.persist();}
+        if(playing)playing.settings.tone=selector.value;
+        if(free){library.freeTone=selector.value;ctx.persist();}
       },{signal});
       const state=main.querySelector("#stage-voice");
       const indicate=()=>{
@@ -98,10 +101,10 @@ export function beginPerformance(ctx,source,previous,onResult) {
       mountRecording(controller,{
         title,restore:previous?.record,notify,
         session:()=>({
-          free,songId:project?.song.id||null,chords:project?chordText(project.song):"",
-          settings:project?{...project.settings}:null,tone:selector.value,
+          free:!playing,songId:playing?.song.id||null,chords:playing?chordText(playing.song):"",
+          settings:playing?{...playing.settings}:null,tone:selector.value,
           key:station.querySelector("#keySelect").selectedOptions[0].dataset.note,
-          ...(project?{project:makeProject(project.song,project.settings,project)}:{})
+          ...(playing?{project:makeProject(playing.song,playing.settings,playing)}:{})
         }),
         onResult
       });
