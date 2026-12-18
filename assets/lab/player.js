@@ -24,7 +24,8 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
     return accepted
   }
   const bus = new PerformanceBus({ send, clock })
-  const sequencer = new Sequencer({
+  // A null tempo is a live instrument without a transport or metrical pulse.
+  const sequencer = bpm === null ? null : new Sequencer({
     clock, send, bpm: Math.min(400, Math.max(20, bpm)),
     release(source, at) {
       audio.releaseSource(source, at)
@@ -38,7 +39,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
     ticket++
     clearTimeout(padTimer)
     pad = gesture = null
-    sequencer.stop()
+    sequencer?.stop()
     bus.releaseAll()
     voices.clear()
     audio.panic()
@@ -87,14 +88,14 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) disable() }, { signal })
   signal.addEventListener('abort', () => {
     quiet()
-    sequencer.dispose()
+    sequencer?.dispose()
     void audio.dispose().catch(() => {})
   }, { once: true })
 
   return {
     start, disable, ready, quiet, release,
     setTempo(value) {
-      if (!Number.isFinite(value)) return
+      if (!sequencer || !Number.isFinite(value)) return
       const next = Math.min(400, Math.max(20, value))
       // Change the beat rate without jumping to a different visual phase.
       beatOffset += clock() * (sequencer.bpm - next) / 60
@@ -130,7 +131,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
       if (document.hidden || !ready() || revision !== padRevision) return false
       releasePad()
       if (gesture) release(gesture.id)
-      sequencer.stop()
+      sequencer?.stop()
       if (bus.handle({ type: 'press', id: 'tap', source: 'pad', notes: step.notes })) {
         pad = step
         // A quick tap rings out. A longer press continues until lifted.
@@ -145,7 +146,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
     strike(step, { id, velocity }) {
       if (!ready() || !step || gesture) return false
       padRevision++
-      sequencer.stop()
+      sequencer?.stop()
       releasePad()
       if (!bus.handle({ type: 'press', id, velocity, source: 'gesture', notes: step.notes })) return false
       gesture = { step, id }
@@ -153,6 +154,7 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
       return true
     },
     pattern(steps) {
+      if (!sequencer) return
       if (sequencer.playing) return sequencer.stop()
       if (!ready()) return
       padRevision++
@@ -180,8 +182,9 @@ export function createPlayer({ signal, tone, bpm, onAudio, onError }) {
         audio.analyser.getFloatTimeDomainData(samples)
         for (const n of samples) energy += n * n
       }
-      const index = sequencer.position?.index
-      return { notes, time, beat: beatOffset + time * sequencer.bpm / 60, level: Math.sqrt(energy / samples.length),
+      const index = sequencer?.position?.index
+      const beat = sequencer ? beatOffset + time * sequencer.bpm / 60 : null
+      return { notes, time, beat, level: Math.sqrt(energy / samples.length),
         step: gesture?.step ?? pad ?? phrase[index], pad, index }
     },
   }

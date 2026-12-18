@@ -16,12 +16,12 @@ function text(node, value) {
   if (node.textContent !== value) node.textContent = value
 }
 
-export function mountLive({ station, signal, guide, score, rate, theme }) {
+export function mountLive({ station, signal, guide, score, rate, theme, freePlay = false }) {
   const $ = id => station.querySelector('#' + id)
   const stage = $('stage'), video = $('webcam'), canvas = $('overlay')
   const visual = new VisualEngine(canvas)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  const bpm = (score().bpm || 100) * rate
+  const bpm = freePlay ? null : (score().bpm || 100) * rate
   let hands = [], selection, raf, lastDraw = -Infinity, fps = 0
   const buttons = [...station.querySelectorAll('[data-mode]')]
   const bars = [...station.querySelectorAll('.vol-bar')]
@@ -71,7 +71,7 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
       if (event.name === 'cutoff') text($('distortionDisplay'), Math.round(event.value) + ' Hz')
       player.control(event)
     },
-    pattern, release: player.release,
+    pattern: freePlay ? null : pattern, release: player.release,
     observe(observed, slot, time) {
       const left = observed.find(hand => hand.handedness === 'Left')
       const right = observed.find(hand => hand.handedness === 'Right')
@@ -170,7 +170,7 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
     }
   }, { signal })
   $('toneSelect').addEventListener('change', event => player.setTone(event.target.value), { signal })
-  $('patternToggle').addEventListener('click', async () => {
+  if (!freePlay) $('patternToggle').addEventListener('click', async () => {
     if (await player.start()) pattern()
   }, { signal })
   function setMode(mode, save) {
@@ -246,7 +246,8 @@ export function mountLive({ station, signal, guide, score, rate, theme }) {
     visual.render({ theme: 'Galaxy', time, video: background(), hands, mirror: true,
       reducedMotion: reduce.matches, beat: sample.beat, level: sample.level,
       notes: sample.notes.map(n => ({ ...n, at: audioOrigin + n.at })) })
-    guide.render(time,selection,labels,guide.snapshot(),reduce.matches)
+    // Keep the target hand still between real gestures in Free Play.
+    guide.render(time,selection,labels,guide.snapshot(),freePlay || reduce.matches)
     if (guide.mode === 'free' && live()) {
       // Free play keeps a neutral instrument surface, with no target,
       // scoring, upcoming chord or corrective demonstration.

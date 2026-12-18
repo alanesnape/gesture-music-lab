@@ -46,7 +46,7 @@ export function createControls({ slots, trigger, release, control, pattern, obse
     selected = pair ? stable : null
     // A bilateral hold toggles one short phrase. Require a visible release
     // before rearming, so a temporary occlusion cannot toggle it again.
-    if (pair && left.gestures.fist && right.gestures.fist) {
+    if (pattern && pair && left.gestures.fist && right.gestures.fist) {
       fistsSince ??= timestamp
       if (!latched && timestamp - fistsSince >= 450) {
         latched = true

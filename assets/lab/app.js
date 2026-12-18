@@ -51,7 +51,7 @@ const work=workspace({storageKey,customKey,notify,go,library:()=>library,persist
 const mini=createMini({host:$("#mini"),player,play:work.play});
 function context(){
   return {main,sheet,dialog,notify,storageKey,customKey,account,library,signal:routeLife.signal,
-    temporary,saveVersion,persist,player,mini,render,go,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
+    temporary,saveVersion,persist,player,mini,render,go,repeatSession,back:router.back,...work,mood,preview:(p,opts)=>mini.preview(p,opts),
     share:p=>openShare(context(),p)};
 }
 function saveVersion(project,name){

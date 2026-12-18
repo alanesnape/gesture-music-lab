@@ -183,6 +183,7 @@ let active;
 export function mountStage(host, arrangement, options = {}) {
   active?.();
   const station = buildStation();
+  const freePlay = !!options.freePlay;
   let instrument;
   const $ = id => station.querySelector("#" + id);
   const life = new AbortController();
@@ -252,6 +253,7 @@ export function mountStage(host, arrangement, options = {}) {
   },{signal});
   calibration();
   $("advancedControls").open = false;
+  $("advancedControls").querySelector(".gs-tip").hidden=freePlay;
   $("gsPractice").textContent = "";
   $("gsMode").hidden = !arrangement;
   // Score changes own only the practice timeline and diagrams. Keep the
@@ -260,7 +262,9 @@ export function mountStage(host, arrangement, options = {}) {
   function bindScore(rate) {
     scoreLife = new AbortController();
     ghost = ghostLayer(station,scoreLife.signal,score);
-    clock = holdClock(arrangement,rate);
+    // Chord lengths belong to the saved score. Free Play advances solely
+    // through the practice cursor, even when the source has a tempo.
+    clock = freePlay ? null : holdClock(arrangement,rate);
     feel = clock && bindHoldView(station,clock,scoreLife.signal);
     prompt = clock && changeCue(station,clock);
     cursor = arrangement && practiceCursor(arrangement.steps,progress);
@@ -269,11 +273,12 @@ export function mountStage(host, arrangement, options = {}) {
   signal.addEventListener("abort",()=>scoreLife.abort(),{once:true});
   let preparedIndex=-1,preparedUntil=-Infinity,missingUntil=-Infinity;
   const clearReady=()=>{preparedIndex=-1;preparedUntil=missingUntil=-Infinity;};
-  let ctx,pulse,pending=false,version=0,clickOn=true,heldKey=null,armed=false;
+  let ctx,pulse,pending=false,version=0,clickOn=!!clock,heldKey=null,armed=false;
   $("holdSpeed").value=String(clock?.rate??1);
-  $("holdClick").setAttribute("aria-pressed","true");
+  $("holdClick").setAttribute("aria-pressed",String(clickOn));
+  $("holdClick").disabled=!clock;
   $("gsRhythm").hidden=$("holdControls").hidden=$("holdPad").hidden=true;
-  $("gsClock").disabled=false;
+  $("gsClock").disabled=!clock;
   const guides = [...station.querySelectorAll("button[data-guide]")];
   for(const button of guides) button.hidden=!clock && ["guided","assisted"].includes(button.dataset.guide);
   const validMode=value=>value==="free" || value==="self" && arrangement || ["guided","assisted"].includes(value) && clock;
@@ -303,7 +308,7 @@ export function mountStage(host, arrangement, options = {}) {
     $("stage").dataset.performanceMode = mode;
     $("stage").dataset.assistance=assistance;
     for (const b of guides) b.setAttribute("aria-pressed", String(b.dataset.guide === assistance));
-    $("coachAgain").hidden=free||options.freePlay;
+    $("coachAgain").hidden=free||freePlay;
     $("gsTempo").hidden=!guided;
     coach?.refresh();
     $("gsCue").textContent = free ? "Play your own chords" : step ? guided ? "Hold for "+spanText(step.beats) : "Play" : end;
@@ -389,7 +394,7 @@ export function mountStage(host, arrangement, options = {}) {
   }
   const guide = {
     get mode(){return mode;},
-    canSlide:()=>mode==="free" || (options.freePlay && mode==="self"),
+    canSlide:()=>mode==="free" || (freePlay && mode==="self"),
     padPlayed(step,i) {
       if(signal.aborted || score.steps[i]!==step || this.running)return;
       if(i===0 && at===0)coach.success();
@@ -421,7 +426,7 @@ export function mountStage(host, arrangement, options = {}) {
       if(signal.aborted)return;
       version++;
       pending=false;
-      $("gsClock").disabled=false;
+      $("gsClock").disabled=!clock;
       stopTick();clock?.reset();
       if(cursor)cursor.reset();else progress(0);
       if(mode==="guided")paint(clock.snapshot());else {feel?.hide();prompt?.hide();}
@@ -649,13 +654,13 @@ export function mountStage(host, arrangement, options = {}) {
   buildPads();
   guide.reset();
   bindFullscreen(station,signal);
-  instrument=mountLive({station,signal,guide,rate:options.rate??1,score:()=>score,theme:options.theme});
+  instrument=mountLive({station,signal,guide,freePlay,rate:options.rate??1,score:()=>score,theme:options.theme});
   instrument.setExpression(Number($("gsSense").value),$("gsFilter").valueAsNumber/100);
   status($("stage").dataset);
   station.inert=false;
   updatePads();
   function replaceScore(next) {
-    if (!options.freePlay || signal.aborted || isRecording() ||
+    if (!freePlay || signal.aborted || isRecording() ||
       ["starting","finishing"].includes($("capture-slot").dataset.state)) return false;
     stopTick();
     feel?.hide();
@@ -671,10 +676,7 @@ export function mountStage(host, arrangement, options = {}) {
     $("gsMap").textContent=next?"Clear your chords to change the key.":"";
     $("stage").dataset.idleFree=String(!next);
     $("gsMode").hidden=!next;
-    for (const button of guides) button.hidden=!clock && ["guided","assisted"].includes(button.dataset.guide);
-    $("holdSpeed").value="1";
     instrument.refresh();
-    instrument.setTempo(score.bpm||100);
     buildPads();
     guide.reset();
     return true;

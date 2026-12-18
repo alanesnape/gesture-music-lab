@@ -12,7 +12,7 @@ import { listTakes, getTake } from "./take-store.js";
 // still matches the session. Audio/video playback never depends on the score.
 function recordingProject(take) {
   const s = take.session;
-  if (!s || s.free) return null;
+  if (!s || (s.free && !s.project)) return null;
   try {
     const song = s.project?.song ?? (s.songId === "custom" ? customTemplate(s.chords) : templateById(s.songId));
     if (!song || (!s.project && chordText(song) !== s.chords)) return null;
@@ -215,7 +215,10 @@ export function mountPerformances(host, ctx, recentOnly=false) {
     const { project, take } = clips[button.closest("article").dataset.clip];
     switch (button.dataset.act) {
       case "preview": pauseRecordings(); ctx.preview(project); break;
-      case "play": ctx.play(project); break;
+      case "play":
+        if (take?.session?.free) ctx.repeatSession(take.session);
+        else ctx.play(project);
+        break;
       case "free": ctx.go("create/free"); break;
       case "remix": ctx.remix(project); break;
       case "save": take ? saveTake(take.id,button) : ctx.save(project,button); break;

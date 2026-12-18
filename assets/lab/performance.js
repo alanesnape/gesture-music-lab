@@ -82,7 +82,12 @@ export function beginPerformance(ctx,source,previous,onResult) {
     onReady(controller){
       const {station}=controller;
       const selector=station.querySelector("#toneSelect");
-      if(free)mountFreeChords(controller,ctx.sketch,next=>{playing=next;});
+      if(free) {
+        const saved = previous?.free && previous.songId==="custom" && previous.project?.song;
+        const sketch = saved ? {text:chordText(saved),key:saved.mappingKey,bpm:saved.bpm} : ctx.sketch;
+        mountFreeChords(controller,sketch,next=>{playing=next;});
+        if(saved && previous.guideMode==="free")controller.guide.setMode("free");
+      }
       selector.addEventListener("change",()=>{
         if(playing)playing.settings.tone=selector.value;
         if(free){library.freeTone=selector.value;ctx.persist();}
@@ -101,7 +106,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
       mountRecording(controller,{
         title,restore:previous?.record,notify,
         session:()=>({
-          free:!playing,songId:playing?.song.id||null,chords:playing?chordText(playing.song):"",
+          free,songId:playing?.song.id||null,chords:playing?chordText(playing.song):"",
           settings:playing?{...playing.settings}:null,tone:selector.value,
           key:station.querySelector("#keySelect").selectedOptions[0].dataset.note,
           ...(playing?{project:makeProject(playing.song,playing.settings,playing)}:{})

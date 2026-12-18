@@ -89,7 +89,7 @@ export class VisualEngine {
     const volume = clamp(Math.sqrt(Math.max(0, level)) * 1.55)
     const target = Math.max(volume, drive * .58)
     this.energy += (target - this.energy) * (1 - Math.exp(-dt * (target > this.energy ? 20 : 5)))
-    const pulse = reducedMotion ? 0 : this.energy * Math.exp((Math.floor(beat) - beat) * 5)
+    const pulse = reducedMotion || beat === null ? 0 : this.energy * Math.exp((Math.floor(beat) - beat) * 5)
     const { ctx: c, width: w, height: h } = this
     const frame = {
       w, h, time, theme, reducedMotion, pulse, energy: reducedMotion ? 0 : this.energy,
