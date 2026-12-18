@@ -1,4 +1,5 @@
 // Gesture Music Lab • instrument by Eric Wei, adapted by Fanqi Zhu (../../LICENSE).
+import { freeGuide } from "./free-guide.js";
 import { bindFullscreen } from "../fullscreen.js";
 import { mountLive } from "./live.js";
 import { KEYS, freeScore, soundNames as TONES } from "./score.js";
@@ -189,6 +190,7 @@ export function mountStage(host, arrangement, options = {}) {
   const life = new AbortController();
   const { signal } = life;
   host.replaceChildren(station);
+  const showFreeGuide = freePlay && freeGuide(station,signal);
   station.hidden = false;
   station.inert = true;
   $("stage").dataset.idleFree=String(!arrangement);
@@ -255,13 +257,13 @@ export function mountStage(host, arrangement, options = {}) {
   $("advancedControls").open = false;
   $("advancedControls").querySelector(".gs-tip").hidden=freePlay;
   $("gsPractice").textContent = "";
-  $("gsMode").hidden = !arrangement;
+  $("gsMode").hidden = freePlay || !arrangement;
   // Score changes own only the practice timeline and diagrams. Keep the
   // camera, audio graph, renderer and input listeners alive across edits.
   let scoreLife, ghost, clock, feel, prompt, cursor;
   function bindScore(rate) {
     scoreLife = new AbortController();
-    ghost = ghostLayer(station,scoreLife.signal,score);
+    ghost = ghostLayer(station,scoreLife.signal,score,freePlay);
     // Chord lengths belong to the saved score. Free Play advances solely
     // through the practice cursor, even when the source has a tempo.
     clock = freePlay ? null : holdClock(arrangement,rate);
@@ -319,6 +321,7 @@ export function mountStage(host, arrangement, options = {}) {
     $("gsRightCue").textContent = step ? cues(step).right : "";
     for (const el of station.querySelectorAll(".gs-hand")) el.hidden = !step || free || assistance==="assisted";
     liveCue(step,next,false);
+    if(freePlay)showFreeGuide(steps,at,!free);
     $("gsRestart").hidden = free;
     $("gsTime").hidden = $("gsClock").hidden = !guided;
     const stats = guided ? summary.matches + " of " + steps.length + " held in time · Best combo " + summary.best : "All chords played.";
@@ -394,6 +397,12 @@ export function mountStage(host, arrangement, options = {}) {
   }
   const guide = {
     get mode(){return mode;},
+    prepareTake(){
+      if(!freePlay)return true;
+      if(!options.applyChords())return false;
+      if(mode==="self" && at===score.steps.length)this.reset();
+      return true;
+    },
     canSlide:()=>mode==="free" || (freePlay && mode==="self"),
     padPlayed(step,i) {
       if(signal.aborted || score.steps[i]!==step || this.running)return;
@@ -675,7 +684,6 @@ export function mountStage(host, arrangement, options = {}) {
     keySelect.disabled=!!next;
     $("gsMap").textContent=next?"Clear your chords to change the key.":"";
     $("stage").dataset.idleFree=String(!next);
-    $("gsMode").hidden=!next;
     instrument.refresh();
     buildPads();
     guide.reset();

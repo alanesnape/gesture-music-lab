@@ -32,10 +32,15 @@ export function drawTiles(canvas, labels, {step, selection}) {
   ctx.font = `600 ${Math.min(height*.48, 17*d)}px system-ui`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  let overLabel=false;
   labels.forEach((name, slot) => {
     const point = slotCenter(slot, step.slots);
     const x = point.x*w, y = point.y*h;
     const target = slot === step.slot, held = slot === selection?.slot;
+    // Inside a tile its selection color provides feedback. Drawing a second
+    // ring over the name can obscure accidentals and chord quality.
+    if (selection && Math.abs(selection.x-x/w)*w <= width/2 &&
+        Math.abs(selection.y-y/h)*h <= height/2) overLabel=true;
     ctx.beginPath();
     ctx.roundRect(x-width/2, y-height/2, width, height, 10*d);
     ctx.fillStyle = target ? held ? "#95ffdb" : "#b6e4ff" : "#081e32ba";
@@ -46,7 +51,7 @@ export function drawTiles(canvas, labels, {step, selection}) {
     ctx.fillStyle = target ? "#08243e" : "#fff";
     ctx.fillText(target ? step.chord : name, x, y, width*.85);
   });
-  if (selection) {
+  if (selection && !overLabel) {
     ctx.beginPath();
     ctx.arc(selection.x*w, selection.y*h, 12*d, 0, 2*Math.PI);
     ctx.lineWidth = 5*d;
@@ -101,10 +106,10 @@ export function drawPreview(canvas, step) {
   });
 }
 
-export function ghostLayer(station,signal,score) {
+export function ghostLayer(station,signal,score,freePlay=false) {
   const $ = id => station.querySelector("#"+id);
   const layer=$("ghost-layer"), stage=$("stage");
-  const preview=previews(station,signal);
+  const preview=freePlay?null:previews(station,signal);
   const engine=new GhostGuide({steps:[{...score.steps[0],gesture:"pinch"}],
     bpm:score.bpm,target:{x:.245,y:.60}});
   engine.start(0);
@@ -127,6 +132,7 @@ export function ghostLayer(station,signal,score) {
   return {
     show(target,next) {
       step=target || null;
+      if(freePlay)return;
       diagrams=step?["left","right"].map(side=>{
         const image=new Image();
         image.src=cueImage(step,side);
@@ -140,7 +146,7 @@ export function ghostLayer(station,signal,score) {
     render(time,selection,labels,snapshot,reducedMotion) {
       const assist=stage.dataset.assistance==="assisted";
       const live=stage.dataset.camera==="live";
-      layer.hidden=!step && !(assist && live);
+      layer.hidden=freePlay ? !step || !live : !step && !(assist && live);
       if(layer.hidden)return;
       const d=Math.min(2,devicePixelRatio||1);
       const w=Math.round(layer.clientWidth*d),h=Math.round(layer.clientHeight*d);

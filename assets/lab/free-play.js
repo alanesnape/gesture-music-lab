@@ -4,21 +4,21 @@ import { icon } from "./icons.js?v=studio-ui1";
 
 // This is a transient score, scoped to the current performance. Do not
 // overwrite an open composition or save partial input to the user's library.
-export function mountFreeChords({station,signal,guide,replaceScore},sketch,onChange) {
+export function mountFreeChords({station,signal,guide,replaceScore},sketch,onChange,freestyle=false) {
   const form=document.createElement("form");
   form.className="free-chords";
   form.setAttribute("aria-label","Ghost Gesture");
   form.innerHTML=`
-    <label for="free-chords">${icon("Hand",18)}<span>Ghost Gesture</span></label>
+    <label for="free-chords">Chords</label>
     <div class="chord-entry">
       <input type="text" id="free-chords" aria-label="Chords for Ghost Gesture" aria-describedby="chord-error"
         placeholder="C Am F G" enterkeyhint="go" spellcheck="false"
         autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="4096">
       <button type="button" id="clear-chords" aria-label="Clear chords and return to Free Play" hidden>${icon("X",16)}</button>
     </div>
-    <button type="submit" id="guide-chords">Guide me</button>
+    <button type="submit" id="guide-chords">${icon("Hand",18)}<span>Guide me</span></button>
     <div id="chord-error" role="alert" hidden></div>`;
-  station.querySelector(".stage-console").after(form);
+  station.querySelector("#audioToggle").before(form);
   const input=form.querySelector("input"),clear=form.querySelector("#clear-chords");
   const submit=form.querySelector("#guide-chords"),error=form.querySelector("#chord-error");
   const example="C Am F G";
@@ -28,18 +28,18 @@ export function mountFreeChords({station,signal,guide,replaceScore},sketch,onCha
     error.textContent=message;
     input.setAttribute("aria-invalid",String(!!message));
     clear.hidden=!input.value && !active;
-    submit.textContent=input.value.trim() || active ? "Guide me" : "Try example";
+    const text=input.value.trim();
+    const show=active && text===active && guide.mode==="self";
+    submit.querySelector("span").textContent=show?"Hide guide":text?"Guide me":"Try guide";
+    submit.title=show?"Hide Ghost Gesture":text?"Show Ghost Gesture":"Try "+example;
+    form.dataset.guided=String(!!show);
   }
-  function apply(manual=false) {
+  function apply() {
     clearTimeout(timer);
     if(signal.aborted || input.disabled || composing)return;
     const text=input.value.trim();
     if(text===active) {
       hint();
-      if(manual && active) {
-        if(guide.mode!=="self")guide.setMode("self");
-        else guide.reset();
-      }
       return;
     }
     let next=null,score=null;
@@ -66,7 +66,7 @@ export function mountFreeChords({station,signal,guide,replaceScore},sketch,onCha
   function schedule() {
     clearTimeout(timer);
     hint();
-    if(!composing && !guide.running)timer=setTimeout(apply,500);
+    if(!composing)timer=setTimeout(apply,400);
   }
   input.addEventListener("compositionstart",()=>{composing=true;clearTimeout(timer);},{signal});
   input.addEventListener("compositionend",()=>{composing=false;schedule();},{signal});
@@ -84,13 +84,25 @@ export function mountFreeChords({station,signal,guide,replaceScore},sketch,onCha
     input.setRangeText(phrase,input.selectionStart,input.selectionEnd,"end");
     schedule();
   },{signal});
-  input.addEventListener("change",()=>{if(!guide.running)apply();},{signal});
+  // Enter always confirms typed chords. Only an explicit click on the
+  // hide action should turn off hints. Blur must not race the Record button.
+  let hideOnClick=null;
+  submit.addEventListener("pointerdown",()=>{hideOnClick=form.dataset.guided==="true";},{signal});
+  submit.addEventListener("pointercancel",()=>{hideOnClick=null;},{signal});
+  input.addEventListener("keydown",event=>{
+    if(event.key==="Enter" && !event.isComposing)hideOnClick=false;
+  },{signal});
   form.addEventListener("submit",event=>{
     event.preventDefault();
-    if(!active && !input.value.trim())input.value=example;
-    apply(true);
-    if(error.hidden)input.blur();
-    else input.focus();
+    const same=!!active && input.value.trim()===active;
+    const hide=same && guide.mode==="self" && (hideOnClick ?? true);
+    hideOnClick=null;
+    if(!input.value.trim())input.value=example;
+    apply();
+    if(!error.hidden){input.focus();return;}
+    if(same)guide.setMode(hide?"free":"self");
+    hint();
+    input.blur();
   },{signal});
   clear.addEventListener("click",()=>{input.value="";apply();},{signal});
   station.addEventListener("recordingchange",()=>{
@@ -101,4 +113,11 @@ export function mountFreeChords({station,signal,guide,replaceScore},sketch,onCha
   signal.addEventListener("abort",()=>clearTimeout(timer),{once:true});
   input.value=sketch?.text.replace(/[\r\n]+/g,"|")||"";
   apply();
+  if(freestyle && active){guide.setMode("free");hint();}
+  return ()=>{
+    if(composing)return false;
+    apply();
+    if(!error.hidden)input.focus();
+    return error.hidden && active===input.value.trim();
+  };
 }

@@ -18,9 +18,9 @@ The V2 interface uses the independent recognition, mapping, Web Audio and Canvas
 
 ### Free Play and Ghost Gesture
 
-Open [Free Play](https://alanesnape.github.io/gesture-music-lab/#create/free) and type `C Am F G`, paste a progression, or choose **Try example**. Switching directly from Composer brings your chords and sound with you. Free Play has no metronome, count-in or automatic accompaniment. **Self-paced** waits for you to play each chord. **Freestyle** hides the demonstration. **Guided** and **Assisted** timing remain available in regular template performances. Clearing the field restores the seven pads in your selected key.
+Open [Free Play](https://alanesnape.github.io/gesture-music-lab/#create/free) and type `C F G`, paste your chords or choose **Try guide**. **Now** and **Next** show the two hand poses for each chord. The guide waits until you play the current chord. Use **Hide guide** to improvise. Clearing the field restores the seven pads in your selected key. There is no click track, countdown or automatic accompaniment.
 
-Enable sound and camera to play with your hands. With the camera off, tap a pad, press and hold to sustain, or slide across the pads. On narrow screens, longer rows scroll horizontally. During recording you can still follow the hands on screen. Camera and Starfield videos exclude the guide, chord labels and timing graphics.
+Choose **Record** to start the camera and instrument audio together, or **Start camera** to practise first. The microphone is off by default. The camera video excludes the guides and controls. **Stop** opens the recording review. To play without a camera, tap or slide across the pads and choose **Audio only** in Settings to record. Template performances still offer rhythm guidance and Starfield video.
 
 ## Original project
 

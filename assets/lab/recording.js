@@ -12,11 +12,11 @@ const level = (id,name) => `<label class="mix-line"><span>${name}</span>
   <input id="${id}" type="range" min="0" max="150" value="100" step="1"><output for="${id}">100%</output>
   <meter min="0" max="1" value="0" aria-label="${name} level"></meter></label>`;
 
-export function mountRecording({ station, instrument, guide, signal }, { title, session, restore, onResult, notify }) {
+export function mountRecording({ station, instrument, guide, signal }, { title, session, restore, onResult, notify, freePlay=false }) {
   const $ = s=>station.querySelector(s);
   const host = $("#capture-slot");
   const panel=$("#stage-record-settings");
-  const formats = Object.entries(modes).filter(([m])=>captureSupport(m));
+  const formats = Object.entries(modes).filter(([m])=>(!freePlay || m!=="starfield") && captureSupport(m));
   if (!formats.length) {
     host.innerHTML = '<p class="rec-info">This browser can play music but does not support recording here. Try a current browser on HTTPS or localhost.</p>';
     return;
@@ -42,7 +42,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
   const music = $("#rec-music"), voice = $("#rec-voice"), video = $("#webcam");
   const chooseCamera = $("#rec-use-camera"), stage = $("#stage");
   const cameraAvailable = formats.some(([m])=>m==="camera");
-  const views = [...station.querySelectorAll("button[data-mode]")];
+  const views = freePlay ? [] : [...station.querySelectorAll("button[data-mode]")];
   const toggles = [$("#cameraToggle"),$("#audioToggle"),$("#sessionToggle"),...views].filter(Boolean);
   let status = "idle", includeVoice = false, task = null, controller = null;
   let draftWarning = false;
@@ -53,22 +53,29 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
   // A reused stage can still have the previous take’s monitor selected.
   // Reset it to the requested output without asking for camera permissions.
   function alignMonitor() {
-    if (format.value !== "audio") station.querySelector('button[data-mode="'+format.value+'"]')?.click();
+    if (!freePlay && format.value !== "audio") station.querySelector('button[data-mode="'+format.value+'"]')?.click();
   }
   if(restore?.mode)alignMonitor();
   const levels = ()=>({musicGain:Number(music.value)/100, vocalGain:Number(voice.value)/100});
   const locked = ()=>status !== "idle";
   const readGuide = ()=>guide.mode==="guided" ? guide.snapshot?.() : null;
+  function buttonLabel(label, title=label) {
+    button.querySelector("b").textContent=label;
+    button.setAttribute("aria-label",label);
+    button.title=title;
+  }
   function hint() {
     const camera = format.value === "camera", live = stage.dataset.camera === "live";
-    chooseCamera.hidden = locked() || !cameraAvailable || camera || (!live && stage.dataset.mode!=="camera");
+    chooseCamera.hidden = freePlay || locked() || !cameraAvailable || camera || (!live && stage.dataset.mode!=="camera");
     if (locked()) return;
     const info = camera ? (live ? "Camera video includes only your camera picture and sound. Guides stay on screen." :
+      freePlay ? "Press Record to start the camera and sound. Guides stay out of the video." :
       "Enable the camera on stage. Your video will exclude the guides.") :
       format.value === "audio" ? "Sound only. This recording won’t include a video." :
       "Only the stars and sound are recorded. Your camera and practice guides stay out of the video.";
     message.textContent = info + (includeVoice ? " Allow the microphone when you record." : "");
-    button.querySelector("b").textContent = camera ? "Record camera" : format.value==="audio" ? "Record audio" : "Record stars";
+    if (freePlay && camera) buttonLabel("Record","Record camera video without guides");
+    else buttonLabel(camera ? "Record camera" : format.value==="audio" ? "Record audio" : "Record stars");
     message.classList.remove("rec-error");
   }
   function showLevels() {
@@ -83,7 +90,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     for (const el of [mic,format,aspect,...toggles]) el.disabled = locked();
     aspect.parentElement.hidden = format.value === "audio";
     button.disabled = status === "finishing";
-    button.querySelector("b").textContent = {idle:"Record", starting:"Cancel",recording:"Stop",finishing:"Saving…"}[status];
+    if (locked()) buttonLabel({starting:"Cancel",recording:"Stop",finishing:"Saving…"}[status]);
     time.hidden = !active;
     mic.setAttribute("aria-pressed",String(includeVoice));
     mic.querySelector("span").textContent = includeVoice ? "Mic on" : "Mic off";
@@ -124,11 +131,12 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
     if (!signal.aborted) error("This browser couldn’t keep a draft. Stop and export before leaving.");
   }
   async function start() {
-    if (format.value === "camera" && (!video.srcObject || video.readyState < 2 || $("#stage").dataset.trackingReady !== "true")) {
+    if (freePlay && !guide.prepareTake()) return;
+    if (!freePlay && format.value === "camera" && (!video.srcObject || video.readyState < 2 || stage.dataset.trackingReady !== "true")) {
       error("Enable the camera and wait for the picture and hand tracker, then press Record.");
       return;
     }
-    if ($("#stage").dataset.camera === "requesting" || ($("#stage").dataset.camera === "live" && $("#stage").dataset.trackingReady !== "true")) {
+    if (!freePlay && (stage.dataset.camera === "requesting" || (stage.dataset.camera === "live" && stage.dataset.trackingReady !== "true"))) {
       error("Wait for the camera to finish starting, or cancel it to record with the pads.");
       return;
     }
@@ -137,19 +145,29 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       return;
     }
     status = "starting";
+    controller = new AbortController();
+    const abort = controller.signal;
     time.textContent = "00:00";
     draftWarning = false;
     refresh();
     message.classList.remove("rec-error");
-    message.textContent = includeVoice ? "Waiting for microphone access…" : "Preparing to record…";
-    controller = new AbortController();
-    const abort = controller.signal;
     const record = {mode:format.value,aspect:aspect.value,...levels()};
     let meta, hasDraft = false, hasPart = false;
+    let openingCamera = false;
     try {
       if (!globalThis.isSecureContext || !crypto.randomUUID) {
         throw new Error("To record, open the app on localhost or HTTPS in a current browser.");
       }
+      // Start or join the live session from this click. Capture still reads
+      // only the raw camera and instrument mix, never the guide layer.
+      if (freePlay && record.mode==="camera") {
+        openingCamera=true;
+        message.textContent="Starting camera and sound…";
+        await instrument.prepareCamera(abort);
+        abort.throwIfAborted();
+        openingCamera=false;
+      }
+      message.textContent = includeVoice ? "Waiting for microphone access…" : "Preparing to record…";
       meta = {id:crypto.randomUUID(),title,createdAt:Date.now(),mode:record.mode,aspect:record.aspect,
         session:{...session(),guideMode:guide.mode,record}};
       const source = await instrument.recordingSource(abort);
@@ -193,8 +211,12 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
       if (hasDraft && !hasPart) await deleteTake(meta.id).catch(()=>{});
       if (signal.aborted) return;
       status="idle"; task=null; refresh();
-      if (err.name==="AbortError") return;
-      if (err.name==="NotAllowedError" || err.name==="SecurityError") {
+      if (abort.aborted || err.name==="AbortError") return;
+      if (openingCamera) {
+        const blocked=err.name==="NotAllowedError" || err.name==="SecurityError";
+        const reason=blocked ? "Camera access was blocked." : err.message || "The camera couldn’t start.";
+        error(reason + (formats.some(([m])=>m==="audio") ? " You can choose Audio only in Settings." : ""));
+      } else if (err.name==="NotAllowedError" || err.name==="SecurityError") {
         includeVoice=false; refresh();
         error("Microphone access was blocked. It’s off now. Record the instrument alone or allow access and try again.");
       } else if (err.name==="NotFoundError") {

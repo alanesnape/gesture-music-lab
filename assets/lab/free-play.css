@@ -1,0 +1,185 @@
+/* A single toolbar above the camera, with the guide outside the video crop. */
+#instrument.camera-play {
+  --camera-gap:clamp(.55rem,1.3vw,1rem);
+  gap:var(--camera-gap);
+}
+.camera-play .stage-console {flex-wrap:nowrap;gap:.65rem}
+.camera-play .stage-console>.gs-select {margin-right:0;flex:0 1 11rem}
+#instrument.camera-play #gsMode {display:none}
+#instrument.camera-play .free-chords {flex:1;min-width:0;max-width:40rem;margin:0 auto;gap:.6rem}
+#instrument.camera-play .free-chords label {margin-left:.4rem}
+#instrument.camera-play .chord-entry {background:var(--bg-grouped);box-shadow:inset 0 0 0 1px var(--line)}
+#instrument.camera-play #free-chords {letter-spacing:.02em}
+#instrument.camera-play #guide-chords {padding:0 .95rem;background:var(--tint);color:var(--accent-text);gap:.48rem}
+#instrument.camera-play .free-chords[data-guided=true] #guide-chords {background:var(--surface);color:var(--label)}
+#instrument.camera-play #audioToggle {padding:0;width:44px}
+#instrument.camera-play #audioToggle span {position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
+#instrument.camera-play #audioToggle[aria-pressed=true]::after {display:none}
+#instrument.camera-play #audioToggle[aria-pressed=false]::after {
+  content:"";position:absolute;width:21px;height:2px;background:currentColor;
+  transform:rotate(45deg);box-shadow:0 0 0 1px var(--surface)
+}
+#instrument.camera-play .stage-console #gsSettings {padding:0}
+.camera-play #capture-slot .rec-bar {flex-wrap:nowrap}
+#instrument.camera-play #rec-toggle {
+  background:var(--accent-fill);color:white;min-height:44px;gap:.5rem;
+  padding:0 1.12rem;box-shadow:none;font-weight:620;font-size:.95rem
+}
+#instrument.camera-play #rec-toggle i {border-color:white;width:17px;height:17px}
+#instrument.camera-play #rec-toggle i:before {background:#fff;inset:2.5px}
+#instrument.camera-play #rec-toggle b {position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+#instrument.camera-play #capture-slot[data-state=recording] #rec-toggle i:before,
+#instrument.camera-play #capture-slot[data-state=starting] #rec-toggle i:before {border-radius:1.5px}
+#instrument.camera-play[data-recording=true] .stage-console>.gs-select {margin-right:auto}
+#instrument.camera-play #chord-error {text-align:left;margin:.1rem 0}
+.free-workspace {
+  display:grid;flex:1 0 auto;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);gap:var(--camera-gap);min-height:clamp(310px,38svh,470px)
+}
+.free-workspace:has(#free-guide:not([hidden])) {grid-template-columns:minmax(0,1fr) clamp(280px,32cqi,465px)}
+#instrument.camera-play #stage {
+  min-width:0;min-height:0;border-radius:var(--curve);
+  background:#19191d;color:white;justify-content:center;align-items:center
+}
+#instrument.camera-play #stage::before,#instrument.camera-play #stage::after,
+#instrument.camera-play #stage .gs-cue,#instrument.camera-play #stage #gsLiveTarget {display:none}
+#instrument.camera-play #stage #webcam {
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+  transform:scaleX(-1);pointer-events:none;z-index:-3
+}
+#instrument.camera-play #stage .gs-live {position:absolute;inset:0;min-height:0;justify-content:flex-end;align-items:center;padding:.75rem}
+#instrument.camera-play #stage[data-camera=requesting] .gs-live {justify-content:center;transform:translateY(-3.4rem)}
+#instrument.camera-play #stage[data-camera=requesting] #gsLiveTips {display:none}
+#instrument.camera-play #stage #stagePrompt {display:block;margin:0 0 2.6rem}
+#instrument.camera-play #stage[data-camera=requesting] #stagePrompt {margin:0}
+#instrument.camera-play #stage #gsLiveTips {margin:0 0 2.45rem;gap:.48rem}
+.camera-play #gsLiveTips div,.camera-play .stage-indicators span {
+  color:#fff;background:#16161bd4;backdrop-filter:blur(10px)
+}
+#instrument.camera-play .stage-indicators {justify-content:space-between;inset:auto .8rem .8rem}
+#instrument.camera-play #startupStatus {max-width:min(27rem,90%);line-height:1.45}
+.camera-frame {position:absolute;inset:clamp(1rem,2.6cqi,2.25rem);pointer-events:none;color:#ffffff4a}
+.camera-frame i {position:absolute;width:clamp(17px,2.6cqi,34px);aspect-ratio:1;border:2px solid;border-width:2px 0 0 2px;border-top-left-radius:.5rem}
+.camera-frame i:nth-child(2) {right:0;transform:rotate(90deg)}
+.camera-frame i:nth-child(3) {bottom:0;transform:rotate(-90deg)}
+.camera-frame i:nth-child(4) {bottom:0;right:0;transform:rotate(180deg)}
+.free-camera {display:flex;flex-direction:column;align-items:center;gap:1rem;z-index:2}
+.free-camera>span {max-width:min(100%,26rem);text-wrap:balance;text-align:center;color:#c9c9d1;font-size:.95rem}
+#instrument.camera-play #cameraToggle {background:white;color:#16161a;min-height:48px;font-weight:625;padding:0 1.35rem;gap:.6rem;font-size:1rem}
+#instrument.camera-play #stage[data-camera=live] .free-camera {position:absolute;top:.8rem;left:.8rem}
+#instrument.camera-play #stage[data-camera=live] #cameraToggle {background:#141418c9;color:white;font-weight:550;font-size:.88rem;min-height:42px;padding-inline:1rem;backdrop-filter:blur(10px)}
+.camera-play #stage:is([data-camera=live],[data-camera=requesting]) :is(.camera-frame,.free-camera>span),
+.camera-play[data-recording=true] .free-camera {display:none}
+.camera-play #stage[data-camera=error] .free-camera>span {display:none}
+#free-guide {display:grid;grid-template-rows:1fr 1fr;min-height:0;min-width:0;gap:var(--camera-gap);color:#fff}
+.free-pose,#free-done {
+  display:flex;align-items:center;justify-content:center;gap:clamp(.7rem,2vh,1.4rem);
+  min-width:0;flex-direction:column;background:#212125;border-radius:var(--curve);
+  padding:1rem;color:#fff;font-variant-numeric:tabular-nums
+}
+#free-now {background:#19191d}
+#free-next {background:#2a2a30}
+#free-now:has(+[hidden]),#free-done {grid-row:1/-1}
+.pose-name {display:flex;gap:.87rem;align-items:center;justify-content:center;min-width:0}
+.pose-name span {font-size:.86rem;font-weight:590;letter-spacing:.01em;color:#d5d5dc}
+#free-now .pose-name span {color:#19191d;background:#fff;padding:.22rem .72rem;border-radius:2rem}
+.pose-name strong {font-size:clamp(1.8rem,min(4cqi,6svh),3.3rem);line-height:1.02;letter-spacing:-.04em;font-weight:620}
+.pose-name strong[data-length=long] {font-size:clamp(1.38rem,2.6cqi,2.25rem)}
+.pose-hands {display:grid;width:100%;max-width:390px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.pose-hands figure {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.43rem;margin:0;text-align:center}
+.pose-hands img {width:min(92%,14.5svh,150px);height:auto;aspect-ratio:1;display:block;object-fit:contain}
+.pose-hands figcaption {line-height:1.22;color:#b6e4ff;font-size:.97rem;font-weight:550;text-wrap:balance}
+.pose-hands figure+figure figcaption {color:#ffe5ad}
+#free-done strong {font-size:1.28rem}
+#instrument #free-done button {background:white;color:#18181d;padding:0 1.25rem}
+@container instrument (max-width:970px) {
+  .camera-play .stage-console {gap:.45rem}
+  .camera-play .stage-console>.gs-select {flex-basis:9rem}
+  #instrument.camera-play .free-chords label {display:none}
+  #instrument.camera-play #guide-chords {padding-inline:.8rem;font-size:.9rem}
+}
+@container instrument (max-width:800px) {
+  .camera-play .stage-console {flex-wrap:wrap}
+  .camera-play .stage-console>.gs-select {flex:1}
+  #instrument.camera-play .free-chords {order:4;max-width:none;flex:1 0 100%;gap:.45rem}
+  #instrument.camera-play .free-chords label {display:block;max-width:none;margin:0 .2rem 0 0}
+  .free-workspace:has(#free-guide:not([hidden])) {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(210px,1fr)
+  }
+  #free-guide {grid-row:1;grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .free-pose,#free-done {padding:.68rem .4rem;gap:.46rem}
+  #free-now:has(+[hidden]),#free-done {grid-column:1/-1;flex-direction:row;gap:1.2rem}
+  #free-now:has(+[hidden]) .pose-hands {max-width:44%}
+  .pose-hands img {width:min(95%,10svh,88px)}
+  .pose-name {gap:.55rem}
+  .pose-name span {font-size:.83rem}
+  .pose-name strong,.pose-name strong[data-length=long] {font-size:clamp(1.3rem,5cqi,1.75rem)}
+  .pose-hands figcaption {font-size:.84rem}
+  #instrument.camera-play #rec-toggle {padding:0 .9rem}
+}
+@container instrument (max-width:465px) {
+  .camera-play .stage-console {gap:.35rem}
+  #instrument.camera-play .free-chords label {display:none}
+  #instrument.camera-play #rec-toggle {font-size:.9rem;padding-inline:.72rem;gap:.38rem}
+  #instrument.camera-play #capture-slot[data-state=recording] #rec-toggle {padding-inline:.56rem;font-size:.84rem}
+  #instrument.camera-play #guide-chords {font-size:.85rem;gap:.38rem}
+  #instrument.camera-play .free-camera>span {font-size:.86rem}
+  #instrument.camera-play #stage .gs-live {padding:.5rem}
+  #instrument.camera-play #stage #gsLiveTips {gap:.35rem}
+  #instrument.camera-play #stage #gsLiveTips div {font-size:.78rem;padding:.35rem}
+  #free-now .pose-name span {padding:.15rem .46rem}
+  .pose-name strong[data-length=long] {font-size:1.08rem}
+  .pose-hands figure {gap:.22rem}
+  .pose-hands img {width:min(92%,8.5svh)}
+  .pose-hands figcaption {font-size:.78rem}
+}
+@media(max-height:680px) {
+  .free-pose {gap:.45rem;padding:.5rem}
+  .pose-hands img {width:min(95%,10.5svh,90px)}
+  .pose-name strong {font-size:1.5rem}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  body[data-page=free] .stage-bar {height:44px}
+  #instrument.camera-play {gap:6px}
+  #instrument.camera-play:not(.is-performing) {min-height:calc(100svh - 44px - var(--safe) - .5rem)}
+  .camera-play .stage-console {flex-wrap:nowrap;gap:.32rem}
+  .camera-play .stage-console>.gs-select {flex:0 1 9rem}
+  #instrument.camera-play .free-chords {order:0;flex:1 0 28%}
+  #instrument.camera-play .free-chords label {display:none}
+  #instrument.camera-play .stage-pads #gsPads button {min-height:44px}
+  .free-workspace {min-height:182px}
+  .free-workspace:has(#free-guide:not([hidden])) {grid-template-columns:1fr minmax(165px,28cqi);grid-template-rows:minmax(0,1fr)}
+  #free-guide {grid-template-columns:1fr;grid-template-rows:1fr 1fr;grid-row:auto}
+  #free-now:has(+[hidden]) {flex-direction:column}
+  #free-now:has(+[hidden]) .pose-hands {max-width:100%}
+  .free-pose {gap:.22rem;padding:.32rem}
+  .pose-hands figure {gap:.1rem}
+  .pose-hands img {width:clamp(36px,11svh,57px)}
+  .pose-hands figcaption,.pose-name span {font-size:.75rem}
+  .pose-name strong {font-size:1.2rem}
+}
+
+.camera-play .free-camera .record-hint,
+.camera-play:has(#capture-slot[data-state=starting]) #stage[data-camera=requesting] .free-camera {display:none}
+.camera-play:has(#rec-format option[value=camera]:checked) #stage[data-performance-mode=self]:not([data-camera=live],[data-camera=requesting],[data-camera=error]) .camera-hint {display:none}
+.camera-play:has(#rec-format option[value=camera]:checked) #stage[data-performance-mode=self]:not([data-camera=live],[data-camera=requesting],[data-camera=error]) .record-hint {display:block;max-width:min(100%,20rem)}
+@container instrument (min-width:801px) {
+  .pose-hands figure:first-child figcaption::before {content:"Left · "}
+  .pose-hands figure+figure figcaption::before {content:"Right · "}
+}
+@container instrument (max-width:355px) {
+  #instrument.camera-play #capture-slot[data-state=recording] #rec-toggle i {display:none}
+  #instrument.camera-play #capture-slot[data-state=recording] #rec-toggle {font-size:.79rem}
+}
+@media(max-height:700px) {
+  #instrument.camera-play #stage[data-performance-mode=self] .stage-indicators {display:none}
+  #instrument.camera-play #stage #gsLiveTips {margin-bottom:0}
+  #instrument.camera-play #stage[data-camera=live] #cameraToggle {min-height:36px;font-size:.82rem}
+  #instrument.camera-play #stage[data-camera=live] .free-camera {top:.45rem;left:.5rem}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #instrument.camera-play #guide-chords {padding:0}
+  #instrument.camera-play #guide-chords span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #instrument.camera-play #stage #gsLiveTips div {font-size:.75rem;padding:.3rem .45rem}
+  #instrument.camera-play #stage .gs-live {padding:.35rem}
+}

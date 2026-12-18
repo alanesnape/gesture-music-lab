@@ -7,7 +7,7 @@ export function pumpFrames({ video, tracker, onFrame, onError, onStats = () => {
   }
   const native = typeof video.requestVideoFrameCallback === 'function';
   let busy = false, stopped = false, token, lastMediaTime, lastStart = -Infinity;
-  let skipped = 0, stale = 0, completed = 0;
+  let lastPresented = 0, skipped = 0, stale = 0, completed = 0;
   const samples = [];
 
   function schedule() {
@@ -19,7 +19,12 @@ export function pumpFrames({ video, tracker, onFrame, onError, onStats = () => {
     schedule();
     const mediaTime = metadata?.mediaTime ?? video.currentTime;
     if (video.readyState < 2 || !video.videoWidth || !video.videoHeight ||
-        !Number.isFinite(mediaTime) || mediaTime === lastMediaTime) return;
+        !Number.isFinite(mediaTime)) return;
+    // WebKit can report zero mediaTime throughout a live stream. Accept
+    // another zero only if the compositor confirms a newly presented frame.
+    const presented = metadata?.presentedFrames;
+    if (mediaTime === lastMediaTime &&
+        !(mediaTime === 0 && Number.isSafeInteger(presented) && presented > lastPresented)) return;
     // The pump is recreated for each new stream. Only accept forward
     // samples in that stream, even if inference callbacks were delayed.
     if (mediaTime < lastMediaTime) {
@@ -27,6 +32,7 @@ export function pumpFrames({ video, tracker, onFrame, onError, onStats = () => {
       return;
     }
     lastMediaTime = mediaTime;
+    if (mediaTime === 0 && Number.isSafeInteger(presented)) lastPresented = presented;
     const captured = metadata?.captureTime;
     const age = Number.isFinite(captured) && captured > 0 && captured <= now ? now - captured : 0;
     if (age > maxAgeMs) {

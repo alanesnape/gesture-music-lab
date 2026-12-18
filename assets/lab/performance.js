@@ -26,7 +26,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
   const project=source?structuredClone(source):null;
   const free=!project, title=free?"Free Play":project.name;
   const score=free?null:arrange(project.song,project.settings);
-  let playing=project;
+  let playing=project, applyFreeChords;
   const tone=previous?.tone||(free?ctx.sketch?.tone||library.freeTone:project.settings.tone);
   document.title=title+" · GestureLab";
   main.innerHTML=`<div class="stage-bar">
@@ -63,7 +63,8 @@ export function beginPerformance(ctx,source,previous,onResult) {
     storageKey:ctx.storageKey, freePlay:free, tone, key:previous?.key||ctx.sketch?.key||"C",
     rate:project?.settings.rate??1,
     guideMode:previous?.guideMode==="self"?"self":project?.guide||"free",
-    theme:project?.theme||"starfield",
+    theme:free?"camera":project.theme||"starfield",
+    applyChords:()=>applyFreeChords(),
     onKey:free?null:key=>{
       if(!project||status()!=="idle"||key===score.mappingKey)return;
       const notes=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
@@ -85,8 +86,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
       if(free) {
         const saved = previous?.free && previous.songId==="custom" && previous.project?.song;
         const sketch = saved ? {text:chordText(saved),key:saved.mappingKey,bpm:saved.bpm} : ctx.sketch;
-        mountFreeChords(controller,sketch,next=>{playing=next;});
-        if(saved && previous.guideMode==="free")controller.guide.setMode("free");
+        applyFreeChords=mountFreeChords(controller,sketch,next=>{playing=next;},saved && previous.guideMode==="free");
       }
       selector.addEventListener("change",()=>{
         if(playing)playing.settings.tone=selector.value;
@@ -104,7 +104,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
       station.addEventListener("recordingchange",indicate,{signal});
       indicate();
       mountRecording(controller,{
-        title,restore:previous?.record,notify,
+        title,freePlay:free,restore:previous?.record,notify,
         session:()=>({
           free,songId:playing?.song.id||null,chords:playing?chordText(playing.song):"",
           settings:playing?{...playing.settings}:null,tone:selector.value,
