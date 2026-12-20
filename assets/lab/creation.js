@@ -64,7 +64,7 @@ function generator(ctx, provider) {
       <form id="brief">
         <div class="brief-source">${icon("AudioLines",18)}${esc(provider.label)}</div>
         <h2><label for="music-prompt">What would you like to play?</label></h2>
-        <textarea id="music-prompt" rows="3" maxlength="600" placeholder="Describe the music you want to play..."></textarea>
+        <textarea id="music-prompt" rows="3" maxlength="600" placeholder="Try a mood, an instrument or a moment"></textarea>
         <div class="music-examples">${examples.map(([name],index)=>`<button type="button" data-example="${index}">${name}</button>`).join("")}</div>
         <details class="music-options"><summary>${icon("SlidersHorizontal",17)} Music settings ${icon("ChevronDown",16)}</summary>
           <div class="creation-settings">
@@ -91,7 +91,7 @@ function generator(ctx, provider) {
     const host = $("#generated");
     if (!project) {
       host.innerHTML = `<div class="creation-inspiration">${art({id:"blue-hour"})}
-        <div><p>Try a mood, an instrument or a moment.</p>
+        <div>
         <button class="example-quote" data-example="0">“${examples[0][1]}” ${icon("MoveRight",19)}</button></div></div>`;
       return;
     }

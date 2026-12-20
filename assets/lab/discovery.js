@@ -23,12 +23,13 @@ function filterBy(facet,value){
   for(const k of ["query",...Object.keys(facets)])filters[k]=k===facet?value:"";
 }
 
-function actions(p,ctx,detail=false){
+function detailActions(p,ctx){
   const key=esc(p.uid), saved=ctx.saved(p);
   return `<button class="btn primary" data-start="${key}">${icon("Hand",19)}Play This</button>
     <button class="btn" data-listen="${key}" aria-pressed="false">Preview</button>
     <button class="btn" data-remix="${key}">${icon("Remix",18)}Remix</button>
-    ${detail?`<button class="btn" data-favorite="${key}" aria-pressed="${saved}">${icon("Bookmark",17)}<span data-save-label>${saved?"Saved":"Save"}</span></button><button class="btn" data-send="${key}">${icon("Share2",16)}Share</button>`:""}`;
+    <button class="btn" data-favorite="${key}" aria-pressed="${saved}">${icon("Bookmark",17)}<span data-save-label>${saved?"Saved":"Save"}</span></button>
+    <button class="btn" data-send="${key}">${icon("Share2",16)}Share</button>`;
 }
 function card(p,ctx){
   const s=p.song,k=esc(p.uid),title=esc(p.name);
@@ -49,21 +50,27 @@ function group(title,html,link=""){
   return `<section class="collection-group"><div class="section-head"><h2>${title}</h2>${link}</div>${html}</section>`;
 }
 const albums=(items,ctx)=>`<div class="album-grid">${items.map(p=>card(p,ctx)).join("")}</div>`;
-function feature(p,ctx,score){
-  const s=p.song;
+function feature(p,score){
+  const s=p.song,key=esc(p.uid),name=esc(p.name);
   return `<section class="overture" aria-label="Featured arrangement">
     <div class="overture-copy">
-      <div class="overline">${icon("AudioLines",18)} GestureLab Original</div>
+      <button class="featured-details" data-info="${key}" aria-haspopup="dialog" aria-label="About ${name}, ${esc(s.style)}, ${esc(s.difficulty)}" title="Details and remix">
+        ${icon("AudioLines",18)}<b>${name}</b><span>· ${esc(s.style)} · ${esc(s.difficulty)}</span>${icon("ChevronRight",16)}
+      </button>
       <h1>Your hands are<br>the instrument.</h1>
-      <p>Turn simple gestures into music.</p>
-      <h2>${esc(p.name)} <span>· ${esc(s.style)} · ${esc(s.difficulty)}</span></h2>
-      <div class="album-actions">${actions(p,ctx)}</div>
+      <div class="album-actions">
+        <button class="btn primary" data-start="${key}">${icon("Hand",19)}Play ${name}</button>
+        <button class="btn" data-listen="${key}" aria-pressed="false">Preview</button>
+      </div>
+      <a class="open-free" href="#create/free">Free Play ${icon("MoveRight",18)}</a>
     </div>
     <div class="pose-demo">
       <div id="featured-pose" role="img"><img alt=""><img alt=""></div>
-      <div class="pose-keys" aria-label="Play a chord">${score.steps.slice(0,4).map((step,i)=>
-        `<button data-demo="${i}" aria-pressed="false">${esc(step.colour?.label||step.chord)}</button>`).join("")}</div>
-      <small>Interactive demo · Tap a chord</small>
+      <div class="pose-keys" role="group" aria-label="Play a chord">${score.steps.slice(0,4).map((step,i)=>{
+        const chord=esc(step.chord), voicing=esc(step.colour?.label||step.chord);
+        return `<button data-demo="${i}" title="${voicing}" aria-label="${chord===voicing?chord:chord+", "+voicing}" aria-pressed="false">${chord}</button>`;
+      }).join("")}</div>
+      <small>Tap a chord to try it. No camera needed.</small>
     </div>
   </section>`;
 }
@@ -92,7 +99,7 @@ export function mountDiscovery(ctx,tab=""){
     const picks=list.filter(p=>p!==featured && !arrivals.includes(p));
     const easy=picks.filter(p=>p.song.difficulty==="Easy").slice(0,4);
     const more=picks.filter(p=>!easy.includes(p)).slice(0,4);
-    host.innerHTML=feature(featured,ctx,score)+
+    host.innerHTML=feature(featured,score)+
       (continuing.length?group("Continue Creating",resume(continuing),'<a class="link" href="#studio">My Studio</a>'):"")+
       group("New Arrivals",albums(arrivals,ctx),`<a class="link" href="#explore/templates" data-all>All ${list.length} Templates</a>`)+
       group("Easy to Play",albums(easy,ctx),'<a class="link" href="#explore/templates" data-easy>See All</a>')+
@@ -158,7 +165,7 @@ export function mountDiscovery(ctx,tab=""){
       const p=get(d.info),s=p.song;
       ctx.dialog(p.name,`<div class="track-detail">${art(s)}<p>${esc(s.description)}</p>
       <p class="muted">${esc(s.style)} · ${esc(tones[p.settings.tone])} · ${esc(s.difficulty)} · ${s.bpm} BPM</p>
-      <div class="album-actions">${actions(p,ctx,true)}</div><small>${esc(s.source)}</small></div>`);
+      <div class="album-actions">${detailActions(p,ctx)}</div><small>${esc(s.source)}</small></div>`);
       update();
     }else if(d.listen)ctx.preview(get(d.listen));
     else if(d.start)ctx.play(get(d.start));

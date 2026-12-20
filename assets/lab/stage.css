@@ -265,9 +265,6 @@ html.performance-overlay { overflow: hidden }
 .gml-stage .ghost-anchor { width: min(100%,180px); height:clamp(100px,16cqi,176px); margin-bottom:9px }
 .gml-stage .gs-hand span { text-wrap:balance }
 .gml-stage .gs-tools { gap: 8px }
-.gml-stage #gsMode { margin-left:auto; background:#172130db; backdrop-filter: blur(14px) }
-.gml-stage #gsMode button { min-width: 68px }
-.gml-stage #gsMode button[aria-pressed=true] { background:#d8eaff; color:#063969 }
 .gml-stage .gs-cue:not(:has(.gs-hand:not([hidden]))) { display:flex; justify-content:center; min-height:150px }
 .gml-stage #stage[data-camera=live] .gs-cue,
 .gml-stage #stage[data-camera=requesting] .gs-cue { display:none }
@@ -293,8 +290,6 @@ html.performance-overlay { overflow: hidden }
 .gml-stage #gsLiveTips:not([hidden]) + #stagePrompt { margin-top:0 }
 @container instrument (max-width:610px) {
   .gml-stage .gs-tools { flex-wrap:wrap }
-  .gml-stage #gsMode { order:3; margin:0 auto; flex:1 0 100%; justify-content:space-between; background:#161d2fd6 }
-  .gml-stage #gsMode button { flex:1; min-width:0; padding-inline:6px; font-size:.85rem }
   .gml-stage .gs-cue { align-items:start }
   .gml-stage .gs-target { align-self:center }
   .gml-stage #stage .gs-hand:not([hidden]) span { font-size:.8125rem; overflow-wrap:anywhere }

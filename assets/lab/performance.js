@@ -30,8 +30,8 @@ export function beginPerformance(ctx,source,previous,onResult) {
   const tone=previous?.tone||(free?ctx.sketch?.tone||library.freeTone:project.settings.tone);
   document.title=title+" · GestureLab";
   main.innerHTML=`<div class="stage-bar">
-    <button class="link" id="leave-performance">${icon("ChevronLeft",18)}Exit</button>
-    <h1>${esc(title)}</h1>
+    <button id="leave-performance" aria-label="Exit" title="Exit">${icon("ChevronLeft",21)}</button>
+    <h1 title="${esc(title)}">${esc(title)}</h1>
     <span id="stage-voice" role="status">Sound off</span></div><div id="player"></div>`;
   const player=main.querySelector("#player");
   const leave=main.querySelector("#leave-performance");
@@ -81,6 +81,7 @@ export function beginPerformance(ctx,source,previous,onResult) {
     onComplete:()=>notify("You played every chord."),
     onReady(controller){
       const {station}=controller;
+      station.querySelector(".stage-console").prepend(main.querySelector(".stage-bar"));
       const selector=station.querySelector("#toneSelect");
       if(free) {
         const saved = previous?.free && previous.songId==="custom" && previous.project?.song;
@@ -96,8 +97,6 @@ export function beginPerformance(ctx,source,previous,onResult) {
         const display=station.querySelector("#stage").dataset;
         const recording=status()==="recording";
         state.textContent=recording?"Recording":display.audio==="running"?"Sound on":"Sound off";
-        state.classList.toggle("is-live",display.audio==="running");
-        state.classList.toggle("is-recording",recording);
       };
       document.addEventListener("gesturelab:session",indicate,{signal});
       station.addEventListener("recordingchange",indicate,{signal});

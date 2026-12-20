@@ -63,17 +63,21 @@ function buildStation() {
   root.setAttribute("aria-label", "Instrument");
   root.innerHTML = `
     <div class="stage-console">
-      <label class="gs-select"><select id="toneSelect" aria-label="Instrument sound">
-        ${Object.entries(TONES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}
-      </select></label>
-      <div id="gsMode" role="group" aria-label="Gesture Guide" class="gs-segment">
-        <button type="button" data-guide="guided" title="Follow both hands to the beat">Guided</button>
-        <button type="button" data-guide="assisted" title="Follow chord names and timing">Assisted</button>
-        <button type="button" data-guide="self" title="Move on when you play each chord">Self-paced</button>
-        <button type="button" data-guide="free" title="Play without hints">Freestyle</button>
+      <div class="play-options">
+        <label class="gs-select tone-picker"><select id="toneSelect" aria-label="Instrument sound">
+          ${Object.entries(TONES).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}
+        </select></label>
+        <label class="gs-select mode-picker" id="gsMode">
+          <select id="guideMode" aria-label="Guide mode">
+            <option value="guided">Guided</option>
+            <option value="self">Self-paced</option>
+            <option value="assisted">Assisted</option>
+            <option value="free">Freestyle</option>
+          </select>
+        </label>
+        <button type="button" id="cameraToggle">${glyph("Camera",19)}<span>Camera</span></button>
       </div>
       <button type="button" id="audioToggle">${glyph("Volume2",19)}<span>Enable audio</span></button>
-      <button type="button" id="cameraToggle">${glyph("Camera",19)}<span>Enable camera</span></button>
       <button id="gsSettings" type="button" title="Stage settings" aria-label="Stage settings" aria-haspopup="dialog">${glyph("SlidersHorizontal",19)}</button>
       <div id="capture-slot"></div>
     </div>
@@ -81,10 +85,6 @@ function buildStation() {
       <video id="webcam" playsinline autoplay muted hidden></video>
       <canvas id="overlay" aria-hidden="true"></canvas>
       <canvas id="ghost-layer" aria-hidden="true"></canvas>
-      <div id="stageCoach" hidden>
-        <span id="coachMessage" role="status"></span>
-        <button type="button" id="coachNext"></button><button type="button" id="coachSkip">Skip</button>
-      </div>
       <div class="stage-indicators">
         <span id="handSignal" hidden></span>
         <span id="liveSound"><strong id="chordDisplay">—</strong></span>
@@ -101,10 +101,11 @@ function buildStation() {
         <div id="stagePrompt" hidden></div>
       </div>
       ${holdMarkup()}
+      <p id="stageCoach" role="status" hidden></p>
       <div class="gs-transport">
         <div class="gs-actions">
 
-          <button type="button" id="gsClock" hidden>Start rhythm</button>
+          <button type="button" id="gsClock" hidden>${glyph("Play",17)}<span>Start rhythm</span></button>
           <button type="button" id="holdPad" hidden>Hold</button>
 
         </div>
@@ -124,30 +125,39 @@ function buildStation() {
       <div class="stage-setting"><span>Key <small id="gsMap"></small></span>
         <label class="gs-select" id="gsKey"><select id="keySelect" aria-label="Instrument key"></select></label>
       </div>
-      <div class="stage-setting">
-        <label for="gsSense">Gesture sensitivity</label>
-        <label class="gs-select"><select id="gsSense">
-          <option value="20">Fast</option><option value="46" selected>Balanced</option><option value="85">Steady</option>
-        </select></label>
-      </div>
-      <label class="stage-setting">Wrist filter <input id="gsFilter" type="range" min="0" max="100" value="100"></label>
-      <div class="stage-setting">
-        <span>Calibration <small id="calibrationHint" role="status"></small></span>
-        <button type="button" id="gsCalibrate">Set wrist level</button>
-      </div>
-      <div class="stage-setting"><span>Tracking <small id="trackingStatus"></small></span>
-        <span role="meter" id="volumeMeter" aria-label="Right-hand level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          ${Array.from({length:8},(_,i) => `<i class="vol-bar" data-index="${7-i}"></i>`).join("")}
-        </span>
-      </div>
       <div class="stage-setting"><span>Display</span>
         <button type="button" id="fullscreenToggle" aria-pressed="false">${glyph("Fullscreen",19)}<span>Fullscreen</span></button>
       </div>
       <h3>Recording</h3>
       <div id="stage-record-settings"></div>
-      <button id="coachAgain" type="button">Show first-chord guide</button>
+      <details id="hand-settings">
+        <summary>Hand tracking</summary>
+        <div class="stage-setting">
+          <label for="gsSense">Gesture sensitivity</label>
+          <label class="gs-select"><select id="gsSense">
+            <option value="20">Fast</option><option value="46" selected>Balanced</option><option value="85">Steady</option>
+          </select></label>
+        </div>
+        <label class="stage-setting">Wrist filter <input id="gsFilter" type="range" min="0" max="100" value="100"></label>
+        <div class="stage-setting">
+          <span>Calibration <small id="calibrationHint" role="status"></small></span>
+          <button type="button" id="gsCalibrate">Set wrist level</button>
+        </div>
+        <div class="stage-setting"><span>Tracking <small id="trackingStatus"></small></span>
+          <span role="meter" id="volumeMeter" aria-label="Right-hand level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            ${Array.from({length:8},(_,i) => `<i class="vol-bar" data-index="${7-i}"></i>`).join("")}
+          </span>
+        </div>
+      </details>
+      <details id="guide-settings">
+        <summary>Guide options</summary>
+        <p><b>Guided</b> shows hand poses with the beat. <b>Assisted</b> keeps just the chords and timing.</p>
+        <p><b>Self-paced</b> waits for you to play. <b>Freestyle</b> hides the guide.</p>
+        <label class="stage-setting">Detailed timing and scores <input type="checkbox" id="timingDetails"></label>
+        <button id="coachAgain" type="button">Replay first-chord tip</button>
+      </details>
       <details id="advancedControls">
-        <summary>Gesture controls</summary>
+        <summary>How to play with gestures</summary>
         <div class="gs-tip">
           <div><strong>Play a four-chord pattern</strong>
             <div id="progressionSteps"></div>
@@ -210,7 +220,12 @@ export function mountStage(host, arrangement, options = {}) {
   if(panel.open)panel.close();
   $("stage-record-settings").replaceChildren();
   $("capture-slot").replaceChildren();
-  $("gsSettings").addEventListener("click",()=>panel.showModal(),{signal});
+  $("gsSettings").addEventListener("click",()=>{
+    // Some browsers don't focus a clicked button. Give the dialog a
+    // consistent focus target to restore on Escape and Close.
+    $("gsSettings").focus({preventScroll:true});
+    panel.showModal();
+  },{signal});
   $("gsClose").addEventListener("click",()=>panel.close(),{signal});
   $("fullscreenToggle").addEventListener("click",()=>panel.close(),{signal});
   panel.addEventListener("click",event=>{
@@ -250,7 +265,10 @@ export function mountStage(host, arrangement, options = {}) {
   $("advancedControls").open = false;
   $("advancedControls").querySelector(".gs-tip").hidden=freePlay;
   $("gsPractice").textContent = "";
-  $("gsMode").hidden = freePlay || !arrangement;
+  $("gsMode").hidden = $("guide-settings").hidden = freePlay || !arrangement;
+  $("timingDetails").addEventListener("change", event => {
+    $("stage").classList.toggle("detailed",event.target.checked);
+  },{signal});
   // Score changes own only the practice timeline and diagrams. Keep the
   // camera, audio graph, renderer and input listeners alive across edits.
   let scoreLife, ghost, clock, feel, prompt, cursor;
@@ -274,8 +292,7 @@ export function mountStage(host, arrangement, options = {}) {
   $("holdClick").disabled=!clock;
   $("gsRhythm").hidden=$("holdControls").hidden=$("holdPad").hidden=true;
   $("gsClock").disabled=!clock;
-  const guides = [...station.querySelectorAll("button[data-guide]")];
-  for(const button of guides) button.hidden=!clock && ["guided","assisted"].includes(button.dataset.guide);
+  const picker = $("guideMode");
   const validMode=value=>value==="free" || value==="self" && arrangement || ["guided","assisted"].includes(value) && clock;
   let assistance=validMode(options.guideMode)?options.guideMode:clock?"guided":arrangement?"self":"free";
   let mode=assistance==="assisted"?"guided":assistance, frame=0, pads=[], at=0, coach;
@@ -285,11 +302,11 @@ export function mountStage(host, arrangement, options = {}) {
     preparing=preview;
     const free=mode==="free",timed=mode==="guided";
     const target=preview?next:step;
-    $("gsLiveTarget").hidden=free||timed;
+    $("gsLiveTarget").hidden=free;
     $("gsLiveTips").hidden=free||!target||assistance==="assisted";
     $("gsLiveChord").textContent=preview
       ? (target?"Next · "+target.chord+" · "+spanText(target.beats):"Let it ring")
-      : step ? (timed ? step.chord+" · "+spanText(step.beats) : "Play "+step.chord) + (next ? "   →   "+next.chord : "")
+      : step ? (timed ? step.chord+" · "+spanText(step.beats) : "Play "+step.chord) + (!timed && next ? "   →   "+next.chord : "")
       : timed?"Rhythm complete":"Complete";
     ghost.show(!free&&assistance!=="assisted"&&target,!free&&!timed&&next);
   }
@@ -302,20 +319,20 @@ export function mountStage(host, arrangement, options = {}) {
     const summary = guided && clock.snapshot();
     $("stage").dataset.performanceMode = mode;
     $("stage").dataset.assistance=assistance;
-    for (const b of guides) b.setAttribute("aria-pressed", String(b.dataset.guide === assistance));
+    picker.value = assistance;
     $("coachAgain").hidden=free||freePlay;
     $("gsTempo").hidden=!guided;
     coach?.refresh();
-    $("gsCue").textContent = free ? "Play your own chords" : step ? guided ? "Hold for "+spanText(step.beats) : "Play" : end;
+    $("gsCue").textContent = free ? "Play your own chords" : step ? guided ? spanText(step.beats) : "Play" : end;
     $("gsGoal").textContent = free ? "Free Play" : step?.chord || (guided ? "End" : "✓");
     $("gsGoal").toggleAttribute("data-long", step?.chord.length >= 4);
-    $("gsNext").textContent = free ? "Enter chords for hand guidance, or slide across the pads to improvise." : next ? "Next · " + next.chord + (guided ? "  ("+spanText(next.beats)+")" : "") : step ? "Last chord" : "";
+    $("gsNext").textContent = free ? "Play any pad or turn on the camera." : next ? "Next · " + next.chord + (guided ? "  ("+spanText(next.beats)+")" : "") : step ? "Last chord" : "";
     $("gsLeftCue").textContent = step ? cues(step).left : "";
     $("gsRightCue").textContent = step ? cues(step).right : "";
     for (const el of station.querySelectorAll(".gs-hand")) el.hidden = !step || free || assistance==="assisted";
     liveCue(step,next,false);
     if(freePlay)showFreeGuide(steps,at,!free);
-    $("gsRestart").hidden = free;
+    $("gsRestart").hidden = free || (!freePlay && !guided && at===0);
     $("gsTime").hidden = $("gsClock").hidden = !guided;
     const stats = guided ? summary.matches + " of " + steps.length + " held in time · Best combo " + summary.best : "All chords played.";
     $("gsInstruction").textContent = free ? "" : step ? `Phrase ${step.phrase + 1} · Chord ${at+1} of ${steps.length}` : stats;
@@ -349,6 +366,7 @@ export function mountStage(host, arrangement, options = {}) {
     pulse=null;
     release();
   }
+  const transport=$("gsClock"), transportText=transport.querySelector("span"), restart=$("gsRestart");
   function paint(s){
     if(s.index!==at){
       clearReady();
@@ -372,9 +390,14 @@ export function mountStage(host, arrangement, options = {}) {
     const data=$("stage").dataset;
     const loading=data.camera==="requesting"||data.camera==="live"&&data.trackingReady!=="true";
     const label=s.phase==="done"?"Replay":clock.running?"Pause":s.phase==="paused"?"Resume":
-      loading?"Getting ready…":data.camera==="live"?"Start rhythm":"Play with pads";
-    $("gsClock").disabled=pending||loading&&!clock.running;
-    if($("gsClock").textContent!==label)$("gsClock").textContent=label;
+      loading?"Getting ready…":"Start rhythm";
+    transport.disabled=pending||loading&&!clock.running;
+    if(transportText.textContent!==label){
+      transportText.textContent=label;
+      transport.querySelector("svg").outerHTML=glyph(clock.running?"Pause":"Play",17);
+    }
+    const hideRestart=s.phase==="ready";
+    if(restart.hidden!==hideRestart)restart.hidden=hideRestart;
   }
   function tick(){
     if(signal.aborted||mode!=="guided")return;
@@ -468,7 +491,7 @@ export function mountStage(host, arrangement, options = {}) {
     }
   };
   coach=stageCoach(station,{signal,storageKey:options.storageKey||"gml",guide,first:arrangement?.steps[0]?.chord});
-  for (const button of guides) button.addEventListener("click",()=>guide.setMode(button.dataset.guide),{signal});
+  picker.addEventListener("change",()=>guide.setMode(picker.value),{signal});
   $("gsClock").addEventListener("click",()=>guide.running ? guide.pause() : guide.start(),{signal});
   $("holdSpeed").addEventListener("change",event=>{
     if(mode!=="guided"||!clock||clock.running)return;
@@ -490,7 +513,9 @@ export function mountStage(host, arrangement, options = {}) {
     $("handSignal").textContent="Looking for hands";
     $("audioToggle").setAttribute("aria-pressed",String(audio==="running"));
     $("cameraToggle").setAttribute("aria-pressed",String(live || camera==="requesting"));
-    $("cameraToggle").title=$("cameraToggle").textContent.trim();
+    const cameraLabel=$("cameraToggle").textContent.trim();
+    $("cameraToggle").title=cameraLabel==="Camera"?"Start camera and sound":cameraLabel;
+    $("cameraToggle").setAttribute("aria-label",$("cameraToggle").title);
     $("audioToggle").title=$("audioToggle").textContent.trim();
     if (!live) lastPair=-Infinity;
     calibration();
@@ -608,6 +633,7 @@ export function mountStage(host, arrangement, options = {}) {
     $("gsTitle").textContent = mode === "free" || locked ? title : title + (isRecording() ? " · Tap chords to perform" : " · Tap to listen");
   }
   station.addEventListener("recordingchange",()=>{
+    $("coachAgain").disabled=["starting","recording","finishing"].includes($("capture-slot").dataset.state);
     keySelect.disabled=!!arrangement && (!options.onKey || isRecording() ||
       ["starting","finishing"].includes($("capture-slot").dataset.state));
     updatePads();

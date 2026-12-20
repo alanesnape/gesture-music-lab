@@ -35,7 +35,6 @@
 .gml-stage .gs-hand b, .gml-stage #gsTitle { font-weight: 610 }
 .gml-stage .gs-privacy { color: #d8e1f5 }
 .gml-stage .gs-segment,
-.gml-stage #gsMode,
 .gml-stage #fullscreenToggle,
 .gml-stage #stage[data-camera="live"] #sessionToggle,
 .gml-stage #gsClock:not([hidden]) + #sessionToggle {
@@ -45,13 +44,12 @@
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
 }
-.gml-stage .gs-segment, .gml-stage #gsMode {
+.gml-stage .gs-segment {
   padding: 3px;
   border-radius: 15px;
 }
 .gml-stage .gs-segment button { border-radius: 11px }
-.gml-stage .gs-segment button[aria-pressed="true"],
-.gml-stage #gsMode button[aria-pressed="true"] {
+.gml-stage .gs-segment button[aria-pressed="true"] {
   background: #fff;
   color: #18181a;
   box-shadow: 0 1px 4px #0003;
@@ -147,7 +145,7 @@
   .gml-stage #gsPads button:active:enabled { transform: scale(.96); transition-duration: .07s }
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
-  .gml-stage #stage :is(.gs-segment,#gsMode,#fullscreenToggle,#stagePrompt,#gsLiveTarget,#gsLiveTips div),
+  .gml-stage #stage :is(.gs-segment,#fullscreenToggle,#stagePrompt,#gsLiveTarget,#gsLiveTips div),
   .gml-stage #stage[data-camera="live"] #sessionToggle,
   .gml-stage #gsClock:not([hidden]) + #sessionToggle {
     background: #191a22;

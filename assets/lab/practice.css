@@ -1,0 +1,304 @@
+/* The instrument has a single control strip. On phones, session actions
+   stay together on the first line and the musical controls move below. */
+#instrument.stage-v2:not(.is-performing) {
+  min-height:calc(100svh - var(--safe) - 1rem);
+  padding-top:clamp(.5rem,1.8svh,1rem);
+}
+#instrument.stage-v2 {gap:clamp(.5rem,1.65svh,1rem)}
+.play-options {display:contents}
+#instrument .stage-console {
+  display:grid;grid-template-columns:minmax(6rem,1fr) minmax(8rem,11rem) 9rem auto auto auto auto;
+  grid-template-areas:"title tone mode camera sound settings record";
+  gap:.55rem;align-items:center
+}
+#instrument.camera-play .stage-console {
+  grid-template-columns:minmax(7rem,1fr) minmax(8rem,10rem) minmax(17rem,2.5fr) auto auto auto;
+  grid-template-areas:"title tone chords sound settings record"
+}
+#instrument .stage-bar {
+  grid-area:title;display:flex;align-items:center;min-width:0;height:auto;gap:.42rem
+}
+#instrument .stage-bar h1 {
+  min-width:0;font:650 clamp(1.18rem,2.1cqi,1.55rem)/1.18 var(--display);
+  letter-spacing:-.035em;color:var(--label);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+#instrument #leave-performance,#instrument #audioToggle,#instrument #gsSettings {
+  width:44px;min-width:44px;padding:0;border:none;position:relative;
+  background:transparent;color:var(--label);border-radius:50%;height:44px
+}
+#instrument #leave-performance {background:var(--surface);color:var(--label)}
+#instrument #audioToggle {grid-area:sound}
+#instrument #gsSettings {grid-area:settings}
+#instrument #cameraToggle {grid-area:camera}
+#instrument #capture-slot {grid-area:record}
+#instrument .stage-console .tone-picker {grid-area:tone}
+#instrument .stage-console .free-chords {grid-area:chords}
+#instrument .stage-console #gsMode {
+  grid-area:mode;order:initial;background:none;border:0;backdrop-filter:none;padding:0
+}
+#instrument .stage-console .play-options>.gs-select {
+  margin:0;min-width:0;max-width:none;width:100%;color:var(--label-2)
+}
+#instrument .stage-console :is(#guideMode,#toneSelect) {
+  width:100%;min-width:0;padding:0 1.8rem 0 .88rem;
+  background:var(--surface);color:var(--label);font-size:.93rem;
+  border:0;border-radius:13px;text-overflow:ellipsis;white-space:nowrap
+}
+#instrument .stage-console .play-options>.gs-select::after {right:.85rem}
+#instrument #stage-voice,#instrument #audioToggle span {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap
+}
+#instrument #audioToggle[aria-pressed=true]::after {display:none}
+#instrument #audioToggle[aria-pressed=false]::after {
+  content:"";position:absolute;inset:auto;width:21px;height:2px;background:currentColor;
+  transform:rotate(45deg);box-shadow:0 0 0 1px var(--bg);border-radius:2px
+}
+#instrument .stage-console #cameraToggle {padding:0 1rem;font-size:.93rem;gap:.48rem}
+#instrument .stage-console #cameraToggle span {position:static;width:auto;height:auto;clip-path:none}
+#instrument .stage-console #cameraToggle::after {display:none}
+#instrument .stage-console #capture-slot {min-width:0}
+#instrument .stage-console .rec-bar {flex-wrap:nowrap}
+#instrument .stage-console #rec-toggle {
+  background:var(--accent-fill);color:white;gap:.48rem;padding:0 1.05rem;
+  box-shadow:none;font-size:.93rem;min-height:44px;border-radius:2rem
+}
+#instrument .stage-console #rec-toggle b {position:static;width:auto;height:auto;clip-path:none}
+#instrument .stage-console #rec-toggle i {border-color:white;width:17px;height:17px}
+#instrument .stage-console #rec-toggle i:before {background:white;inset:2.5px}
+#instrument #capture-slot[data-state=recording] #rec-toggle i:before,
+#instrument #capture-slot[data-state=starting] #rec-toggle i:before {border-radius:2px}
+#instrument .stage-console button:focus-visible,
+#instrument #stage-settings :is(summary,button,select,input):focus-visible,
+#instrument .stage-console select:focus-visible {
+  outline:3px solid var(--accent-text);outline-offset:2px
+}
+@media(hover:hover){
+  #instrument .stage-console :is(#gsSettings,#audioToggle,#leave-performance):hover {background:var(--tint);color:var(--accent-text)}
+}
+
+/* Keep recording easy to find. Calibration and detailed coaching are optional. */
+#stage-settings details {margin:0;border-color:var(--line)}
+#stage-settings details:first-of-type {margin-top:1rem}
+#stage-settings summary {min-height:48px;line-height:1.4;padding:.85rem 0;font-weight:580}
+#stage-settings details[open] {padding-bottom:.75rem}
+#stage-settings details p {color:var(--label-2);font-size:.93rem}
+#stage-settings #timingDetails {width:1.2rem;height:1.2rem;accent-color:var(--accent-fill)}
+#stage-settings .stage-settings-top {padding-bottom:.7rem}
+#stage-settings .stage-setting small {max-width:22ch;line-height:1.3}
+#stage-settings #gsMap:empty {display:none}
+
+/* The ready state has just the hands and one upcoming chord. The timeline
+   and progress bar follow the real transport, including pause and replay. */
+#instrument #stage[data-phase=ready] :is(#gsRhythm,#gsTime,.change-ring,#changeAction,#changeBeats,#changeThen),
+#instrument #stage:not(.detailed) :is(#changeThen,#holdCombo,#holdMarks,#holdCredit) {display:none}
+#instrument #stage:not(.detailed) .hold-status {grid-template-columns:1fr auto}
+#instrument #stage:not(.detailed) #holdTime {text-align:right}
+#instrument #stage:not(.detailed) #changeCue {width:fit-content;max-width:100%}
+#instrument #stage:not(.detailed) .hold-foot {justify-content:center}
+#instrument #stage[data-phase=ready] #changeCue {
+  width:auto;max-width:100%;min-height:0;align-self:center;justify-content:center;
+  background:#ffffff0c;color:white;gap:.9rem;border:0;border-radius:1.1rem;
+  padding:.45rem 1.2rem;margin-top:clamp(.15rem,1.6vh,1.5rem)
+}
+#instrument #stage[data-phase=ready] .change-copy {order:-1;flex:auto}
+#instrument #stage[data-phase=ready] #changeLabel {color:#c4c4ce;font-size:.98rem;letter-spacing:0;font-weight:500}
+#instrument #stage[data-phase=ready] #changeName {color:white;font-size:1.55rem}
+#instrument #stage[data-phase=ready] #changePair {width:clamp(5.5rem,10cqi,7rem)}
+#instrument #stage[data-phase=ready][data-camera=live] #changeCue {background:#16161bea}
+#instrument #stage[data-phase=ready] #changeCue[data-end=true] {display:none}
+#instrument #stage[data-phase=ready][data-camera=requesting] #changeCue {display:none}
+#instrument #stage[data-camera=requesting] #stagePrompt:not([hidden]) {display:block;margin:auto}
+#instrument #stage[data-phase=ready] .gs-cue {width:min(100%,51rem)}
+#instrument #stage[data-phase=ready] .ghost-anchor {height:clamp(85px,min(17cqi,21svh),180px);margin-bottom:.65rem}
+#instrument #stage:is([data-phase=ready],[data-performance-mode=self]) .gs-hand:first-child b {color:#b6e4ff}
+#instrument #stage:is([data-phase=ready],[data-performance-mode=self]) .gs-hand:last-child b {color:#ffe5ad}
+#instrument #stage .gs-hand span {color:#d4d4dc}
+#instrument #stage[data-phase=ready] #gsGoal:not([data-long]) {font-size:clamp(3rem,10cqi,7.5rem);letter-spacing:-.045em}
+#instrument #stage[data-phase=ready] #gsCue {order:1;font-size:1rem;color:#d4d4dc}
+#instrument #stage[data-phase=ready] .gs-actions {padding-bottom:clamp(.5rem,2.4vh,1.75rem)}
+#instrument #gsClock {display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:0 1.36rem}
+#instrument #stageCoach {
+  margin:0;text-align:center;font-size:clamp(.92rem,1.55cqi,1.08rem);line-height:1.4;
+  font-weight:480;align-self:center;color:#eeeef4;text-wrap:balance
+}
+#instrument #stage[data-camera=live] #stageCoach {background:#16161be6;border-radius:1rem;padding:.55rem .9rem}
+#instrument #stage[data-camera=error] #startupStatus {font-size:.92rem;order:3;align-self:center}
+#instrument #stage[data-phase=ready] + .stage-pads #gsPads button::after {display:none}
+#instrument #stage[data-phase=ready] + .stage-pads #gsPads button {min-height:60px;font-size:1.12rem}
+#instrument .stage-pads #gsPads button:focus-visible {outline:3px solid var(--accent-text);outline-offset:1px}
+#instrument .stage-pads #gsPads button[aria-current]:focus-visible {outline-offset:2px}
+
+/* A typed progression is the instrument when the camera is off. */
+.pad-feedback {display:grid;place-items:center;margin-bottom:1.5rem;color:#f0f0f6}
+.pad-feedback strong {font-size:clamp(2rem,8cqi,5.25rem);line-height:1.1;letter-spacing:-.04em}
+.pad-feedback:has(strong:not(:empty)) svg,
+.camera-play #stage:not([data-camera=off]) .pad-feedback,
+.camera-play #stage[data-performance-mode=self] .pad-feedback {display:none}
+.camera-play .free-workspace:has(#stage[data-camera=off]):has(#free-guide:not([hidden])) {
+  grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  border-radius:var(--curve);background:#19191d;padding:clamp(1rem,3svh,2.6rem) 0;gap:0
+}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-guide {
+  grid-row:1;grid-template-rows:1fr;grid-template-columns:1fr 1fr;align-items:center;
+  width:min(100%,62rem);margin:auto;gap:0
+}
+.camera-play .free-workspace:has(#stage[data-camera=off]) .free-pose {
+  background:none;padding:.5rem;gap:clamp(.7rem,2.4svh,1.5rem);border-radius:0
+}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-next {border-left:1px solid #ffffff24}
+.camera-play .free-workspace:has(#stage[data-camera=off]) :is(#free-done,#free-now:has(+[hidden])) {
+  grid-column:1/-1;flex-direction:column;background:none
+}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-now:has(+[hidden]) .pose-hands {max-width:390px}
+.camera-play .free-workspace:has(#stage[data-camera=off]) .pose-hands img {width:min(95%,16svh,150px)}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-next img {width:min(88%,13svh,125px)}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-next .pose-name strong {color:#d4d4de}
+.camera-play .free-workspace:has(#stage[data-camera=off]) #free-now .pose-name span {background:none;color:white;padding:0}
+#instrument.camera-play #stage[data-camera=off] .free-camera {gap:.7rem}
+#instrument.camera-play[data-recording=true] .free-workspace:has(#stage[data-camera=off]):has(#free-guide:not([hidden])) #stage {display:none}
+@container instrument (max-width: 980px) {
+  #instrument .stage-console {
+    grid-template-columns:minmax(0,1fr) auto auto auto;
+    grid-template-areas:"title sound settings record" "options options options options";
+    gap:.48rem
+  }
+  #instrument .stage-console .play-options {
+    grid-area:options;display:grid;gap:.45rem;
+    grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;
+    grid-template-areas:"tone mode camera"
+  }
+  #instrument.camera-play .stage-console {
+    grid-template-columns:minmax(0,1fr) auto auto auto;
+    grid-template-areas:"title sound settings record" "options options options options"
+  }
+  #instrument.camera-play .stage-console .play-options {
+    grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"tone chords"
+  }
+  #instrument .stage-console .play-options .gs-select {min-width:0;max-width:100%;margin:0;width:100%}
+  #instrument .stage-console .play-options .gs-select::after {right:.72rem}
+  #instrument.camera-play .free-chords {order:0;max-width:none;width:100%;gap:.4rem}
+  #instrument.camera-play .free-chords label {display:none}
+  #instrument.camera-play[data-recording=true] .stage-console .play-options {display:none}
+  #instrument .stage-console :is(#guideMode,#toneSelect,#cameraToggle) {padding-left:.72rem;font-size:.88rem}
+  #instrument .stage-console #cameraToggle {padding-right:.72rem}
+  #instrument .stage-console .tone-picker {margin-right:0}
+}
+@container instrument (max-width: 535px) {
+  #instrument .stage-console,#instrument.camera-play .stage-console {column-gap:.24rem}
+  #instrument .stage-bar {gap:.32rem}
+  #instrument .stage-console #rec-toggle {padding-inline:.8rem;font-size:.88rem}
+  #instrument .stage-bar h1 {font-size:1.06rem}
+  #instrument .stage-console .play-options {gap:.34rem}
+  #instrument .stage-console :is(#guideMode,#toneSelect) {padding:0 1.36rem 0 .62rem;font-size:.83rem}
+  #instrument .stage-console #cameraToggle {padding:.48rem .66rem;gap:.32rem;font-size:.83rem}
+  #instrument.camera-play #guide-chords {padding-inline:.66rem;font-size:.82rem}
+  #instrument.camera-play #guide-chords svg {display:none}
+  #instrument #stage[data-phase=ready] #changeName {font-size:1.25rem}
+  #instrument #stage[data-phase=ready] #changePair {width:5rem}
+  #instrument #stage[data-phase=ready] #gsCue {font-size:.88rem}
+  #instrument #stage[data-phase=ready] + .stage-pads #gsPads button {min-height:50px}
+  #instrument #stage[data-phase=ready] .gs-cue {grid-template-columns:1fr 1fr 1fr}
+  #instrument #stage[data-phase=ready] #gsGoal[data-long] {font-size:clamp(1.13rem,5.5cqi,1.65rem)}
+  #instrument #stage .gs-hand span {font-size:.82rem}
+  #instrument #stage[data-camera=error] #startupStatus {font-size:.84rem;padding:.37rem .6rem}
+}
+@container instrument (max-width: 352px) {
+  #instrument .stage-console #cameraToggle span {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  #instrument .stage-console #cameraToggle {width:44px}
+  #instrument .stage-console #leave-performance {background:none;margin-left:-9px}
+  #instrument .stage-bar h1 {font-size:.95rem}
+  #instrument .stage-console #rec-toggle {font-size:.82rem;gap:.3rem;padding-inline:.58rem}
+  #instrument .stage-console #rec-toggle i {width:14px;height:14px}
+}
+@media(max-height:680px){
+  #instrument.stage-v2 #stage[data-phase=ready] #changeCue {margin:0;padding:.26rem .72rem}
+  #instrument #stage[data-phase=ready] #changePair {width:4.35rem}
+  #instrument #stage[data-phase=ready] .gs-actions {padding:0}
+  #instrument #stage[data-phase=ready] .ghost-anchor {height:clamp(56px,13svh,86px);margin-bottom:.2rem}
+  #instrument #stage[data-phase=ready] + .stage-pads #gsPads button {min-height:46px}
+  #instrument #stage .gs-cue {min-height:0}
+  #instrument #stage .gs-live {min-height:125px}
+  #instrument #stageCoach {font-size:.85rem}
+}
+
+/* Give short phrases equal-width pads. Keep the scrollable rail for long scores. */
+@container instrument (max-width: 480px) {
+  #instrument.stage-v2 .stage-pads #gsPads:not(:has(button:nth-child(10))) {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:6px
+  }
+  #instrument.stage-v2 .stage-pads #gsPads:not(:has(button:nth-child(10))) button {
+    min-width:0;max-width:100%;padding-inline:.18rem;white-space:normal;
+    overflow-wrap:anywhere;line-height:1.25
+  }
+  #instrument.stage-v2 .stage-pads #gsPads:has(button:nth-child(2)):not(:has(button:nth-child(10))) {
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  #instrument.stage-v2 .stage-pads #gsPads:has(button:nth-child(3)):not(:has(button:nth-child(10))) {
+    grid-template-columns:repeat(3,minmax(0,1fr))
+  }
+  #instrument.stage-v2 .stage-pads #gsPads:is(:has(button:nth-child(4):last-child),:has(button:nth-child(7)):not(:has(button:nth-child(9)))) {
+    grid-template-columns:repeat(4,minmax(0,1fr))
+  }
+  #instrument.stage-v2 .stage-pads #gsPads button[data-beats]::after {font-size:.74rem}
+  #instrument .stage-pads #gsPads button.gs-break {margin-left:0}
+}
+@container instrument (max-width:352px){
+  #instrument.camera-play .stage-console .play-options {grid-template-columns:6.8rem minmax(0,1fr)}
+  #instrument.camera-play #guide-chords {padding:0}
+  #instrument.camera-play #guide-chords svg {display:block}
+  #instrument.camera-play #guide-chords span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #instrument.stage-v2:not(.is-performing) {min-height:calc(100svh - var(--safe) - .5rem);padding-top:4px}
+  #instrument.stage-v2 {gap:4px}
+  #instrument .stage-console .play-options {display:contents}
+  #instrument .stage-console {
+    grid-template-columns:minmax(3rem,1fr) minmax(6rem,8.8rem) 6.3rem repeat(3,44px) auto;
+    grid-template-areas:"title tone mode camera sound settings record";gap:.32rem
+  }
+  #instrument.camera-play .stage-console {
+    grid-template-columns:minmax(3rem,1fr) minmax(6rem,8.8rem) minmax(10rem,2fr) 44px 44px auto;
+    grid-template-areas:"title tone chords sound settings record";gap:.32rem
+  }
+  #instrument .stage-console #cameraToggle span {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  #instrument .stage-bar h1 {font-size:1rem}
+  #instrument .stage-console #rec-toggle {padding:0 .75rem;font-size:.86rem}
+  #instrument.camera-play .free-workspace:has(#stage[data-camera=off]):has(#free-guide:not([hidden])) {padding:.4rem 0}
+  #instrument.camera-play .free-workspace #free-guide .free-pose {gap:.28rem;padding:.3rem}
+  #instrument.camera-play .free-workspace #free-guide .pose-hands img {width:clamp(36px,13svh,58px)}
+  #instrument.camera-play #stage[data-camera=off] .free-camera {gap:.35rem}
+  #instrument.camera-play #stage .free-camera>span {max-width:100%;font-size:.85rem}
+  #instrument.stage-v2 .stage-pads #gsPads button {min-height:44px;padding-block:3px}
+  #instrument.stage-v2 #stage[data-phase=ready] #gsGoal:not([data-long]) {font-size:2.65rem}
+  #instrument #stage #startupStatus {padding:5px 8px}
+  #instrument #stage[data-phase=ready] .gs-actions #gsClock {min-height:44px}
+  #instrument.camera-play .pad-feedback {margin-bottom:.65rem}
+}
+
+/* Live practice still needs a current chord when the timeline is put away. */
+#instrument #stage[data-camera=live][data-phase=ready] #gsLiveTarget {
+  display:flex;margin:0 auto;padding:.42rem 1rem
+}
+#instrument #stage:not(.detailed) #holdMessage {margin-inline:auto;max-width:100%;text-align:center}
+#instrument #stage[data-phase=count]:not(.detailed) #changeThen {display:grid}
+#instrument #stage:not(.detailed) #changeCue[data-end=true] #changePair {display:none}
+@media(max-height:500px) and (orientation:landscape) {
+  #instrument.stage-v2 #stage:not(.detailed)[data-performance-mode=guided] {gap:.25rem;padding:.35rem}
+  #instrument #stage:not(.detailed) #changeCue {min-height:0;padding:3px 10px;gap:.65rem}
+  #instrument #stage:not(.detailed) .change-ring {width:37px;height:37px}
+  #instrument #stage:not(.detailed) #changeNumber {font-size:.95rem}
+  #instrument #stage:not(.detailed) #changePair {width:75px}
+  #instrument #stage:not(.detailed) #changeThen {padding-left:.6rem;font-size:.72rem}
+  #instrument #stage:not(.detailed) #thenPair {width:47px}
+  #instrument #stage:not(.detailed) :is(#changeAction,#gsCue) {display:none}
+  #instrument #stage:not(.detailed) #gsGoal {font-size:2.3rem}
+  #instrument #stage:not(.detailed) .ghost-anchor {height:46px;margin:0}
+  #instrument #stage:not(.detailed) #gsRhythm {padding:.2rem .85rem;gap:0}
+  #instrument #stage:not(.detailed) .hold-status {font-size:.83rem}
+  #instrument #stage:not(.detailed) #holdCue {font-size:.9rem}
+  #instrument #stage:not(.detailed):not([data-phase=done]) .hold-foot {display:none}
+  #instrument #stage:not(.detailed) #holdRail {height:39px}
+  #instrument #stage:not(.detailed) #holdPad {min-height:44px}
+  #instrument #stage:not(.detailed) .gs-live {min-height:72px}
+  #instrument #stage[data-camera=live]:not(.detailed) :is(#gsLiveTips,#stageCoach) {font-size:.8rem;margin:0}
+}

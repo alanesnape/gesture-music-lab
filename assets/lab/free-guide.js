@@ -25,10 +25,12 @@ export function freeGuide(station, signal) {
   </aside>`);
   $("free-done").querySelector("button").addEventListener("click",()=>$("gsRestart").click(),{signal});
   $("stage").insertAdjacentHTML("beforeend",`
-    <div class="camera-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="pad-feedback" aria-hidden="true">
+      ${icon("AudioLines",56)}<strong></strong>
+    </div>
     <div class="free-camera">
-      <span class="camera-hint">Or tap the pads below to play without a camera.</span>
-      <span class="record-hint">Record starts the camera too. Guides stay out of your video.</span>
+      <span class="camera-hint">Tap any chord below to play without a camera.</span>
+      <span class="record-hint">Tap the pads or use your hands. Guides stay out of the video.</span>
     </div>`);
   station.querySelector(".free-camera").prepend($("cameraToggle"));
   $("free-guide").setAttribute("aria-live","polite");

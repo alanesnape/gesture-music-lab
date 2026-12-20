@@ -23,7 +23,6 @@
 .creation-inspiration{isolation:isolate;display:flex;align-items:end;position:relative;overflow:hidden;border-radius:var(--curve);min-height:clamp(21rem,30vw,30rem);color:white;padding:clamp(1.4rem,3vw,3.5rem)}
 .creation-inspiration .cover.album,.creation-inspiration::after{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
 .creation-inspiration::after{content:"";background:linear-gradient(163deg,#05091b10 22%,#050d2ae0 96%)}
-.creation-inspiration p{font-weight:520;color:#edf2ff;margin-bottom:.85rem}
 .example-quote{font-size:clamp(1.35rem,2.17vw,2.3rem);line-height:1.22;font-weight:625;letter-spacing:-.025em;text-align:left;text-wrap:balance}
 .example-quote:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
 .creation-result{padding:clamp(1rem,2.2vw,2rem);background:var(--bg-grouped);border-radius:var(--curve)}
@@ -60,8 +59,8 @@
 @media(max-width:73rem){.creation-settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:57rem){
   .creation-music{grid-template-columns:1fr;gap:1.4rem;margin-top:1.4rem}
-  .creation-inspiration{min-height:14rem}
-  .creation-inspiration div{max-width:36rem}
+  /* Rainy walk already fills in this exact prompt. Keep generated results. */
+  #generated:has(>.creation-inspiration){display:none}
   .creation-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
   #chords .sound-pads button span{font-size:1.2rem}
 }

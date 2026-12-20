@@ -221,7 +221,7 @@ export function mountRecording({ station, instrument, guide, signal }, { title, 
   format.addEventListener("change",refresh,{signal});
   for (const input of [music,voice]) input.addEventListener("input",showLevels,{signal});
   document.addEventListener("gesturelab:session",hint,{signal});
-  for (const mode of station.querySelectorAll("button[data-guide]")) mode.addEventListener("click",hint,{signal});
+  $("#guideMode").addEventListener("change",hint,{signal});
   signal.addEventListener("abort",()=>{
     controller?.abort();
     for (const el of toggles) el.disabled = false;

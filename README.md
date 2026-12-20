@@ -16,6 +16,12 @@ From this directory run `python3 -m http.server 8768 --bind 127.0.0.1` and open 
 
 The V2 interface uses the independent recognition, mapping, Web Audio and Canvas modules in [src/engine](src/engine). Move your left palm over a chord tile and pinch your right thumb and index finger to play it. Release to play again. Use the pads without a camera. The original attribution, license texts and library notices are available to guests and signed-in users in **Settings → [About & licenses](credits.html)**.
 
+### First chord and practice controls
+
+On Explore, tap a chord on the record sleeve to hear it. Choose **Play Blue Hour** to open the instrument, or select the song title for details and **Remix**. In the instrument, tap the highlighted pad to hear your first chord. Camera access is optional. Choosing **Camera** enables instrument sound and starts hand tracking.
+
+The mode picker offers **Guided**, **Self-paced**, **Assisted** and **Freestyle**. **Start rhythm** adds the beat and timing rail in Guided and Assisted. **Self-paced** waits for the matching chord. The stage settings panel keeps recording options near the top. Expand **Hand tracking** for calibration or **Guide options** for detailed timing, scores and the first-chord tip.
+
 ### Free Play and Ghost Gesture
 
 Open [Free Play](https://alanesnape.github.io/gesture-music-lab/#create/free) and type `C F G`, paste your chords or choose **Try guide**. **Now** and **Next** show the two hand poses for each chord. The guide waits until you play the current chord. Use **Hide guide** to improvise. Clearing the field restores the seven pads in your selected key. There is no click track, countdown or automatic accompaniment.

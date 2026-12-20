@@ -54,17 +54,12 @@
 }
 #instrument.camera-play .stage-indicators {justify-content:space-between;inset:auto .8rem .8rem}
 #instrument.camera-play #startupStatus {max-width:min(27rem,90%);line-height:1.45}
-.camera-frame {position:absolute;inset:clamp(1rem,2.6cqi,2.25rem);pointer-events:none;color:#ffffff4a}
-.camera-frame i {position:absolute;width:clamp(17px,2.6cqi,34px);aspect-ratio:1;border:2px solid;border-width:2px 0 0 2px;border-top-left-radius:.5rem}
-.camera-frame i:nth-child(2) {right:0;transform:rotate(90deg)}
-.camera-frame i:nth-child(3) {bottom:0;transform:rotate(-90deg)}
-.camera-frame i:nth-child(4) {bottom:0;right:0;transform:rotate(180deg)}
 .free-camera {display:flex;flex-direction:column;align-items:center;gap:1rem;z-index:2}
 .free-camera>span {max-width:min(100%,26rem);text-wrap:balance;text-align:center;color:#c9c9d1;font-size:.95rem}
 #instrument.camera-play #cameraToggle {background:white;color:#16161a;min-height:48px;font-weight:625;padding:0 1.35rem;gap:.6rem;font-size:1rem}
 #instrument.camera-play #stage[data-camera=live] .free-camera {position:absolute;top:.8rem;left:.8rem}
 #instrument.camera-play #stage[data-camera=live] #cameraToggle {background:#141418c9;color:white;font-weight:550;font-size:.88rem;min-height:42px;padding-inline:1rem;backdrop-filter:blur(10px)}
-.camera-play #stage:is([data-camera=live],[data-camera=requesting]) :is(.camera-frame,.free-camera>span),
+.camera-play #stage:is([data-camera=live],[data-camera=requesting]) .free-camera>span,
 .camera-play[data-recording=true] .free-camera {display:none}
 .camera-play #stage[data-camera=error] .free-camera>span {display:none}
 #free-guide {display:grid;grid-template-rows:1fr 1fr;min-height:0;min-width:0;gap:var(--camera-gap);color:#fff}

@@ -111,7 +111,7 @@ export function mountLive({ station, signal, guide, score, rate, freePlay = fals
     video.hidden = !running && !pending
     if (!running) canvas.hidden = true
     if (!running) clearHands()
-    label('cameraToggle', running ? 'Stop camera' : pending ? 'Cancel' : freePlay ? 'Start camera' : 'Enable camera', running)
+    label('cameraToggle', running ? 'Stop camera' : pending ? 'Cancel' : freePlay ? 'Start camera' : 'Camera', running)
     sessionLabel()
     text($('trackingStatus'), running ? 'Ready' : '')
     if (pending) {
@@ -198,15 +198,14 @@ export function mountLive({ station, signal, guide, score, rate, freePlay = fals
   function toggleCamera() {
     if (cameraOn()) camera.stop()
     else {
-      if (freePlay) void startAudio()
+      void startAudio()
       void camera.start()
     }
   }
   $('cameraToggle').addEventListener('click', toggleCamera, { signal })
   $('audioToggle').addEventListener('click', () => {
     if (player.ready()) player.disable()
-    else if (freePlay) void startAudio()
-    else void player.start()
+    else void startAudio()
   }, { signal })
   $('sessionToggle').addEventListener('click', () => {
     if (live() && !player.ready()) return void player.start()
@@ -237,6 +236,7 @@ export function mountLive({ station, signal, guide, score, rate, freePlay = fals
   function showPlayer({ pad, step, index, level }) {
     if (lastStep !== step) {
       text($('chordDisplay'), step?.chord || '—')
+      if (freePlay) text(stage.querySelector('.pad-feedback strong'), step?.chord || '')
       text($('pitchDisplay'), step?.notes.map(noteName).join(' · ') || '—')
       text($('chordClasses'),step?.notes.map(n=>noteName(n).replace(/-?\d+$/, '')).join(' · ') || '—')
       if (guide.mode === 'free' && step) text($('gsGoal'), step.chord)

@@ -18,7 +18,7 @@ export function mountFreeChords({station,signal,guide,replaceScore},sketch,onCha
     </div>
     <button type="submit" id="guide-chords">${icon("Hand",18)}<span>Guide me</span></button>
     <div id="chord-error" role="alert" hidden></div>`;
-  station.querySelector("#audioToggle").before(form);
+  station.querySelector(".play-options").append(form);
   const input=form.querySelector("input"),clear=form.querySelector("#clear-chords");
   const submit=form.querySelector("#guide-chords"),error=form.querySelector("#chord-error");
   const example="C Am F G";
